@@ -2167,7 +2167,7 @@ replace_once(
 replace_once(
     setup_machine,
     "        setupHome = look?.let { SetupHome(it.digest, drafts.choiceOf(sheet, saved, kept, cards, chosen, dim, dockChosen = draft.dock != null), photo?.takeIf { sendsNew }, saved) }",
-    "        setupHome = if (cleanOnly) null else look?.let { SetupHome(it.digest, drafts.choiceOf(sheet, saved, kept, cards, chosen, dim, dockChosen = draft.dock != null), photo?.takeIf { sendsNew }, saved, it.bytes) }",
+    "        setupHome = if (cleanOnly) null else look?.let { SetupHome(it.digest, drafts.choiceOf(sheet, saved, kept, cards, chosen, dim, dockChosen = draft.dock != null), photo?.takeIf { sendsNew }, saved) }",
 )
 replace_once(setup_machine, "        val showOnTv = draft.level == Level.SIMPLE || draft.curtain", "        val showOnTv = !cleanOnly && (draft.level == Level.SIMPLE || draft.curtain)")
 replace_once(
@@ -2177,8 +2177,8 @@ replace_once(
 )
 replace_once(
     setup_machine,
-    "helperOffer = helperStock != null, helperOn = helper, helperWhyNot = helperWhyNot,",
-    "helperOffer = helperStock != null && !cleanOnly, helperOn = helper, helperWhyNot = helperWhyNot, cleanOnly = cleanOnly,",
+    "helperOffer = helperStock != null, helperOn = helper,",
+    "helperOffer = helperStock != null && !cleanOnly, helperOn = helper, cleanOnly = cleanOnly,",
 )
 
 # S3: expose the choice, and make the primary action say what this plan will actually do.
