@@ -39,7 +39,6 @@ replace_once(
     """    val remoteTargetId = when (val current = backStack.lastOrNull()) {
         is Dest.Manage -> remoteTvId ?: current.tvId
         is Dest.Home -> current.tvId
-        is Dest.Customise -> current.tvId
         is Dest.Modules -> current.tvId
         is Dest.Restore -> current.tvId
         is Dest.TvSettings -> current.tvId
