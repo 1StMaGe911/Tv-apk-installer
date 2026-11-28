@@ -53,13 +53,7 @@ replace_once(
     "door screen back action",
 )
 
-# Route the Welcome screen's existing "returning" action to Manage as well, replacing the setup stack.
-replace_once(
-    app_root,
-    '                        onReturning = { go("returning") },\n',
-    '                        onReturning = { go("manage") },\n',
-    "returning route",
-)
+# The pinned AppRoot has no onReturning callback; its route stack is handled by SetupFlow.
 
 # Put saved TVs and Add TV immediately below the page title instead of after the long management content.
 manage_data = manage.read_text(encoding="utf-8")
