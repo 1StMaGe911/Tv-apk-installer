@@ -1079,8 +1079,8 @@ class TvAutomationEngineTest {
             "com.yandex.tv.alice",
             "com.cvte.hotkey.dispatcher"
         ).forEach { packageName ->
-            assertTrue(TvAutomationEngine.isProtectedSystemPackage(packageName), packageName)
-            assertFalse(TvAutomationEngine.isCleanupCandidate(packageName), packageName)
+            assertTrue(packageName, TvAutomationEngine.isProtectedSystemPackage(packageName))
+            assertFalse(packageName, TvAutomationEngine.isCleanupCandidate(packageName))
         }
     }
 
