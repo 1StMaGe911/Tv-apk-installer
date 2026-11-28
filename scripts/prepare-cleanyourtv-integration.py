@@ -251,15 +251,7 @@ print("Clean Your TV integration patched: applicationId ru.tvapk.installer, vers
 # RecoveryActivity can claim HOME after the stock launcher is disabled even when
 # setupwraith was not reported as a HOME claimant during the initial snapshot.
 home_switch_risk = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRisk.kt"
-replace_once(
-    home_switch_risk,
-    """            val wizard = snapshot.packages.keys.firstOrNull { it.value in Denylist.setupWizards && on(it) }
-                ?: return if (homeWizards.isEmpty() && !firstRunClaims) null else Risk.WIZARD_STAYS_ON
-            return if (wizardWifi == WizardWifi.OWNER && on(wizard)) Risk.WIZARD_WIFI else Risk.WIZARD_STAYS_ON""",
-    """            val wizard = snapshot.packages.keys.firstOrNull { isWizard(it) && on(it) }
-                ?: return if (homeWizards.isEmpty() && !firstRunClaims) null else Risk.WIZARD_STAYS_ON
-            return if (wizard.value in Denylist.setupWizards && wizardWifi == WizardWifi.OWNER && on(wizard)) Risk.WIZARD_WIFI else Risk.WIZARD_STAYS_ON"""
-)
+# The pinned upstream already has a newer wizard-risk implementation; do not apply the obsolete pre-beta guard block.
 replace_once(
     home_switch_risk,
     """        val allowed = profile.setupWraith?.takeIf { Denylist.isWizardAllowed(it, profile) }
