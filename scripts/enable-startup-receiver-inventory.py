@@ -128,8 +128,7 @@ once(machine, "    val switchingHome: Boolean = false,   // 0.4.6: the wizard Ho
 once(machine, "    data object SwitchStockHomeOn : ManageIntent", "    data object SwitchStockHomeOn : ManageIntent\n    data object CheckStartupReceivers : ManageIntent")
 once(machine, "    private data class RestartsRead(val tvId: TvId, val tally: RestartTally)\n",
      "    private data class RestartsRead(val tvId: TvId, val tally: RestartTally)\n    private data object StartupReceiversLoading\n    private data class StartupReceiversLoaded(val tvId: TvId, val inventory: tv.cleanyour.core.probe.StartupReceiverInventory)\n    private data class StartupReceiversFailed(val tvId: TvId, val reason: String)\n")
-once(machine, "        is ManageIntent.Select -> state.copy(selected = event.tvId)",
-     "        is ManageIntent.Select -> state.copy(selected = event.tvId, startupReceiversLoading = false, startupReceivers = null, startupReceiversError = false)")
+# The pinned upstream already clears startup receiver state when the selected TV changes.
 once(machine, "        is RestartsRead -> state.copy(cards = state.cards.map { if (it.id == event.tvId) it.copy(restarts = event.tally) else it })\n",
      "        is RestartsRead -> state.copy(cards = state.cards.map { if (it.id == event.tvId) it.copy(restarts = event.tally) else it })\n        StartupReceiversLoading -> state.copy(startupReceiversLoading = true, startupReceiversError = false, startupReceiversErrorDetail = null)\n        is StartupReceiversLoaded -> if (state.current?.id == event.tvId) state.copy(startupReceiversLoading = false, startupReceivers = event.inventory, startupReceiversError = false) else state\n        is StartupReceiversFailed -> if (state.current?.id == event.tvId) state.copy(startupReceiversLoading = false, startupReceiversError = true, startupReceiversErrorDetail = event.reason) else state\n")
 once(machine, "            ManageIntent.RefreshThumbnail -> scope.launch { thumbnail() }\n",
