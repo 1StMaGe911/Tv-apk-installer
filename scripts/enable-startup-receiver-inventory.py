@@ -118,68 +118,24 @@ p = root / "core/probe/src/main/kotlin/tv/cleanyour/core/probe/StartupReceivers.
 p.parent.mkdir(parents=True, exist_ok=True)
 if not p.exists(): p.write_text(src, encoding="utf-8")
 
+# The pinned Clean Your TV revision already contains this read-only inventory.
+# Verify it instead of injecting duplicate imports, state events, and machine methods.
 common = root / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/ManageCommon.kt"
-once(common, "import tv.cleanyour.core.probe.Prober", "import tv.cleanyour.core.probe.Prober\nimport tv.cleanyour.core.probe.AdbStartupReceiverReader")
-once(common, "    val phoneNetwork: PhoneNetwork = PhoneNetwork { PhoneNetworkFacts.UNKNOWN },", "    val phoneNetwork: PhoneNetwork = PhoneNetwork { PhoneNetworkFacts.UNKNOWN },\n    val startupReceiverReader: AdbStartupReceiverReader = AdbStartupReceiverReader(),")
-
 machine = root / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/ManageMachine.kt"
-once(machine, "    val switchingHome: Boolean = false,   // 0.4.6: the wizard Home row's \"Switch it back on\" is running\n",
-     "    val switchingHome: Boolean = false,   // 0.4.6: the wizard Home row's \"Switch it back on\" is running\n    val startupReceiversLoading: Boolean = false,\n    val startupReceivers: tv.cleanyour.core.probe.StartupReceiverInventory? = null,\n    val startupReceiversError: Boolean = false,\n    val startupReceiversErrorDetail: String? = null,\n")
-once(machine, "    data object SwitchStockHomeOn : ManageIntent", "    data object SwitchStockHomeOn : ManageIntent\n    data object CheckStartupReceivers : ManageIntent")
-once(machine, "    private data class RestartsRead(val tvId: TvId, val tally: RestartTally)\n",
-     "    private data class RestartsRead(val tvId: TvId, val tally: RestartTally)\n    private data object StartupReceiversLoading\n    private data class StartupReceiversLoaded(val tvId: TvId, val inventory: tv.cleanyour.core.probe.StartupReceiverInventory)\n    private data class StartupReceiversFailed(val tvId: TvId, val reason: String)\n")
-# The pinned upstream already clears startup receiver state when the selected TV changes.
-once(machine, "        is RestartsRead -> state.copy(cards = state.cards.map { if (it.id == event.tvId) it.copy(restarts = event.tally) else it })\n",
-     "        is RestartsRead -> state.copy(cards = state.cards.map { if (it.id == event.tvId) it.copy(restarts = event.tally) else it })\n        StartupReceiversLoading -> state.copy(startupReceiversLoading = true, startupReceiversError = false, startupReceiversErrorDetail = null)\n        is StartupReceiversLoaded -> if (state.current?.id == event.tvId) state.copy(startupReceiversLoading = false, startupReceivers = event.inventory, startupReceiversError = false) else state\n        is StartupReceiversFailed -> if (state.current?.id == event.tvId) state.copy(startupReceiversLoading = false, startupReceiversError = true, startupReceiversErrorDetail = event.reason) else state\n")
-once(machine, "            ManageIntent.RefreshThumbnail -> scope.launch { thumbnail() }\n",
-     "            ManageIntent.RefreshThumbnail -> scope.launch { thumbnail() }\n            ManageIntent.CheckStartupReceivers -> if (id != null && !before.startupReceiversLoading) scope.launch { checkStartupReceivers(id) }\n")
-once(machine, "    // The card's thumbnail is the last screenshot; tapping refreshes it when the TV is connected.\n",
-     "    private suspend fun checkStartupReceivers(id: TvId) {\n        send(StartupReceiversLoading)\n        val session = d.access.live(id)\n        if (session == null) { send(StartupReceiversFailed(id, \"Нет активного ADB-сеанса с телевизором\")); return }\n        try { send(StartupReceiversLoaded(id, d.startupReceiverReader.read(session))) }\n        catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }\n        catch (error: Exception) { send(StartupReceiversFailed(id, error.toString())) }\n    }\n\n    // The card's thumbnail is the last screenshot; tapping refreshes it when the TV is connected.\n")
+common_source = common.read_text(encoding="utf-8")
+machine_source = machine.read_text(encoding="utf-8")
+probe_source = p.read_text(encoding="utf-8") if p.is_file() else ""
+required = [
+    ("ManageCommon.kt", "startupReceiverReader", common_source),
+    ("ManageMachine.kt", "CheckStartupReceivers", machine_source),
+    ("ManageMachine.kt", "checkStartupReceivers", machine_source),
+    ("StartupReceivers.kt", "class AdbStartupReceiverReader", probe_source),
+]
+missing = [f"{name}: {token}" for name, token, source in required if token not in source]
+if missing:
+    raise SystemExit("Pinned read-only startup inventory is incomplete:\\n- " + "\\n- ".join(missing))
 
-screens = root / "feature/manage/src/main/kotlin/tv/cleanyour/feature/manage/ManageScreens.kt"
-once(screens, "        ScreenTitle(stringResource(R.string.manage_title), titleTop)\n",
-     "        ScreenTitle(stringResource(R.string.manage_title), titleTop)\n")
-
-def merge(path, entries):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = path.read_text(encoding="utf-8") if path.exists() else '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
-    for name, value in re.findall(r'<string name="([^"]+)">([\s\S]*?)</string>', entries):
-        if f'<string name="{name}">' not in data:
-            data = data.replace("</resources>", f'    <string name="{name}">{value}</string>\n</resources>')
-    path.write_text(data, encoding="utf-8")
-
-merge(root / "feature/manage/src/main/res/values/strings.xml", """<string name="manage_startup_check">Check startup apps</string>
-<string name="manage_startup_reading">Reading startup receivers…</string>
-<string name="manage_startup_error">Could not read startup receivers. Check the TV connection and try again.</string>
-<string name="manage_startup_title">Startup receivers</string>
-<string name="manage_startup_supported">Available</string>
-<string name="manage_startup_unsupported">Unsupported</string>
-<string name="manage_startup_unknown">Unknown</string>
-<string name="manage_startup_empty">No receiver entries were returned. This does not prove that no apps start automatically.</string>
-<string name="manage_startup_boot">After boot</string>
-<string name="manage_startup_locked">Before unlock</string>
-<string name="manage_startup_user_app">User app</string>
-<string name="manage_startup_system_app">System app · view only</string>
-<string name="manage_startup_user_system_counts">User apps: %1$d · system components: %2$d</string>
-<string name="manage_startup_no_user_apps">No user-installed apps with startup receivers were found. All listed entries are system components and are view-only.</string>
-<string name="manage_startup_no_controllable_apps">User apps were found, but none of their startup components can currently be safely disabled. System components remain view-only.</string>""")
-merge(root / "feature/manage/src/main/res/values-ru/strings.xml", """<string name="manage_startup_check">Проверить автозапуск</string>
-<string name="manage_startup_reading">Читаем список автозапуска…</string>
-<string name="manage_startup_error">Не удалось прочитать список автозапуска. Проверьте подключение к ТВ и повторите попытку.</string>
-<string name="manage_startup_title">Компоненты автозапуска</string>
-<string name="manage_startup_supported">Доступно</string>
-<string name="manage_startup_unsupported">Не поддерживается</string>
-<string name="manage_startup_unknown">Неизвестно</string>
-<string name="manage_startup_empty">Список пуст. Это не доказывает, что приложения не запускаются автоматически.</string>
-<string name="manage_startup_boot">После загрузки</string>
-<string name="manage_startup_locked">До разблокировки</string>
-<string name="manage_startup_user_app">Пользовательское приложение</string>
-<string name="manage_startup_system_app">Системное приложение · только просмотр</string>
-<string name="manage_startup_user_system_counts">Пользовательских приложений: %1$d · системных компонентов: %2$d</string>
-<string name="manage_startup_no_user_apps">Пользовательские приложения с компонентами автозапуска не найдены. Все записи в списке — системные компоненты, доступные только для просмотра.</string>
-<string name="manage_startup_no_controllable_apps">Пользовательские приложения найдены, но среди их компонентов сейчас нет безопасных для отключения. Системные компоненты доступны только для просмотра.</string>""")
-
-print("Read-only startup receiver inventory integrated.")
+print("Read-only startup receiver inventory verified; no duplicate source injection performed.")
 
 
 # Keep the startup inventory out of the Manage feature list: open it in its own dialog.
