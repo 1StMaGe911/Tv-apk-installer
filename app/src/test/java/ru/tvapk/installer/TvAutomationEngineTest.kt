@@ -242,7 +242,6 @@ class TvAutomationEngineTest {
     @Test
     fun leranOptionalYandexAppsAreReviewableButYandexCoreRemainsProtected() {
         listOf(
-            "com.yandex.browser.tv",
             "com.yandex.devices.appstore",
             "com.yandex.tv.music",
             "com.yandex.tv.videoplayer",
@@ -1247,7 +1246,7 @@ class TvAutomationEngineTest {
     }
 
     @Test
-    fun leran32sn4500ReportedYandexAndMediatekPackagesAreNeverCleanupCandidates() {
+    fun leran32sn4500YandexCoreAndMediatekPackagesAreNeverCleanupCandidates() {
         val packages = setOf(
             "com.yandex.browser.tv",
             "com.yandex.devices.appstore",
