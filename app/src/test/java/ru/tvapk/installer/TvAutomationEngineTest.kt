@@ -240,6 +240,22 @@ class TvAutomationEngineTest {
     }
 
     @Test
+    fun leranOptionalYandexAppsAreReviewableButYandexCoreRemainsProtected() {
+        listOf(
+            "com.yandex.browser.tv",
+            "com.yandex.devices.appstore",
+            "com.yandex.tv.music",
+            "com.yandex.tv.videoplayer",
+            "com.yandex.tv.webplayer",
+            "com.yandex.tv.ytplayer",
+            "com.yandex.tv.bugreportsender"
+        ).forEach { assertFalse("$it should be reviewable", TvAutomationEngine.isProtectedSystemPackage(it)) }
+        assertTrue(TvAutomationEngine.isProtectedSystemPackage("com.yandex.tv.home"))
+        assertTrue(TvAutomationEngine.isProtectedSystemPackage("com.yandex.tv.services"))
+        assertTrue(TvAutomationEngine.isProtectedSystemPackage("com.yandex.tv.settings"))
+    }
+
+    @Test
     fun cleanupCandidateClassifierRecognizesReviewedCatalogCategoriesCaseInsensitively() {
         assertTrue(TvAutomationEngine.isCleanupCandidate("com.vendor.component", factCategory = "ads"))
         assertTrue(TvAutomationEngine.isCleanupCandidate("com.vendor.component", factCategory = " TRACKING "))
