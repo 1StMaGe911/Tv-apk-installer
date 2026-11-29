@@ -91,13 +91,31 @@ internal fun isProtectedSystemPackage(packageName: String): Boolean {
         // out of automatic cleanup candidates.
         "com.yandex.android.advid"
     )
+    // Exact companion packages reported by LERAN 32SN4500 (Android 11).
+    // Their roles/dependencies are not yet verified, so none may enter automatic cleanup.
+    val leranProtected = setOf(
+        "com.yandex.browser.tv",
+        "com.yandex.devices.appstore",
+        "com.yandex.devices.farm.companion",
+        "com.yandex.devices.player",
+        "com.yandex.io.sdk",
+        "com.yandex.launcher.updaterapp",
+        "com.yandex.prebuiltstub",
+        "com.yandex.server.SystemExtensionService",
+        "com.yandex.webview",
+        "com.mediatek.android.leanbacklauncher.partnercustomizer",
+        "com.mediatek.androidbox",
+        "com.mediatek.loadingequalizer",
+        "com.mediatek.network",
+        "com.mediatek.tvinput"
+    )
     val allowedProviders = setOf(
         "com.android.providers.calendar",
         "com.android.providers.contacts",
         "com.android.providers.userdictionary",
         "com.android.providers.blockednumber"
     )
-    return packageName in protected ||
+    return packageName in protected || packageName in leranProtected ||
         // LERAN 32SN4500 uses Yandex TV as its stock Home and platform stack.
         // Keep all Yandex TV framework packages and CVTE firmware components protected.
         packageName.startsWith("com.yandex.tv.") ||
