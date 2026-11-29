@@ -5189,6 +5189,10 @@ fun TvInstallerApp() {
                     appendLine("Кандидатов по справочнику: ${plan.detectedCount}")
                     appendLine("Безопасно разрешено точным профилем: ${plan.approvedCount}")
                     appendLine("Требуют ручной оценки: ${plan.reviewCount}")
+                    if (plan.reviewPackages.isNotEmpty()) {
+                        appendLine("Доступны для ручного выбора в разделе управления приложениями:")
+                        plan.reviewPackages.forEach { appendLine("• $it") }
+                    }
                     appendLine("Защищено или исключено: ${plan.blockedCount}")
                     appendLine("Отключение пакетов: ${if (disableSupported) "поддерживается" else "не подтверждено — действия заблокированы"}")
                     if (plan.safeToDisable.isEmpty()) appendLine("Автоматических изменений не предложено.")
@@ -5223,7 +5227,8 @@ fun TvInstallerApp() {
                     // The user's one-button action authorizes only the pre-approved package plan.
                     // New / review-only packages never enter safeToDisable and remain untouched.
                     val hasPendingCleanupWork =
-                        (disableSupported && plan.safeToDisable.isNotEmpty()) || pendingCombinedCacheTrim
+                        (disableSupported && (plan.safeToDisable.isNotEmpty() || plan.reviewPackages.isNotEmpty())) ||
+                            pendingCombinedCacheTrim
                     if (hasPendingCleanupWork) {
                         showSettings = false
                         activeSection = "clean"
