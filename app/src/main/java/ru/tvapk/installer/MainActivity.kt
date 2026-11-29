@@ -4290,8 +4290,8 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
             ?: return emptyList()
 
         // A previously downloaded catalog can be stale. Always prefer the signed,
-        // app-bundled profile for IDs it contains; remote-only profiles remain
-        // review-only. Remote duplicates may add safety exclusions, never approvals.
+        // app-bundled profile for IDs it contains. Remote-only profiles remain
+        // review-only and never override a bundled profile's reviewed package rules.
         val cached = File(context.filesDir, "cleanyourtv-catalog/profile-meta.json")
         val remoteProfiles = if (cached.isFile && cached.length() in 1..(8L * 1024 * 1024)) {
             runCatching {
@@ -4312,7 +4312,6 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
             val item = if (isBundledProfile) bundledProfiles.optJSONObject(id)
                 else remoteProfiles?.optJSONObject(id)
             if (item == null) continue
-            val remoteSafetyItem = if (isBundledProfile) remoteProfiles?.optJSONObject(id) else null
             val match = item.optJSONObject("match") ?: JSONObject()
             fun stringSet(array: JSONArray?): Set<String> {
                 if (array == null) return emptySet()
@@ -4349,7 +4348,6 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                 sdkMax = nullableInt("sdkMax"),
                 fingerprintPrefix = match.optString("fingerprintPrefix").takeIf { it.isNotBlank() && it != "null" },
                 neverDisable = stringSet(item.optJSONArray("neverDisable")) +
-                    stringSet(remoteSafetyItem?.optJSONArray("neverDisable")) +
                     stringSet(item.optJSONArray("stockLaunchers")).map { it.substringBefore('/') } +
                     listOf(item.optString("liveTv", ""), item.optString("setupWraith", ""))
                         .filter { it.isNotBlank() && it != "null" }.toSet(),
