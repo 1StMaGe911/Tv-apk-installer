@@ -16163,12 +16163,6 @@
         "com.yandex.tv.vendor.config",
         "com.yandex.tv.input.efir",
         "com.yandex.tv.live",
-        "com.yandex.tv.music",
-        "com.yandex.tv.videoplayer",
-        "com.yandex.tv.webplayer",
-        "com.yandex.tv.ytplayer",
-        "com.yandex.browser.tv",
-        "com.yandex.devices.appstore",
         "com.yandex.devices.farm.companion",
         "com.yandex.devices.player",
         "com.yandex.io.sdk",
@@ -16199,6 +16193,34 @@
       "packages": {
         "es.tvgam.two048maniac.ykz": {
           "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.browser.tv": {
+          "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.devices.appstore": {
+          "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.tv.music": {
+          "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.tv.videoplayer": {
+          "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.tv.webplayer": {
+          "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.tv.ytplayer": {
+          "category": "preloads",
+          "ask": true
+        },
+        "com.yandex.tv.bugreportsender": {
+          "category": "tracking",
           "ask": true
         }
       }
