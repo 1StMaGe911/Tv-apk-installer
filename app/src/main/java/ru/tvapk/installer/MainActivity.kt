@@ -8551,10 +8551,14 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                         val cleanupCandidates = findCleanupCandidates(allPackages, packageFacts, activeProfile)
                         val verifiedCleanupCandidates = cleanupCandidates.filter {
                             packageDisableSupported &&
-                                activeProfile?.packages?.get(it)?.ask == false &&
-                                it !in (activeProfile?.neverDisable ?: emptySet()) &&
+                                activeProfile?.automaticDisableTrusted == true &&
+                                activeProfile.packages.containsKey(it) &&
+                                it !in (activeProfile.neverDisable) &&
                                 it !in disabledOnDevice &&
                                 !isProtectedSystemPackage(it)
+                        }
+                        val autoApprovedCleanupCandidates = verifiedCleanupCandidates.filter {
+                            activeProfile?.packages?.get(it)?.ask == false
                         }
                         val knownCandidates = cleanupCandidates.count { packageFacts.containsKey(it) || activeProfile?.packages?.containsKey(it) == true }
                         val privacyAudit = allPackages.mapNotNull { pkg ->
@@ -9100,10 +9104,10 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                         Text("Проверка всего списка: " + allPackages.size + " пакетов. Совпадений: " + cleanupCandidates.size + ", из них в справочнике: " + knownCandidates + ".", color = Color.LightGray, fontSize = 12.sp)
                         Text("Справочник Clean Your TV: " + packageFacts.size + " общих пакетов" + (activeProfile?.let { " + ${it.packages.size} по модели" } ?: "") + ". Подсказки не являются командой на отключение.", color = Color(0xFFFFD98A), fontSize = 11.sp)
                         if (allPackages.isEmpty()) Text("Полный список пакетов ещё не считан. Нажми «Определить устройство».", color = Color.LightGray, fontSize = 11.sp)
-                        if (verifiedCleanupCandidates.isNotEmpty()) {
+                        if (autoApprovedCleanupCandidates.isNotEmpty()) {
                             OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
-                                selectedCleanupPackages = verifiedCleanupCandidates.toSet()
-                            }) { Text("Выбрать проверенные для этой модели (${verifiedCleanupCandidates.size})") }
+                                selectedCleanupPackages = autoApprovedCleanupCandidates.toSet()
+                            }) { Text("Выбрать автоматически разрешённые (${autoApprovedCleanupCandidates.size})") }
                         }
                         if (selectedCleanupPackages.isNotEmpty()) {
                             OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -9120,9 +9124,15 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                 text = {
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                                         Text("Будет отключено: ${allowedPlan.size}. Пропущено по правилам безопасности: ${blockedPlan.size}.", color = TextMain)
-                                        if (allowedPlan.isNotEmpty()) {
-                                            Text("РАЗРЕШЕНО ПРОФИЛЕМ ЭТОЙ МОДЕЛИ", color = GoldLight, style = MaterialTheme.typography.labelMedium)
-                                            allowedPlan.forEach { Text("• $it", color = TextMain, fontSize = 11.sp) }
+                                        val automaticPlan = allowedPlan.filter { activeProfile?.packages?.get(it)?.ask == false }
+                                        val manualPlan = allowedPlan.filter { activeProfile?.packages?.get(it)?.ask == true }
+                                        if (automaticPlan.isNotEmpty()) {
+                                            Text("РАЗРЕШЕНО ПРОФИЛЕМ", color = GoldLight, style = MaterialTheme.typography.labelMedium)
+                                            automaticPlan.forEach { Text("• $it", color = TextMain, fontSize = 11.sp) }
+                                        }
+                                        if (manualPlan.isNotEmpty()) {
+                                            Text("ВЫБРАНО ВРУЧНУЮ — ТОЛЬКО ПО ТВОЕМУ ВЫБОРУ", color = Color(0xFFFFD98A), style = MaterialTheme.typography.labelMedium)
+                                            manualPlan.forEach { Text("• $it", color = TextMain, fontSize = 11.sp) }
                                         }
                                         if (blockedPlan.isNotEmpty()) {
                                             Text("НЕ БУДУТ ИЗМЕНЕНЫ", color = Color(0xFFFFD98A), style = MaterialTheme.typography.labelMedium)
@@ -9155,7 +9165,9 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                             selectedCleanupPackages = if (checked) selectedCleanupPackages + candidate
                                             else selectedCleanupPackages - candidate
                                         },
-                                        enabled = !busy && candidate !in disabledOnDevice && profileRule?.ask == false && candidate !in (activeProfile?.neverDisable ?: emptySet())
+                                        enabled = !busy && candidate !in disabledOnDevice &&
+                                            activeProfile?.automaticDisableTrusted == true &&
+                                            profileRule != null && candidate !in (activeProfile?.neverDisable ?: emptySet())
                                     )
                                 } else {
                                     Spacer(Modifier.width(48.dp))
@@ -9165,7 +9177,7 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                     if (candidate in disabledOnDevice) Text("Уже отключено на телевизоре.", color = Color(0xFFFFD98A), fontSize = 10.sp)
                                     if (fact != null) {
                                         Text(fact.name + " • " + cleanupCategoryLabel(fact.category), color = TextMain, fontSize = 11.sp)
-                                        if (profileRule?.ask == true) Text("В профиле Clean Your TV: требуется ручная оценка перед отключением.", color = Color(0xFFFFD98A), fontSize = 10.sp)
+                                        if (profileRule?.ask == true) Text("Не отключается автоматически. Можно выбрать вручную; действие будет выполнено только после отдельного подтверждения.", color = Color(0xFFFFD98A), fontSize = 10.sp)
                                         Text(fact.description, color = Color.LightGray, fontSize = 10.sp)
                                     } else {
                                         Text("Совпадение по названию пакета; назначение не подтверждено справочником.", color = Color.LightGray, fontSize = 10.sp)
@@ -9173,7 +9185,7 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                 }
                             }
                         }
-                        if (cleanupCandidates.isNotEmpty()) Text(if (packageDisableSupported) "Для пакетного отключения доступны только компоненты точного профиля модели с правилом ask=false. Остальные рекомендации справочные. Перед каждой операцией результат проверяется через Package Manager." else "Пакетная очистка заблокирована: устройство ещё не подтвердило поддержку команды отключения и чтения фактического состояния пакетов. Повтори определение устройства.", color = Color(0xFFFFD98A), fontSize = 11.sp)
+                        if (cleanupCandidates.isNotEmpty()) Text(if (packageDisableSupported) "Компоненты ask=false можно выбрать автоматически. Компоненты ask=true доступны только для ручного выбора и отдельного подтверждения. Защищённые системные пакеты исключены. Перед каждой операцией результат проверяется через Package Manager." else "Пакетная очистка заблокирована: устройство ещё не подтвердило поддержку команды отключения и чтения фактического состояния пакетов. Повтори определение устройства.", color = Color(0xFFFFD98A), fontSize = 11.sp)
                         val executePendingCleanup: () -> Unit = {
                                         val selected = pendingCleanupPackages
                                         val includeCacheTrim = pendingCombinedCacheTrim
@@ -9274,10 +9286,20 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                                     .toSet() + rememberedDeviceApprovals
                                                 val alreadyDisabled = readDisabledPackages(adb)
                                                 val safeSelected = selected.filter { pkg ->
+                                                    val reviewFlags = freshProfile?.packages?.mapValues { it.value.ask }.orEmpty()
                                                     val trustedModelApproval = freshProfile?.automaticDisableTrusted == true &&
                                                         freshProfile.packages[pkg]?.ask == false
+                                                    val explicitReviewApproval = TvAutomationEngine.explicitlySelectedReviewPackageAllowed(
+                                                        packageName = pkg,
+                                                        packageReviewFlags = reviewFlags,
+                                                        trustedProfile = freshProfile?.automaticDisableTrusted == true,
+                                                        explicitlySelected = pkg in selected,
+                                                        protectedPackages = emptySet(),
+                                                        neverDisablePackages = freshProfile?.neverDisable ?: emptySet()
+                                                    )
+                                                    val globalApproval = pkg in freshGlobalApprovals && freshProfile?.packages?.get(pkg)?.ask != true
                                                     pkg in installed && pkg !in alreadyDisabled && pkg in freshCandidates &&
-                                                        (pkg in freshGlobalApprovals || trustedModelApproval) &&
+                                                        (globalApproval || trustedModelApproval || explicitReviewApproval) &&
                                                         !isProtectedSystemPackage(pkg) && pkg !in (freshProfile?.neverDisable ?: emptySet())
                                                 }
                                                 require(safeSelected.size == selected.size) {
