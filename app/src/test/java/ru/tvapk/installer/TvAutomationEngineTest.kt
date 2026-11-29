@@ -134,6 +134,43 @@ class TvAutomationEngineTest {
     }
 
     @Test
+    fun reviewOnlyProfilePackagesRequireExplicitSelectionAndTrustedBundledProfile() {
+        val flags = mapOf("com.vendor.optional" to true)
+        assertFalse(TvAutomationEngine.explicitlySelectedReviewPackageAllowed(
+            "com.vendor.optional", flags, trustedProfile = true, explicitlySelected = false,
+            protectedPackages = emptySet(), neverDisablePackages = emptySet()
+        ))
+        assertFalse(TvAutomationEngine.explicitlySelectedReviewPackageAllowed(
+            "com.vendor.optional", flags, trustedProfile = false, explicitlySelected = true,
+            protectedPackages = emptySet(), neverDisablePackages = emptySet()
+        ))
+        assertTrue(TvAutomationEngine.explicitlySelectedReviewPackageAllowed(
+            "com.vendor.optional", flags, trustedProfile = true, explicitlySelected = true,
+            protectedPackages = emptySet(), neverDisablePackages = emptySet()
+        ))
+        assertFalse(TvAutomationEngine.explicitlySelectedReviewPackageAllowed(
+            "com.vendor.optional", flags, trustedProfile = true, explicitlySelected = true,
+            protectedPackages = setOf("com.vendor.optional"), neverDisablePackages = emptySet()
+        ))
+        assertFalse(TvAutomationEngine.explicitlySelectedReviewPackageAllowed(
+            "com.vendor.optional", flags, trustedProfile = true, explicitlySelected = true,
+            protectedPackages = emptySet(), neverDisablePackages = setOf("com.vendor.optional")
+        ))
+    }
+
+    @Test
+    fun reviewOnlyProfilePackagesCannotBePromotedByRememberedGlobalApprovals() {
+        assertEquals(
+            emptySet<String>(),
+            TvAutomationEngine.automaticallyApprovedPackages(
+                packageReviewFlags = mapOf("com.vendor.optional" to true),
+                trustedProfile = true,
+                knownGlobalPackages = setOf("com.vendor.optional")
+            )
+        )
+    }
+
+    @Test
     fun curatedGlobalAdAndTrackingPackagesCanBeApprovedWithoutModelProfile() {
         val globalFacts = setOf("com.vendor.ads", "com.vendor.telemetry")
         assertEquals(
