@@ -1226,4 +1226,23 @@ class TvAutomationEngineTest {
         }
     }
 
+    @Test
+    fun leranStreamingAppsStayOutOfAutomaticCleanupAnd2048RequiresReview() {
+        listOf("com.vk.tv", "ru.ivi.client", "ru.rutube.app").forEach { packageName ->
+            assertFalse("$packageName is an owner-choice streaming app", TvAutomationEngine.isCleanupCandidate(packageName))
+        }
+        assertTrue(
+            TvAutomationEngine.isCleanupCandidate(
+                packageName = "es.tvgam.two048maniac.ykz",
+                profileCategory = "preloads"
+            )
+        )
+        assertTrue(
+            TvAutomationEngine.automaticallyApprovedPackages(
+                packageReviewFlags = mapOf("es.tvgam.two048maniac.ykz" to true),
+                trustedProfile = true
+            ).isEmpty()
+        )
+    }
+
 }
