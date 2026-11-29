@@ -342,8 +342,32 @@ internal fun isProtectedSystemPackage(packageName: String): Boolean {
         } else {
             emptySet()
         }
-        return profileApproved + knownGlobalPackages
+        // An explicit ask=true rule overrides both global catalog approvals and
+        // remembered device approvals. Manual selection is handled only at execution time.
+        val reviewOnly = packageReviewFlags.filterValues { asksForReview -> asksForReview }.keys
+        return (profileApproved + knownGlobalPackages) - reviewOnly
     }
+
+    /**
+     * A trusted bundled profile may expose ask=true packages for manual review.
+     * They are eligible only when the user explicitly selected them in the current
+     * cleanup plan; remembered approvals must never silently promote them to auto.
+     */
+    internal fun explicitlySelectedReviewPackageAllowed(
+        packageName: String,
+        packageReviewFlags: Map<String, Boolean>,
+        trustedProfile: Boolean,
+        explicitlySelected: Boolean,
+        protectedPackages: Set<String>,
+        neverDisablePackages: Set<String>
+    ): Boolean =
+        packageName.isNotBlank() &&
+            trustedProfile &&
+            explicitlySelected &&
+            packageReviewFlags[packageName] == true &&
+            packageName !in protectedPackages &&
+            packageName !in neverDisablePackages &&
+            !isProtectedSystemPackage(packageName)
 
     /** Stable, device-scoped preference key; raw hardware/build identity is never used as a key. */
     internal fun cleanupApprovalPreferenceKey(deviceIdentity: String): String {
