@@ -1192,4 +1192,30 @@ class TvAutomationEngineTest {
         assertEquals(corePackages, result.rejectedPackages)
     }
 
+    @Test
+    fun leran32sn4500ReportedYandexAndMediatekPackagesAreNeverCleanupCandidates() {
+        val packages = setOf(
+            "com.yandex.browser.tv",
+            "com.yandex.devices.appstore",
+            "com.yandex.devices.farm.companion",
+            "com.yandex.devices.player",
+            "com.yandex.io.sdk",
+            "com.yandex.launcher.updaterapp",
+            "com.yandex.prebuiltstub",
+            "com.yandex.server.SystemExtensionService",
+            "com.yandex.webview",
+            "com.mediatek.android.leanbacklauncher.partnercustomizer",
+            "com.mediatek.androidbox",
+            "com.mediatek.loadingequalizer",
+            "com.mediatek.network",
+            "com.mediatek.tvinput",
+            "com.yandex.tv.home",
+            "com.yandex.android.advid"
+        )
+        packages.forEach { packageName ->
+            assertTrue("$packageName must stay protected", TvAutomationEngine.isProtectedSystemPackage(packageName))
+            assertFalse("$packageName must not be a cleanup candidate", TvAutomationEngine.isCleanupCandidate(packageName, factCategory = "tracking"))
+        }
+    }
+
 }
