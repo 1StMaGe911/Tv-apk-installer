@@ -1218,4 +1218,12 @@ class TvAutomationEngineTest {
         }
     }
 
+    @Test
+    fun leranFilePulseAndFactoryMenuRemainProtected() {
+        listOf("com.awsmvision.filepulse", "com.stb.factorymenu").forEach { packageName ->
+            assertTrue(TvAutomationEngine.isProtectedSystemPackage(packageName))
+            assertFalse(TvAutomationEngine.isCleanupCandidate(packageName, factCategory = "ads"))
+        }
+    }
+
 }
