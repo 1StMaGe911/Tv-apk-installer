@@ -4662,7 +4662,6 @@ fun TvInstallerApp() {
     var tvCompatibilityReport by remember { mutableStateOf("") }
     var packageDisableSupported by remember { mutableStateOf(false) }
     var diagnosticsCompatibility by remember { mutableStateOf("Совместимость ещё не проверялась.") }
-    var profileScanReport by remember { mutableStateOf("Проверка профиля и списка приложений ещё не запускалась.") }
     val matchedTvProfile = remember(tvDetails, tvModelProfiles) { matchTvModelProfile(tvDetails, tvModelProfiles, packageFacts) }
     var diagnostics by remember { mutableStateOf("Диагностика ещё не выполнялась.") }
     var automationReport by remember { mutableStateOf("") }
@@ -8346,117 +8345,6 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                         Text("Clean Your TV — управление устройством", style = MaterialTheme.typography.titleMedium)
                         Text(tvDetails, color = Color.LightGray, fontSize = 13.sp)
                         Text("Профиль устройства: ${detectTvProfile(tvDetails)}", color = GoldLight, fontSize = 13.sp)
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211A0E))) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("ПРОВЕРКА ПРОФИЛЯ И ПРИЛОЖЕНИЙ", color = GoldLight, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "Приложение само проверит модель, прошивку, профиль LERAN и полный список установленных пакетов. Проверка ничего не отключает и не удаляет.",
-                                    color = TextMuted, fontSize = 11.sp
-                                )
-                                OutlinedButton(
-                                    enabled = !busy && ip.isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClick = {
-                                        val host = ip.trim()
-                                        val adbPort = port.toIntOrNull() ?: 5555
-                                        if (adbPort !in 1..65535) {
-                                            status = "Проверь порт ADB"
-                                        } else {
-                                            runTask({
-                                                connectWithRetry(context, host, adbPort) { adb ->
-                                                    val details = readTvDetails(adb)
-                                                    val compatibility = readTvCompatibilityReport(adb)
-                                                    val disableSupported = readPackageDisableCapability(adb)
-                                                    val installed = readAllPackages(adb)
-                                                    val installedSet = installed.toSet()
-                                                    val users = readUserPackages(adb)
-                                                    val disabled = readDisabledPackages(adb)
-                                                    val match = matchTvModelProfile(details, tvModelProfiles, packageFacts)
-                                                    val profile = match?.profile
-                                                    val candidates = findCleanupCandidates(installed, packageFacts, profile)
-                                                    val reviewOnly = candidates.filter { profile?.packages?.get(it)?.ask == true }
-                                                    val profilePackagesPresent = profile?.packages?.keys?.intersect(installedSet).orEmpty().sorted()
-                                                    val profilePackagesMissing = profile?.packages?.keys?.filterNot { it in installedSet }.orEmpty().sorted()
-                                                    val yandexPackages = installed.filter { it.startsWith("com.yandex.") }
-                                                    val leranExpected = listOf(
-                                                        "com.yandex.browser.tv",
-                                                        "com.yandex.devices.appstore",
-                                                        "com.yandex.tv.music",
-                                                        "com.yandex.tv.videoplayer",
-                                                        "com.yandex.tv.webplayer",
-                                                        "com.yandex.tv.ytplayer",
-                                                        "com.yandex.tv.bugreportsender",
-                                                        "es.tvgam.two048maniac.ykz"
-                                                    )
-                                                    val leranFound = leranExpected.filter { it in installedSet }
-                                                    val report = buildString {
-                                                        appendLine("ПРОВЕРКА ЗАВЕРШЕНА")
-                                                        appendLine("Профиль: ${profile?.id ?: "не найден"}")
-                                                        appendLine("Совпадение: ${match?.matchLabel ?: "нет точного совпадения"}")
-                                                        appendLine("Автоматическое отключение: запрещено для пакетов ручной проверки")
-                                                        appendLine("ADB: ${if (disableSupported) "поддерживает отключение" else "возможность отключения не подтверждена"}")
-                                                        appendLine("Установлено пакетов: ${installed.size}; пользовательских: ${users.size}; уже отключено: ${disabled.size}")
-                                                        appendLine("Кандидатов найдено: ${candidates.size}; требуют ручной проверки: ${reviewOnly.size}")
-                                                        if (profilePackagesPresent.isNotEmpty()) appendLine("Пакеты профиля установлены: ${profilePackagesPresent.size}")
-                                                        if (profilePackagesMissing.isNotEmpty()) appendLine("Пакеты профиля не установлены: ${profilePackagesMissing.size}")
-                                                        appendLine()
-                                                        appendLine("ПРИЛОЖЕНИЯ ЯНДЕКСА НА ТЕЛЕВИЗОРЕ (${yandexPackages.size})")
-                                                        if (yandexPackages.isEmpty()) appendLine("Не обнаружены. Проверь результат чтения списка пакетов.")
-                                                        else yandexPackages.forEach { appendLine(it) }
-                                                        appendLine()
-                                                        appendLine("ПАКЕТЫ LERAN ДЛЯ ПРОВЕРКИ (${leranFound.size}/${leranExpected.size})")
-                                                        if (leranFound.isEmpty()) appendLine("Ни один из ожидаемых пакетов не найден.")
-                                                        else leranFound.forEach { pkg ->
-                                                            val category = profile?.packages?.get(pkg)?.category ?: "нет правила профиля"
-                                                            val ask = profile?.packages?.get(pkg)?.ask
-                                                            appendLine("$pkg — $category; ручная проверка: ${if (ask == true) "да" else if (ask == false) "нет" else "правило не найдено"}")
-                                                        }
-                                                        val leranMissing = leranExpected.filterNot { it in installedSet }
-                                                        if (leranMissing.isNotEmpty()) {
-                                                            appendLine("Не установлены: ${leranMissing.joinToString()}")
-                                                        }
-                                                        appendLine()
-                                                        appendLine("КАНДИДАТЫ ДЛЯ РУЧНОГО ВЫБОРА")
-                                                        if (reviewOnly.isEmpty()) appendLine("Не найдены.")
-                                                        else reviewOnly.forEach { pkg ->
-                                                            appendLine("$pkg — ${profile?.packages?.get(pkg)?.category ?: "проверка"}")
-                                                        }
-                                                        appendLine()
-                                                        appendLine("СВЕДЕНИЯ О ТВ")
-                                                        appendLine(details)
-                                                        appendLine()
-                                                        appendLine("СОВМЕСТИМОСТЬ ADB")
-                                                        appendLine(compatibility)
-                                                        appendLine()
-                                                        append("Проверка только читает данные. Ничего на телевизоре не изменено.")
-                                                    }
-                                                    activity.runOnUiThread {
-                                                        tvDetails = details
-                                                        tvCompatibilityReport = compatibility
-                                                        packageDisableSupported = disableSupported
-                                                        allPackages = installed
-                                                        userPackages = users
-                                                        disabledOnDevice = disabled
-                                                    }
-                                                    report
-                                                }
-                                            }) { result ->
-                                                if (!result.startsWith("Ошибка")) profileScanReport = result
-                                            }
-                                        }
-                                    }
-                                ) { Text(if (busy) "Проверка..." else "Проверить телевизор и приложения") }
-                                Text(profileScanReport, color = TextMuted, fontSize = 10.sp)
-                            }
-                        }
-                        if (matchedTvProfile != null) {
-                            val matched = matchedTvProfile.profile
-                            Text("Профиль Clean Your TV: ${tvProfileDisplayName(matched.id)}", color = GoldLight, fontSize = 13.sp)
-                            Text("Платформа: ${matched.platform} • ${matchedTvProfile.matchLabel}. Пакетов: ${matched.packages.size}; требуют ручной оценки: ${matched.packages.count { it.value.ask }}; защищено: ${matched.neverDisable.size}.", color = TextMuted, fontSize = 11.sp)
-                            Text("Данные профиля: ${matched.testedBy}; прошивка ${matched.testedFirmware}; проверка перезагрузки: ${if (matched.rebootTested) "да" else "нет"}.", color = TextMuted, fontSize = 10.sp)
-                        } else {
-                            Text("Точная модель в каталоге Clean Your TV не найдена. Используется общий справочник без модельных рекомендаций.", color = TextMuted, fontSize = 11.sp)
-                        }
                         OutlinedButton(
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
