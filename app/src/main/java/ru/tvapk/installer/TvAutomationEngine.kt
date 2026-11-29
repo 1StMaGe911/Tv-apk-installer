@@ -424,7 +424,8 @@ internal fun isProtectedSystemPackage(packageName: String): Boolean {
         val reviewCount: Int,
         val blockedCount: Int,
         val alreadyDisabledCount: Int,
-        val safeToDisable: Set<String>
+        val safeToDisable: Set<String>,
+        val reviewPackages: Set<String>
     )
 
     internal fun buildPlan(
@@ -455,7 +456,8 @@ internal fun isProtectedSystemPackage(packageName: String): Boolean {
             reviewCount = review.size,
             blockedCount = blocked.size,
             alreadyDisabledCount = alreadyDisabled.size,
-            safeToDisable = safe
+            safeToDisable = safe,
+            reviewPackages = review.toSortedSet()
         )
     }
 
