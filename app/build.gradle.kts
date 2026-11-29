@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 294
-        versionName = "0.9.104" // 24-hour offline license grace period
+        versionCode = 295
+        versionName = "0.9.105" // 24-hour offline license grace period
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
