@@ -443,6 +443,7 @@ class TvAutomationEngineTest {
         assertEquals(5, plan.detectedCount)
         assertEquals(1, plan.approvedCount)
         assertEquals(1, plan.reviewCount)
+        assertEquals(setOf("review"), plan.reviewPackages)
         assertEquals(2, plan.blockedCount)
         assertEquals(1, plan.alreadyDisabledCount)
         assertEquals(setOf("safe"), plan.safeToDisable)
