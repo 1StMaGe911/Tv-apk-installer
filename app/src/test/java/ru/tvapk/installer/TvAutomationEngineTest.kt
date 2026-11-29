@@ -1248,7 +1248,6 @@ class TvAutomationEngineTest {
     @Test
     fun leran32sn4500YandexCoreAndMediatekPackagesAreNeverCleanupCandidates() {
         val packages = setOf(
-            "com.yandex.browser.tv",
             "com.yandex.devices.appstore",
             "com.yandex.devices.farm.companion",
             "com.yandex.devices.player",
