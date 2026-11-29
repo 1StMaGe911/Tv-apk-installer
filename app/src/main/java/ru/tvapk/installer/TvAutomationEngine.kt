@@ -89,7 +89,10 @@ internal fun isProtectedSystemPackage(packageName: String): Boolean {
         // LERAN 32SN4500 reports Yandex TV as its stock Home and platform services.
         // Until this firmware has a reviewed, reboot-tested profile, keep its advertising-ID service
         // out of automatic cleanup candidates.
-        "com.yandex.android.advid"
+        "com.yandex.android.advid",
+        // LERAN inventory: FilePulse is a useful file-transfer tool; Factory Menu is a service menu.
+        "com.awsmvision.filepulse",
+        "com.stb.factorymenu"
     )
     // Exact companion packages reported by LERAN 32SN4500 (Android 11).
     // Their roles/dependencies are not yet verified, so none may enter automatic cleanup.
