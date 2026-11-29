@@ -4284,21 +4284,35 @@ private data class TvProfileMatch(
 
 private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
     return try {
+        val bundledSource = context.assets.open("cleanyourtv/profile-meta.json")
+            .bufferedReader().use { it.readText() }
+        val bundledProfiles = JSONObject(bundledSource).optJSONObject("profiles")
+            ?: return emptyList()
+
+        // A previously downloaded catalog can be stale. Always prefer the signed,
+        // app-bundled profile for IDs it contains; remote-only profiles remain
+        // review-only. Remote duplicates may add safety exclusions, never approvals.
         val cached = File(context.filesDir, "cleanyourtv-catalog/profile-meta.json")
-        // Remote profile metadata is fetched over HTTPS but is not covered by the
-        // signed Clean Your TV catalog. It may improve model matching and add safety
-        // exclusions, but it must never grant new automatic package-disable approval.
-        val usingUntrustedRemoteCatalog = cached.isFile && cached.length() in 1..(8L * 1024 * 1024)
-        val source = if (usingUntrustedRemoteCatalog) {
-            cached.readText(Charsets.UTF_8)
-        } else context.assets.open("cleanyourtv/profile-meta.json").bufferedReader().use { it.readText() }
-        val root = JSONObject(source)
-        val profiles = root.optJSONObject("profiles") ?: return emptyList()
+        val remoteProfiles = if (cached.isFile && cached.length() in 1..(8L * 1024 * 1024)) {
+            runCatching {
+                JSONObject(cached.readText(Charsets.UTF_8)).optJSONObject("profiles")
+            }.getOrNull()
+        } else null
+
+        val profileIds = linkedSetOf<String>()
+        val bundledKeys = bundledProfiles.keys()
+        while (bundledKeys.hasNext()) profileIds += bundledKeys.next()
+        remoteProfiles?.keys()?.let { remoteKeys ->
+            while (remoteKeys.hasNext()) profileIds += remoteKeys.next()
+        }
+
         val result = mutableListOf<TvModelProfile>()
-        val keys = profiles.keys()
-        while (keys.hasNext()) {
-            val id = keys.next()
-            val item = profiles.optJSONObject(id) ?: continue
+        for (id in profileIds) {
+            val isBundledProfile = bundledProfiles.has(id)
+            val item = if (isBundledProfile) bundledProfiles.optJSONObject(id)
+                else remoteProfiles?.optJSONObject(id)
+            if (item == null) continue
+            val remoteSafetyItem = if (isBundledProfile) remoteProfiles?.optJSONObject(id) else null
             val match = item.optJSONObject("match") ?: JSONObject()
             fun stringSet(array: JSONArray?): Set<String> {
                 if (array == null) return emptySet()
@@ -4320,9 +4334,8 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                 val packageInfo = packageJson.optJSONObject(packageName) ?: continue
                 packageMap[packageName] = TvProfilePackage(
                     packageInfo.optString("category", "other"),
-                    // Only the bundled, app-signed profile baseline may approve an
-                    // automatic disable. Remote profiles default to review-only.
-                    usingUntrustedRemoteCatalog || packageInfo.optBoolean("ask", true)
+                    // Only app-bundled, signed profile rules may approve automation.
+                    !isBundledProfile || packageInfo.optBoolean("ask", true)
                 )
             }
             val tested = item.optJSONObject("tested") ?: JSONObject()
@@ -4336,6 +4349,7 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                 sdkMax = nullableInt("sdkMax"),
                 fingerprintPrefix = match.optString("fingerprintPrefix").takeIf { it.isNotBlank() && it != "null" },
                 neverDisable = stringSet(item.optJSONArray("neverDisable")) +
+                    stringSet(remoteSafetyItem?.optJSONArray("neverDisable")) +
                     stringSet(item.optJSONArray("stockLaunchers")).map { it.substringBefore('/') } +
                     listOf(item.optString("liveTv", ""), item.optString("setupWraith", ""))
                         .filter { it.isNotBlank() && it != "null" }.toSet(),
@@ -4343,7 +4357,7 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                 testedBy = tested.optString("by", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указано",
                 testedFirmware = tested.optString("firmware", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указана",
                 rebootTested = tested.optBoolean("rebootTested", false),
-                automaticDisableTrusted = !usingUntrustedRemoteCatalog
+                automaticDisableTrusted = isBundledProfile
             )
         }
         result
