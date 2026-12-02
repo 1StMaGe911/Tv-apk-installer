@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 318
-        versionName = "0.9.128" // unified diagnostics with full installed-app inventory
+        versionCode = 319
+        versionName = "0.9.129" // merge legacy model and package diagnostics into one screen
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
