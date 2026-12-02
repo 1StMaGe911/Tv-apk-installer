@@ -111,18 +111,8 @@ remove_between(manage,
 replace_once(manage,
     '        ScreenTitle("Диагностика", titleTop)\n',
     '        ScreenTitle("Диагностика", titleTop)\n        extraContent()\n')
-replace_once(manage,
-    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
-        }
-        extraContent()
-    }
-}""",
-    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
-        }
-    }
-}""")
 replace_once(app_root,
     'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") })',
     'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") }, extraContent = { TvDiagnosticsContent() })')
 
-print("Unified diagnostics assembled: legacy resource charts and temperature first; duplicate health panel removed; network/startup/HOME/apps follow; ADB terminal remains separate.")
+print("Unified diagnostics assembled: legacy resource charts and temperature first; duplicate health panel removed; network/startup/HOME checks follow; ADB terminal remains separate.")
