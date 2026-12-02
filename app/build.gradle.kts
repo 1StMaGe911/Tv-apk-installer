@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 307
-        versionName = "0.9.117" // fix diagnostics report values
+        versionCode = 308
+        versionName = "0.9.118" // clarify cleanup profile and home compatibility diagnostics
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
