@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 310
-        versionName = "0.9.120" // add read-only HOME and launcher diagnostics
+        versionCode = 311
+        versionName = "0.9.121" // add ADB terminal for connected TVs
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
