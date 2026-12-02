@@ -2410,7 +2410,7 @@ replace_once(
                     if (index > 0) ListDivider()
                     ListRow(
                         app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                        subtitle = "${app.packageName}\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
+                        subtitle = "${app.packageName}\\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
                     )
                 }
             }
