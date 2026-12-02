@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 320
-        versionName = "0.9.130" // consolidate both diagnostics areas into one dashboard
+        versionCode = 321
+        versionName = "0.9.131" // consolidate both diagnostics areas into one dashboard
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
