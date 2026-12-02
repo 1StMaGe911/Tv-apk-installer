@@ -77,6 +77,9 @@ jobs:
       - name: Исправить переход из уведомления об обновлении
         run: python3 scripts/fix-update-notification-routing.py
 
+      - name: Объединить диагностику ТВ в один экран
+        run: python3 scripts/merge-tv-diagnostics.py
+
       - name: Определить версию Clean Your TV
         id: version
         run: |
