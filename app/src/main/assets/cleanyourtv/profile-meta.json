@@ -16150,7 +16150,6 @@
       "setupWraith": null,
       "quirks": [],
       "neverDisable": [
-        "com.yandex.android.advid",
         "com.yandex.tv.home",
         "com.yandex.tv.settings",
         "com.yandex.tv.services",
@@ -16221,6 +16220,14 @@
         },
         "com.yandex.tv.bugreportsender": {
           "category": "tracking",
+          "ask": true
+        },
+        "com.yandex.android.advid": {
+          "category": "ads",
+          "ask": true
+        },
+        "com.yandex.tv.daydream": {
+          "category": "screensaver",
           "ask": true
         }
       }
