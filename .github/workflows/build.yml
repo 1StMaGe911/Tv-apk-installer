@@ -41,6 +41,9 @@ jobs:
       - name: Добавить состояние сети и общую оценку ТВ
         run: python3 scripts/extend-tv-diagnostics.py
 
+      - name: Добавить диагностику профиля модели и пакетов
+        run: python3 scripts/extend-tv-diagnostics-profile.py
+
       - name: Добавить журнал изменений телевизора
         run: python3 scripts/enable-change-history.py
 
