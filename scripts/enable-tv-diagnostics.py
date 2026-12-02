@@ -155,9 +155,26 @@ private fun formatUptime(raw: String): String {
 }
 
 private fun parseTemperature(raw: String): String? {
-    val values = Regex("(?i)(?:mValue=|temp(?:erature)?\\\\s*[:=]\\\\s*)(-?[0-9]+(?:\\\\.[0-9]+)?)")
-        .findAll(raw).mapNotNull { it.groupValues[1].toFloatOrNull() }.filter { it in 0f..150f }.toList()
-    val max = values.maxOrNull() ?: return null
+    val values = mutableListOf<Float>()
+
+    // Thermalservice values are normally reported in Celsius.
+    Regex("(?i)mValue\\s*=\\s*(-?[0-9]+(?:\\.[0-9]+)?)")
+        .findAll(raw).mapNotNullTo(values) { it.groupValues[1].toFloatOrNull() }
+
+    // Some vendor builds expose CPU/GPU/SoC temperatures through hardware_properties.
+    val hardware = raw.substringAfter("__HARDWARE_PROPERTIES__", "")
+    Regex("(?i)(?:CPU|GPU|SOC|skin|temperature|temp)\\s*[:=]\\s*(-?[0-9]+(?:\\.[0-9]+)?)")
+        .findAll(hardware).mapNotNullTo(values) { it.groupValues[1].toFloatOrNull() }
+
+    // Thermal-zone sysfs values are commonly millidegrees Celsius.
+    raw.substringAfter("__THERMAL_ZONES__", "").substringBefore("__HARDWARE_PROPERTIES__")
+        .lineSequence().forEach { line ->
+            val match = Regex("thermal_zone[^=]*/temp=(-?[0-9]+(?:\\.[0-9]+)?)").find(line) ?: return@forEach
+            val value = match.groupValues[1].toFloatOrNull() ?: return@forEach
+            values += if (kotlin.math.abs(value) >= 1000f) value / 1000f else value
+        }
+
+    val max = values.filter { it in 0f..150f }.maxOrNull() ?: return null
     return String.format(Locale.getDefault(), "%.1f °C", max)
 }
 
@@ -195,7 +212,8 @@ fun TvDiagnosticsScreen(onBack: () -> Unit) {
                             val cpu = parseCpu(adb.shell("cat /proc/stat; sleep 1; cat /proc/stat").output)
                             val cpuFrequency = parseCpuFrequency(adb.shell("cat /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_cur_freq 2>/dev/null; grep '^cpu MHz' /proc/cpuinfo 2>/dev/null").output)
                             val uptime = formatUptime(adb.shell("cat /proc/uptime").output)
-                            val temperature = parseTemperature(adb.shell("dumpsys thermalservice").output)
+                            val temperatureRaw = adb.shell("dumpsys thermalservice 2>/dev/null; echo __THERMAL_ZONES__; for f in /sys/class/thermal/thermal_zone*/temp /sys/devices/virtual/thermal/thermal_zone*/temp; do [ -r \"$f\" ] && echo \"$f=$(cat \"$f\" 2>/dev/null)\"; done; echo __HARDWARE_PROPERTIES__; dumpsys hardware_properties 2>/dev/null").output
+                            val temperature = parseTemperature(temperatureRaw)
                             val data = TvDiagnostic(model, android, memory.first, memory.second, storage.first, storage.second, cpu, cpuFrequency, uptime, temperature)
                             withContext(Dispatchers.Main) {
                                 diagnostic = data
