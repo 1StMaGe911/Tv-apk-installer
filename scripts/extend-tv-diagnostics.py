@@ -77,34 +77,5 @@ replace_once(
                             val data = TvDiagnostic(model, android, memory.first, memory.second, storage.first, storage.second, cpu, cpuFrequency, uptime, temperature,
                                 network.type, network.ip, network.internet, network.latencyMs)'''
 )
-replace_once(
-'''                Text("РЕСУРСЫ", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)''',
-'''                val assessment = overallAssessment(d)
-                Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("ОБЩАЯ ОЦЕНКА СОСТОЯНИЯ", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(assessment.first, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                            color = if (assessment.first == "Отлично") Color(0xFF16865B) else if (assessment.first == "Критично") MaterialTheme.colorScheme.error else Color(0xFFB7791F))
-                        Text(assessment.second, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("СОСТОЯНИЕ СЕТИ", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(d.networkType, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("IP-адрес: " + d.networkIp, style = MaterialTheme.typography.bodyMedium)
-                        Text(if (d.internetAvailable) "Интернет доступен" else "Нет доступа к интернету",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (d.internetAvailable) Color(0xFF16865B) else MaterialTheme.colorScheme.error)
-                        Text("Задержка: " + (d.latencyMs?.let { "$it мс" } ?: "нет данных"),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Text("РЕСУРСЫ", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)'''
-)
 
 print("Network diagnostics and overall TV health assessment added.")
