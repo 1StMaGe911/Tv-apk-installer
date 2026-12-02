@@ -107,7 +107,7 @@ replace_once(manage,
     '        Body("Проверка состояния телевизора: ресурсы, температура, сеть, автозапуск и домашний экран. Все проверки только читают данные — настройки и приложения не меняются.", Modifier.padding(top = 8.dp))')
 remove_between(manage,
     '        SectionLabel("Установленные приложения и пакеты")',
-    '\\n    }\\n}\\n\\n// Dedicated ADB terminal')
+    '\n    }\n}\n\n// Dedicated ADB terminal')
 replace_once(manage,
     '        ScreenTitle("Диагностика", titleTop)\n',
     '        ScreenTitle("Диагностика", titleTop)\n        extraContent()\n')
