@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 317
-        versionName = "0.9.127" // remove duplicate diagnostics and auto-load TV memory
+        versionCode = 318
+        versionName = "0.9.128" // unified diagnostics with full installed-app inventory
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
