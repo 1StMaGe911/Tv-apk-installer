@@ -3807,6 +3807,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             .remove("launcher_handover_stock_package")
             .remove("launcher_handover_stock_component")
             .remove("launcher_handover_device_identity")
+            .remove("launcher_handover_keep_stock_enabled")
             .remove("launcher_handover_active")
             .apply()
         throw Exception("Не удалось запустить Clean Your TV Launcher. Штатный экран не изменён: ${errorText(launchError)}", launchError)
@@ -3816,6 +3817,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             .remove("launcher_handover_stock_package")
             .remove("launcher_handover_stock_component")
             .remove("launcher_handover_device_identity")
+            .remove("launcher_handover_keep_stock_enabled")
             .remove("launcher_handover_active")
             .apply()
         throw Exception("Новый Launcher не прошёл проверку запуска. Штатный экран не отключался. Ответ: $start")
@@ -3833,6 +3835,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             .remove("launcher_handover_stock_package")
             .remove("launcher_handover_stock_component")
             .remove("launcher_handover_device_identity")
+            .remove("launcher_handover_keep_stock_enabled")
             .remove("launcher_handover_active")
             .apply()
         throw watchdogError
