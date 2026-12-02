@@ -6729,7 +6729,6 @@ fun TvInstallerApp() {
                 "wifi" -> "Wi-Fi ADB"
                 "usb" -> "USB OTG"
                 "clean" -> "Clean Your TV"
-                "diagnostics" -> "Диагностика ТВ"
                 "remote" -> "Пульт TV"
                 "modules" -> "Модули Clean Your TV"
                 "appearance" -> "Оформление Clean Your TV"
@@ -6934,7 +6933,7 @@ fun TvInstallerApp() {
                                         if (!result.startsWith("Ошибка")) {
                                             if (section == "clean") showCleanYourTv = true
                                             if (section == "remote") showRemoteControl = true
-                                            if (section != "modules" && section != "appearance" && section != "diagnostics") activeSection = null
+                                            if (section != "modules" && section != "appearance") activeSection = null
                                         }
                                     })
                                 }
@@ -6953,135 +6952,6 @@ fun TvInstallerApp() {
                                     Text("Выбрать APK-файл")
                                 }
                             }
-                        }
-                    }
-                }
-                if (section == "diagnostics") {
-                    val health = TvAutomationEngine.assessHealth(diagnostics)
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("ПРОВЕРКА СОСТОЯНИЯ ТЕЛЕВИЗОРА", color = GoldLight, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Проверка считывает показатели Android TV через ADB. Она ничего не отключает, не удаляет и не меняет настройки.",
-                                color = TextMuted,
-                                fontSize = 12.sp
-                            )
-                            Button(
-                                enabled = !busy && ip.isNotBlank(),
-                                onClick = {
-                                    val host = ip.trim()
-                                    val adbPort = port.toIntOrNull() ?: 5555
-                                    if (adbPort !in 1..65535) {
-                                        status = "Проверь порт ADB"
-                                    } else {
-                                        runTask(
-                                            action = {
-                                                connectWithRetry(context, host, adbPort) { adb ->
-                                                    readTvDiagnostics(adb)
-                                                }
-                                            },
-                                            onFinished = { result ->
-                                                if (!result.startsWith("Ошибка")) {
-                                                    diagnostics = result
-                                                    dataStorageUsedPercent = TvAutomationEngine.assessHealth(result).dataUsedPercent
-                                                }
-                                            }
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(if (busy) "Проверка..." else "Запустить диагностику")
-                            }
-                            if (ip.isBlank()) {
-                                Text("Сначала укажи IP-адрес телевизора в разделе Wi-Fi ADB.", color = Color(0xFFFFD98A), fontSize = 11.sp)
-                            }
-                            HorizontalDivider(color = Color.DarkGray)
-                            Text("СОВМЕСТИМОСТЬ И БЕЗОПАСНЫЙ ПЛАН", color = GoldLight, style = MaterialTheme.typography.titleMedium)
-                            Text("Проверка модели, платформы, поддержки ADB и установленных пакетов. Никакие изменения не выполняются.", color = TextMuted, fontSize = 12.sp)
-                            OutlinedButton(
-                                enabled = !busy && ip.isNotBlank(),
-                                onClick = {
-                                    val host = ip.trim()
-                                    val adbPort = port.toIntOrNull() ?: 5555
-                                    runTask({
-                                        connectWithRetry(context, host, adbPort) { adb ->
-                                            val details = readTvDetails(adb)
-                                            val compatibility = readTvCompatibilityReport(adb)
-                                            val disableSupported = readPackageDisableCapability(adb)
-                                            val installed = readAllPackages(adb).toSet()
-                                            val disabled = readDisabledPackages(adb)
-                                            val match = matchTvModelProfile(details, tvModelProfiles, packageFacts)
-                                            val profile = match?.profile
-                                            val candidates = findCleanupCandidates(installed.toList(), packageFacts, profile).toSet()
-                                            val globalApprovals = packageFacts.values.asSequence()
-                                                .filter { it.category.equals("ads", true) || it.category.equals("tracking", true) }
-                                                .map { it.packageName }.toSet()
-                                            val approved = TvAutomationEngine.automaticallyApprovedPackages(
-                                                packageReviewFlags = profile?.packages?.mapValues { it.value.ask }.orEmpty(),
-                                                trustedProfile = profile?.automaticDisableTrusted == true,
-                                                knownGlobalPackages = globalApprovals
-                                            )
-                                            val protected = installed.filter { isProtectedSystemPackage(it) }.toSet()
-                                            val plan = TvAutomationEngine.buildPlan(
-                                                installedPackages = installed,
-                                                disabledPackages = disabled,
-                                                detectedCandidates = candidates,
-                                                profileApprovedPackages = approved,
-                                                protectedPackages = protected,
-                                                neverDisablePackages = profile?.neverDisable.orEmpty()
-                                            )
-                                            val identity = details.lineSequence().filter {
-                                                it.startsWith("Производитель:") || it.startsWith("Модель:") ||
-                                                    it.startsWith("Устройство:") || it.startsWith("Android:")
-                                            }.joinToString("\n")
-                                            buildString {
-                                                appendLine(if (profile == null) "Профиль очистки: точная модель не найдена — общий безопасный справочник." else "Профиль очистки: ${tvProfileDisplayName(profile.id)} (${match?.matchLabel ?: "совпадение"})")
-                                                appendLine("Назначение профиля: оценка пакетов; он не подтверждает совместимость смены главного экрана.")
-                                                appendLine("Источник правил: ${if (profile?.automaticDisableTrusted == true) "встроенный проверенный профиль" else "кэшированный или общий каталог; автоматическое отключение не разрешено"}")
-                                                appendLine("Автоматические рекомендации: ${if (profile?.automaticDisableTrusted == true) "доверенный встроенный профиль" else "не подтверждены; нужна ручная проверка"}")
-                                                appendLine("Смена главного экрана: отдельная проверка Clean Your TV; этот отчёт не разрешает смену лаунчера и не снимает блокировки безопасности.")
-                                                appendLine("Отключение пакетов через ADB: ${if (disableSupported) "поддерживается" else "не подтверждено"}")
-                                                appendLine("Установлено пакетов: ${installed.size}")
-                                                appendLine("Кандидаты: ${plan.detectedCount}; безопасно рекомендованы: ${plan.approvedCount}; требуют проверки: ${plan.reviewCount}; защищены: ${plan.blockedCount}; уже отключены: ${plan.alreadyDisabledCount}")
-                                                appendLine("\nСведения об устройстве:\n$identity")
-                                                appendLine("\nСовместимость ADB:\n$compatibility")
-                                                append("\nПлан предварительный. Ничего не отключено и не удалено.")
-                                            }
-                                        }
-                                    }) { result ->
-                                        if (!result.startsWith("Ошибка")) diagnosticsCompatibility = result
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("Проверить совместимость и составить план") }
-                            Text(diagnosticsCompatibility, color = TextMuted, fontSize = 11.sp)
-                            Text(health.summary, color = if (health.warnings.isEmpty()) GoldLight else Color(0xFFFFD98A), style = MaterialTheme.typography.titleSmall)
-                            health.memoryAvailablePercent?.let { value ->
-                                Text("Свободная оперативная память: $value%", color = TextMain, fontSize = 13.sp)
-                            }
-                            health.dataUsedPercent?.let { value ->
-                                Text("Занято внутреннее хранилище: $value%", color = TextMain, fontSize = 13.sp)
-                            }
-                            health.uptimeDays?.let { value ->
-                                Text("Время непрерывной работы: $value дн.", color = TextMain, fontSize = 13.sp)
-                            }
-                            if (health.warnings.isNotEmpty()) {
-                                Text("РЕКОМЕНДАЦИИ", color = GoldLight, style = MaterialTheme.typography.titleSmall)
-                                health.warnings.forEach { warning ->
-                                    Text("• $warning", color = Color(0xFFFFD98A), fontSize = 12.sp)
-                                }
-                            } else if (diagnostics != "Диагностика ещё не выполнялась." && health.summary.startsWith("По доступным")) {
-                                Text("По считанным показателям срочные действия не требуются.", color = TextMain, fontSize = 12.sp)
-                            }
-                            HorizontalDivider(color = Color.DarkGray)
-                            Text("ПОДРОБНЫЕ ДАННЫЕ", color = GoldLight, style = MaterialTheme.typography.titleSmall)
-                            Text(diagnostics, color = TextMuted, fontSize = 11.sp)
-                            Text(
-                                "Советы носят информационный характер. Любые действия по очистке или изменению системы запускаются отдельно и только после подтверждения.",
-                                color = TextMuted,
-                                fontSize = 10.sp
-                            )
                         }
                     }
                 }
@@ -8377,21 +8247,6 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                             }
                             Text("Профили показывают данные и правила из открытого каталога. Если устройство не совпадает с условиями профиля, его правила не применяются автоматически.", color = Color(0xFFFFD98A), fontSize = 10.sp)
                         }
-                        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
-                            val host = ip.trim()
-                            val p = port.toIntOrNull()
-                            if (host.isBlank() || p == null || p !in 1..65535) {
-                                status = "Сначала подключись к телевизору по Wi-Fi ADB"
-                            } else runTask({
-                                connectWithRetry(context, host, p) { adb ->
-                                    val report = readTvDiagnostics(adb)
-                                    activity.runOnUiThread { diagnostics = report }
-                                    "Диагностика завершена"
-                                }
-                            })
-                        }) { Text("Диагностика: память, хранилище, батарея") }
-                        Text(diagnostics, color = Color.LightGray, fontSize = 11.sp)
-                        Text("Отчёт формируется на телефоне. IP-адреса, сетевые маршруты и отпечаток прошивки исключены. Ничего не отправляется автоматически.", color = TextMuted, fontSize = 10.sp)
                         OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                             val report = buildSupportReport(tvDetails, diagnostics)
                             val share = Intent(Intent.ACTION_SEND).apply {
