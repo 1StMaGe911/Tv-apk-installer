@@ -136,6 +136,17 @@ replace_once(
                         }
                         if (profileBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text(profileReport, style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Отчёт диагностики ТВ", profileReport))
+                                android.widget.Toast.makeText(context, "Отчёт скопирован", android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = !profileBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Скопировать отчёт")
+                        }
                     }
                 }
                 Text("РЕСУРСЫ", style = MaterialTheme.typography.labelLarge,
