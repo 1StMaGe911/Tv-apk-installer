@@ -2355,3 +2355,68 @@ replace_once(
     "IndexNotice(state.index, onIntent)",
     "IndexNotice(state.index, state.refreshing, onIntent)",
 )
+
+
+# 0.9.128: keep a single Diagnostics destination and bring the complete read-only
+# package inventory into that screen. The existing RAM/storage MetricRing charts,
+# network/startup/HOME probes and the separate ADB terminal remain intact.
+replace_once(
+    manage_screens,
+    """    val tv = state.current
+    // Collect the first health sample as soon as the diagnostics screen opens.""",
+    """    val tv = state.current
+    var packageFilter by rememberSaveable(tv?.id?.value) { mutableStateOf("") }
+    // Collect the first health sample as soon as the diagnostics screen opens.""",
+)
+replace_once(
+    manage_screens,
+    """        Body("Единый отчёт: производительность, память, сеть, автозапуск и домашний экран. Проверки только читают данные — настройки и приложения не меняются.", Modifier.padding(top = 8.dp))
+        if (state.offline)""",
+    """        Body("Единый отчёт: модель и сведения об устройстве, память, сеть, автозапуск, домашний экран и установленные приложения. Проверки только читают данные — настройки и приложения не меняются.", Modifier.padding(top = 8.dp))
+        if (tv != null) {
+            SectionLabel("Сведения о телевизоре")
+            ListGroup(Modifier.padding(top = 4.dp)) {
+                ListRow("Название устройства", value = tv.name)
+                ListDivider()
+                ListRow("Профиль настройки", value = if (tv.level == Level.CUSTOM) "Расширенный" else "Стандартный")
+                ListDivider()
+                ListRow("Состояние", value = if (tv.clean) "Настроен" else "Исходное")
+                ListDivider()
+                ListRow("Последняя проверка", value = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.getDefault()).format(Date(tv.checkedAtMs)))
+            }
+        }
+        if (state.offline)""",
+)
+replace_once(
+    manage_screens,
+    """        SecondaryButton("Проверить домашний экран", { onIntent(ManageIntent.CheckHomeDiagnostics) }, Modifier.padding(top = 8.dp), enabled = !state.homeDiagnosticsLoading && !state.offline)
+    }
+}""",
+    """        SecondaryButton("Проверить домашний экран", { onIntent(ManageIntent.CheckHomeDiagnostics) }, Modifier.padding(top = 8.dp), enabled = !state.homeDiagnosticsLoading && !state.offline)
+
+        SectionLabel("Установленные приложения и пакеты")
+        Body("Всего найдено: ${state.installedApps.size}. Список получен из последнего снимка телевизора; ничего не отключается и не удаляется.", Modifier.padding(top = 4.dp))
+        CytTextField(packageFilter, { packageFilter = it.take(120) }, "Поиск по названию или имени пакета")
+        if (!state.inventoryLoaded) {
+            LiveLine("Загружаем список приложений телевизора…")
+        } else {
+            val filteredApps = state.installedApps.filter { app ->
+                packageFilter.isBlank() ||
+                    app.packageName.contains(packageFilter, ignoreCase = true) ||
+                    app.label.orEmpty().contains(packageFilter, ignoreCase = true)
+            }
+            ListGroup(Modifier.padding(top = 8.dp)) {
+                filteredApps.forEachIndexed { index, app ->
+                    if (index > 0) ListDivider()
+                    ListRow(
+                        app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
+                        subtitle = "${app.packageName}\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
+                    )
+                }
+            }
+            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
+        }
+    }
+}""",
+)
+print("0.9.128 unified diagnostics inventory patch applied.")
