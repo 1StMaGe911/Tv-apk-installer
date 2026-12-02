@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 312
-        versionName = "0.9.122" // separate diagnostics and dedicated ADB terminal screens
+        versionCode = 313
+        versionName = "0.9.123" // unified diagnostics screen
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
