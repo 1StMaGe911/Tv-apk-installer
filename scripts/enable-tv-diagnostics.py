@@ -212,7 +212,7 @@ fun TvDiagnosticsScreen(onBack: () -> Unit) {
                             val cpu = parseCpu(adb.shell("cat /proc/stat; sleep 1; cat /proc/stat").output)
                             val cpuFrequency = parseCpuFrequency(adb.shell("cat /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq /sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_cur_freq 2>/dev/null; grep '^cpu MHz' /proc/cpuinfo 2>/dev/null").output)
                             val uptime = formatUptime(adb.shell("cat /proc/uptime").output)
-                            val temperatureRaw = adb.shell("dumpsys thermalservice 2>/dev/null; echo __THERMAL_ZONES__; for f in /sys/class/thermal/thermal_zone*/temp /sys/devices/virtual/thermal/thermal_zone*/temp; do [ -r \"$f\" ] && echo \"$f=$(cat \"$f\" 2>/dev/null)\"; done; echo __HARDWARE_PROPERTIES__; dumpsys hardware_properties 2>/dev/null").output
+                             val temperatureRaw = adb.shell("dumpsys thermalservice 2>/dev/null; echo __THERMAL_ZONES__; for f in /sys/class/thermal/thermal_zone*/temp /sys/devices/virtual/thermal/thermal_zone*/temp; do [ -r \\\"\\$f\\\" ] && echo \\\"\\$f=\\$(cat \\\"\\$f\\\" 2>/dev/null)\\\"; done; echo __HARDWARE_PROPERTIES__; dumpsys hardware_properties 2>/dev/null").output
                             val temperature = parseTemperature(temperatureRaw)
                             val data = TvDiagnostic(model, android, memory.first, memory.second, storage.first, storage.second, cpu, cpuFrequency, uptime, temperature)
                             withContext(Dispatchers.Main) {
