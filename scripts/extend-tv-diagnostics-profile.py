@@ -89,14 +89,14 @@ replace_once(
                         val reviewNames = candidates.filter { it !in approved && it !in protected }.take(5)
                         buildString {
                             appendLine(if (match == null) "Профиль модели: не найден — автоматические рекомендации не подтверждены."
-                                else "Профиль: \${match.profile.id} (\${match.matchLabel})")
-                            appendLine("Проверенных встроенных профилей: \${profiles.size}")
-                            appendLine("Установлено приложений и компонентов: \${installed.size}")
-                            appendLine("Кандидаты на проверку: \${plan.detectedCount}")
-                            appendLine("Безопасно рекомендованы правилами: \${plan.approvedCount}")
-                            appendLine("Требуют ручной проверки: \${plan.reviewCount}")
-                            appendLine("Защищены системной политикой: \${plan.blockedCount}")
-                            appendLine("Уже отключены: \${plan.alreadyDisabledCount}")
+                                else "Профиль: ${match.profile.id} (${match.matchLabel})")
+                            appendLine("Проверенных встроенных профилей: ${profiles.size}")
+                            appendLine("Установлено приложений и компонентов: ${installed.size}")
+                            appendLine("Кандидаты на проверку: ${plan.detectedCount}")
+                            appendLine("Безопасно рекомендованы правилами: ${plan.approvedCount}")
+                            appendLine("Требуют ручной проверки: ${plan.reviewCount}")
+                            appendLine("Защищены системной политикой: ${plan.blockedCount}")
+                            appendLine("Уже отключены: ${plan.alreadyDisabledCount}")
                             val adbCapability = if (readPackageDisableCapability(adb)) "поддерживается" else "не подтверждено"
                             appendLine("Отключение через ADB: $adbCapability")
                             appendLine()
@@ -105,7 +105,7 @@ replace_once(
                             if (reviewNames.isNotEmpty()) {
                                 appendLine()
                                 appendLine("Примеры кандидатов только для ручной проверки:")
-                                reviewNames.forEach { appendLine("• \$it") }
+                                reviewNames.forEach { appendLine("• $it") }
                             }
                             appendLine()
                             append("Проверка только для чтения. Ничего не отключено и не удалено.")
