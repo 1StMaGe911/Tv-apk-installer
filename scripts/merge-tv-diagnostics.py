@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Merge the legacy TV model/profile diagnostics into the single dashboard."""
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+upstream = root / "vendor" / "cleanyourtv-app"
+screen = root / "app" / "src/main/java/ru/tvapk/installer/TvDiagnosticsScreen.kt"
+app_root = upstream / "app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt"
+manage = upstream / "feature/manage/src/main/kotlin/tv/cleanyour/feature/manage/ManageScreens.kt"
+
+def replace_once(path: Path, old: str, new: str) -> None:
+    data = path.read_text(encoding="utf-8")
+    if new and new in data:
+        return
+    count = data.count(old)
+    if count != 1:
+        raise SystemExit(f"Expected one merge anchor in {path}, found {count}: {old[:120]!r}")
+    path.write_text(data.replace(old, new), encoding="utf-8")
+
+# Reuse the former screen's live metrics, attractive radial charts, model/profile
+# scan, and package safety report as content inside the unified dashboard.
+replace_once(screen,
+    "fun TvDiagnosticsScreen(onBack: () -> Unit) {",
+    "fun TvDiagnosticsContent() {")
+replace_once(screen,
+    """    val d = diagnostic
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Диагностика ТВ", fontWeight = FontWeight.SemiBold) },
+            navigationIcon = { TextButton(onClick = onBack) { Text("← Назад") } },
+            actions = { TextButton(onClick = { refresh() }, enabled = !busy) { Text("Обновить") } }
+        )
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).background(MaterialTheme.colorScheme.background)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),""",
+    """    val d = diagnostic
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp, vertical = 12.dp),""")
+replace_once(screen,
+    """            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticRadialMetric""",
+    """            Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun DiagnosticRadialMetric""")
+
+# Remove the lower duplicate entry from the TV management home.
+replace_once(manage,
+    """            ListRow("Диагностика ТВ", subtitle = "Оперативная память, процессор, температура и хранилище", onClick = onTvDiagnostics)
+""",
+    "")
+# Remove the now-unused callback from ManageScreen (other callbacks remain).
+replace_once(manage, ", onTvDiagnostics: () -> Unit = {}", "")
+# Remove the duplicate route and import; the existing Diagnostics route is the only one.
+replace_once(app_root,
+    "import ru.tvapk.installer.TvDiagnosticsScreen",
+    "import ru.tvapk.installer.TvDiagnosticsContent")
+replace_once(app_root, "    @Serializable data object TvDiagnostics : Dest\n", "")
+replace_once(app_root, '        "tvdiagnostics" -> Dest.TvDiagnostics\n', "")
+replace_once(app_root,
+    """                entry<Dest.TvDiagnostics> {
+                    TvDiagnosticsScreen(onBack = { go("back") })
+                }
+""",
+    "")
+replace_once(app_root, ', onTvDiagnostics = { go("tvdiagnostics") }', "")
+
+# The one Diagnostics button opens this single combined page. Keep ADB terminal
+# as a separate destination; append legacy content below the new diagnostics.
+replace_once(manage,
+    "fun DiagnosticsScreen(state: ManageState, onIntent: (ManageIntent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {",
+    "fun DiagnosticsScreen(state: ManageState, onIntent: (ManageIntent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, extraContent: @Composable () -> Unit = {}) {")
+replace_once(manage,
+    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
+        }
+    }
+}""",
+    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
+        }
+        extraContent()
+    }
+}""")
+replace_once(app_root,
+    'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") })',
+    'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") }, extraContent = { TvDiagnosticsContent() })')
+
+print("Unified diagnostics assembled; old lower diagnostics entry removed; ADB terminal remains separate.")
