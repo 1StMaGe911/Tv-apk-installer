@@ -53,10 +53,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name="ru.tvapk.installer.MainActivity"
-            android:exported="false" />
-
         <service
             android:name="tv.cleanyour.android.work.OperationService"
             android:exported="false"
