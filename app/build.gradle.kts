@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 323
-        versionName = "0.9.133" // unified diagnostics: charts and temperature first
+        versionCode = 324
+        versionName = "0.9.134" // remove installed app inventory from diagnostics
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
