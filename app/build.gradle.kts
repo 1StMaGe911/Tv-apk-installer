@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 309
-        versionName = "0.9.119" // add LERAN Yandex package facts for manual review
+        versionCode = 310
+        versionName = "0.9.120" // add read-only HOME and launcher diagnostics
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
