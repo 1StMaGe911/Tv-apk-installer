@@ -62,17 +62,11 @@ if insert not in source:
 app_root = upstream / "app" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "app" / "AppRoot.kt"
 manage_screens = upstream / "feature" / "manage" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "feature" / "manage" / "ManageScreens.kt"
 
-replace_once(
-    app_root,
-    "import tv.cleanyour.feature.setup.SetupFlow",
-    "import tv.cleanyour.feature.setup.SetupFlow\nimport ru.tvapk.installer.TvInstallerApp",
-)
-
 # The Settings update action downloads our own full APK and launches Android's installer.
 replace_once(
     app_root,
-    "import ru.tvapk.installer.TvInstallerApp",
-    "import ru.tvapk.installer.TvInstallerApp\nimport ru.tvapk.installer.CleanYourTvUpdater",
+    "import tv.cleanyour.feature.setup.SetupFlow",
+    "import tv.cleanyour.feature.setup.SetupFlow\nimport ru.tvapk.installer.CleanYourTvUpdater",
 )
 replace_once(
     app_root,
@@ -110,36 +104,8 @@ replace_once(
     '        <receiver\n            android:name="ru.tvapk.installer.CleanYourTvUpdateReceiver"\n            android:exported="false">\n            <intent-filter>\n                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />\n            </intent-filter>\n            <intent-filter>\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            </intent-filter>\n        </receiver>\n\n        <receiver\n            android:name="androidx.profileinstaller.ProfileInstallReceiver"',
 )
 
-replace_once(
-    app_root,
-    "    @Serializable data object AppSettings : Dest",
-    "    @Serializable data object AppSettings : Dest\n    @Serializable data object LegacyInstaller : Dest",
-)
-replace_once(
-    app_root,
-    '        "appsettings" -> Dest.AppSettings',
-    '        "appsettings" -> Dest.AppSettings\n        "legacyinstaller" -> Dest.LegacyInstaller',
-)
-replace_once(
-    app_root,
-    "                entry<Dest.Setup> { key ->",
-    "                entry<Dest.LegacyInstaller> { TvInstallerApp() }\n                entry<Dest.Setup> { key ->",
-)
-replace_once(
-    app_root,
-    "                    ManageScreen(state, m::dispatch)",
-    "                    ManageScreen(state, m::dispatch, onLegacyInstaller = { go(\"legacyinstaller\") })",
-)
-replace_once(
-    manage_screens,
-    "fun ManageScreen(state: ManageState, onIntent: (ManageIntent) -> Unit, modifier: Modifier = Modifier) {",
-    "fun ManageScreen(state: ManageState, onIntent: (ManageIntent) -> Unit, modifier: Modifier = Modifier, onLegacyInstaller: () -> Unit = {}) {",
-)
-replace_once(
-    manage_screens,
-    "                ListRow(stringResource(R.string.manage_row_tvsettings), onClick = { onIntent(ManageIntent.Open(ManageSection.TV_SETTINGS)) })",
-    "                ListRow(stringResource(R.string.manage_row_tvsettings), onClick = { onIntent(ManageIntent.Open(ManageSection.TV_SETTINGS)) })\n                ListDivider()\n                ListRow(\"TV APK Installer — дополнительные инструменты\", subtitle = \"ADB, очистка, резервные копии и управление лаунчером\", onClick = onLegacyInstaller)",
-)
+# The old TV APK Installer screen remains only as an internal startup fallback.
+# It is deliberately not exposed as a destination in the Clean Your TV interface.
 
 # Keep the original installer usable if the new Clean Your TV dependency graph fails at startup.
 # This is a guarded fallback, not a silent success: the failure is retained and logged.

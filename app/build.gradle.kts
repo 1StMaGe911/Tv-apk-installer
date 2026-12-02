@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 327
-        versionName = "0.9.138" // LERAN setup flow launcher trial
+        versionCode = 328
+        versionName = "0.9.139" // LERAN setup flow launcher trial
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
