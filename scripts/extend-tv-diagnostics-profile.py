@@ -168,8 +168,9 @@ def merge_file_once(path: Path, old_text: str, new_text: str) -> None:
         raise SystemExit(f"Expected one merge anchor in {path}, found {count}: {old_text[:120]!r}")
     path.write_text(data.replace(old_text, new_text), encoding="utf-8")
 
-app_root = root / "app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt"
-manage_screens = root / "feature/manage/src/main/kotlin/tv/cleanyour/feature/manage/ManageScreens.kt"
+upstream = root / "vendor/cleanyourtv-app"
+app_root = upstream / "app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt"
+manage_screens = upstream / "feature/manage/src/main/kotlin/tv/cleanyour/feature/manage/ManageScreens.kt"
 
 # Turn the former standalone screen into an embeddable section. Its model/profile
 # scan, CPU/RAM/storage rings, temperature, uptime and network cards stay intact.
