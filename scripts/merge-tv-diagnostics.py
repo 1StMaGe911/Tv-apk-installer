@@ -97,6 +97,17 @@ replace_once(manage,
 remove_between(manage,
     '        SectionLabel("Состояние и производительность")',
     '        SectionLabel("Сеть и подключение")')
+# The app inventory belongs exclusively to the dedicated TV Apps section.
+# Remove its filter state, description and entire rendered package list.
+replace_once(manage,
+    '    var packageFilter by rememberSaveable(tv?.id?.value) { mutableStateOf("") }\n',
+    '')
+replace_once(manage,
+    '        Body("Единый отчёт: модель и сведения об устройстве, память, сеть, автозапуск, домашний экран и установленные приложения. Проверки только читают данные — настройки и приложения не меняются.", Modifier.padding(top = 8.dp))',
+    '        Body("Проверка состояния телевизора: ресурсы, температура, сеть, автозапуск и домашний экран. Все проверки только читают данные — настройки и приложения не меняются.", Modifier.padding(top = 8.dp))')
+remove_between(manage,
+    '        SectionLabel("Установленные приложения и пакеты")',
+    '\\n    }\\n}\\n\\n// Dedicated ADB terminal')
 replace_once(manage,
     '        ScreenTitle("Диагностика", titleTop)\n',
     '        ScreenTitle("Диагностика", titleTop)\n        extraContent()\n')
