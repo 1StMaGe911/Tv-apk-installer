@@ -17,6 +17,19 @@ def replace_once(path: Path, old: str, new: str) -> None:
         raise SystemExit(f"Expected one merge anchor in {path}, found {count}: {old[:120]!r}")
     path.write_text(data.replace(old, new), encoding="utf-8")
 
+
+def remove_between(path: Path, start: str, end: str) -> None:
+    data = path.read_text(encoding="utf-8")
+    if start not in data:
+        return
+    if data.count(start) != 1 or data.count(end) != 1:
+        raise SystemExit(f"Expected unique diagnostics section boundaries in {path}")
+    a = data.index(start)
+    b = data.index(end, a)
+    if b <= a:
+        raise SystemExit(f"Invalid diagnostics section boundaries in {path}")
+    path.write_text(data[:a] + data[b:], encoding="utf-8")
+
 # Reuse the former screen's live metrics, attractive radial charts, model/profile
 # scan, and package safety report as content inside the unified dashboard.
 replace_once(screen,
@@ -74,23 +87,21 @@ replace_once(app_root,
     "")
 replace_once(app_root, ', onTvDiagnostics = { go("tvdiagnostics") }', "")
 
-# The one Diagnostics button opens this single combined page. Keep ADB terminal
-# as a separate destination; append legacy content below the new diagnostics.
+# The one Diagnostics button opens a single page. Put the legacy charts and
+# temperature at the top, then keep the newer network/startup/HOME/app checks below.
+# Remove the duplicated health summary (RAM/storage/CPU rows and rings); those
+# resource readings already live in the legacy chart panel.
 replace_once(manage,
     "fun DiagnosticsScreen(state: ManageState, onIntent: (ManageIntent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {",
     "fun DiagnosticsScreen(state: ManageState, onIntent: (ManageIntent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, extraContent: @Composable () -> Unit = {}) {")
+remove_between(manage,
+    '        SectionLabel("Состояние и производительность")',
+    '        SectionLabel("Сеть и подключение")')
 replace_once(manage,
-    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
-        }
-    }
-}""",
-    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
-        }
-        extraContent()
-    }
-}""")
+    '        ScreenTitle("Диагностика", titleTop)\\n',
+    '        ScreenTitle("Диагностика", titleTop)\\n        extraContent()\\n')
 replace_once(app_root,
     'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") })',
     'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") }, extraContent = { TvDiagnosticsContent() })')
 
-print("Unified diagnostics assembled; old lower diagnostics entry removed; ADB terminal remains separate.")
+print("Unified diagnostics assembled: legacy resource charts and temperature first; duplicate health panel removed; network/startup/HOME/apps follow; ADB terminal remains separate.")
