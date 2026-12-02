@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 324
-        versionName = "0.9.134" // remove installed app inventory from diagnostics
+        versionCode = 325
+        versionName = "0.9.135" // improve Android TV temperature sensor detection
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
