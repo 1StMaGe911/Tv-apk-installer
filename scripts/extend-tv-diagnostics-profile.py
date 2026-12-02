@@ -97,7 +97,8 @@ replace_once(
                             appendLine("Требуют ручной проверки: \${plan.reviewCount}")
                             appendLine("Защищены системной политикой: \${plan.blockedCount}")
                             appendLine("Уже отключены: \${plan.alreadyDisabledCount}")
-                            appendLine("Отключение через ADB: \${if (readPackageDisableCapability(adb)) "поддерживается" else "не подтверждено"}")
+                            val adbCapability = if (readPackageDisableCapability(adb)) "поддерживается" else "не подтверждено"
+                            appendLine("Отключение через ADB: $adbCapability")
                             appendLine()
                             appendLine("Идентификация устройства:")
                             appendLine(identity)
