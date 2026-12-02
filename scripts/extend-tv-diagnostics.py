@@ -69,9 +69,7 @@ private fun parseTemperature(raw: String): String? {'''
 )
 
 replace_once(
-'''                            val temperature = parseTemperature(adb.shell("dumpsys thermalservice").output)
-                            val data = TvDiagnostic(model, android, memory.first, memory.second, storage.first, storage.second, cpu, cpuFrequency, uptime, temperature)''',
-'''                            val temperature = parseTemperature(adb.shell("dumpsys thermalservice").output)
+'''                            val temperature = parseTemperature(temperatureRaw)
                             val route = adb.shell("ip route 2>/dev/null").output
                             val addresses = adb.shell("ip -o -4 addr show scope global 2>/dev/null").output
                             val ping = adb.shell("ping -c 1 -W 2 1.1.1.1 2>/dev/null").output
