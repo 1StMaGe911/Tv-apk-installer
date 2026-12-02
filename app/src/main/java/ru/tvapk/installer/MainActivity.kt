@@ -7039,8 +7039,11 @@ fun TvInstallerApp() {
                                                     it.startsWith("Устройство:") || it.startsWith("Android:")
                                             }.joinToString("\n")
                                             buildString {
-                                                appendLine(if (profile == null) "Профиль модели: не найден — общий безопасный справочник." else "Профиль: ${tvProfileDisplayName(profile.id)} (${match?.matchLabel ?: "совпадение"})")
+                                                appendLine(if (profile == null) "Профиль очистки: точная модель не найдена — общий безопасный справочник." else "Профиль очистки: ${tvProfileDisplayName(profile.id)} (${match?.matchLabel ?: "совпадение"})")
+                                                appendLine("Назначение профиля: оценка пакетов; он не подтверждает совместимость смены главного экрана.")
+                                                appendLine("Источник правил: ${if (profile?.automaticDisableTrusted == true) "встроенный проверенный профиль" else "кэшированный или общий каталог; автоматическое отключение не разрешено"}")
                                                 appendLine("Автоматические рекомендации: ${if (profile?.automaticDisableTrusted == true) "доверенный встроенный профиль" else "не подтверждены; нужна ручная проверка"}")
+                                                appendLine("Смена главного экрана: отдельная проверка Clean Your TV; этот отчёт не разрешает смену лаунчера и не снимает блокировки безопасности.")
                                                 appendLine("Отключение пакетов через ADB: ${if (disableSupported) "поддерживается" else "не подтверждено"}")
                                                 appendLine("Установлено пакетов: ${installed.size}")
                                                 appendLine("Кандидаты: ${plan.detectedCount}; безопасно рекомендованы: ${plan.approvedCount}; требуют проверки: ${plan.reviewCount}; защищены: ${plan.blockedCount}; уже отключены: ${plan.alreadyDisabledCount}")
