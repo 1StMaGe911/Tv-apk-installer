@@ -98,8 +98,18 @@ remove_between(manage,
     '        SectionLabel("Состояние и производительность")',
     '        SectionLabel("Сеть и подключение")')
 replace_once(manage,
-    '        ScreenTitle("Диагностика", titleTop)\\n',
-    '        ScreenTitle("Диагностика", titleTop)\\n        extraContent()\\n')
+    '        ScreenTitle("Диагностика", titleTop)\n',
+    '        ScreenTitle("Диагностика", titleTop)\n        extraContent()\n')
+replace_once(manage,
+    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
+        }
+        extraContent()
+    }
+}""",
+    """            if (filteredApps.isEmpty()) Body("По этому запросу приложения не найдены.", Modifier.padding(top = 8.dp))
+        }
+    }
+}""")
 replace_once(app_root,
     'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") })',
     'DiagnosticsScreen(state, m::dispatch, onBack = { go("back") }, extraContent = { TvDiagnosticsContent() })')
