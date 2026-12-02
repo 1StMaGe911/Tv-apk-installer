@@ -3635,14 +3635,22 @@ private data class HomeWatchdog(val token: String) {
     val processPattern: String get() = "[c]leanyourtv-rollback-" + token
 }
 
-private fun armHomeWatchdog(adb: Dadb, stockPackage: String, stockComponent: String): HomeWatchdog {
+private fun armHomeWatchdog(
+    adb: Dadb,
+    stockPackage: String,
+    stockComponent: String,
+    enableStockPackageOnRollback: Boolean = true
+): HomeWatchdog {
     require(stockPackage.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")))
     require(stockComponent.startsWith("$stockPackage/") &&
         stockComponent.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+/[A-Za-z0-9_.$]+")))
     val token = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     val watchdog = HomeWatchdog(token)
+    val restorePackageCommand = if (enableStockPackageOnRollback) {
+        "pm enable --user 0 " + stockPackage + "; "
+    } else ""
     val body = "sleep " + HOME_WATCHDOG_SECONDS + " & wait; [ -f " + watchdog.tokenFile + " ] && exit 0; " +
-        "pm enable --user 0 " + stockPackage + "; " +
+        restorePackageCommand +
         "cmd package set-home-activity --user 0 " + stockComponent + "; " +
         "am start -W -a android.intent.action.MAIN -c android.intent.category.HOME"
     val logFile = HOME_WATCHDOG_DIR + "/watchdog-" + token + ".log"
@@ -3732,6 +3740,24 @@ private fun isTclChinaDevice(adb: Dadb): Boolean {
     } catch (_: Exception) { false }
 }
 
+private fun isLeran32Sn4500(adb: Dadb): Boolean {
+    fun prop(name: String): String = runCatching {
+        readOnlyShellText(adb, "getprop $name").trim()
+    }.getOrDefault("")
+    val manufacturer = prop("ro.product.manufacturer")
+    val brand = prop("ro.product.brand")
+    val model = prop("ro.product.model")
+    val device = prop("ro.product.device")
+    val sdk = prop("ro.build.version.sdk")
+    val fingerprint = prop("ro.build.fingerprint")
+    return manufacturer.equals("LERAN", true) &&
+        brand.equals("LERAN", true) &&
+        model == "32SN4500" &&
+        device == "32SN4500.PT320AT02-5" &&
+        sdk == "30" &&
+        fingerprint.startsWith("LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/")
+}
+
 private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     require(!isFireOsDevice(adb)) {
         "Обнаружена Fire OS. Система Amazon защищает собственный домашний экран и игнорирует стандартную передачу Home. Автоматическое переключение заблокировано; штатный Launcher не будет отключён."
@@ -3745,8 +3771,12 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     if (currentPackage == CLEAN_TV_LAUNCHER_PACKAGE) {
         return "Clean Your TV Launcher уже назначен домашним экраном."
     }
-    require(currentPackage in KNOWN_STOCK_HOME_PACKAGES) {
-        "Текущий Home — $currentHome. Автоматическое переключение разрешено только для проверенных штатных пакетов Android TV. Выбери Launcher вручную в системных настройках."
+    // LERAN 32SN4500 is a narrowly-scoped experimental path: keep Yandex Home
+    // installed AND enabled, and only change Android's preferred HOME component.
+    val keepStockLauncherEnabled =
+        currentPackage == "com.yandex.tv.home" && isLeran32Sn4500(adb)
+    require(currentPackage in KNOWN_STOCK_HOME_PACKAGES || keepStockLauncherEnabled) {
+        "Текущий Home — $currentHome. Автоматическое переключение для этого пакета не проверено. Штатный экран оставлен без изменений."
     }
     val stockComponent = resolveHomeComponent(adb, currentPackage)
         ?: throw Exception("Не удалось получить компонент штатного Home $currentPackage. Штатный экран оставлен без изменений.")
@@ -3761,6 +3791,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         .putString("launcher_handover_device_identity", handoverDeviceIdentity)
         .putString("launcher_handover_stock_package", currentPackage)
         .putString("launcher_handover_stock_component", stockComponent)
+        .putBoolean("launcher_handover_keep_stock_enabled", keepStockLauncherEnabled)
         .putBoolean("launcher_handover_active", false)
         .commit()
     check(recoveryRecordSaved) {
@@ -3791,7 +3822,12 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     }
 
     val homeWatchdog = try {
-        armHomeWatchdog(adb, currentPackage, stockComponent)
+        armHomeWatchdog(
+            adb,
+            currentPackage,
+            stockComponent,
+            enableStockPackageOnRollback = !keepStockLauncherEnabled
+        )
     } catch (watchdogError: Exception) {
         prefs(context).edit()
             .remove("launcher_handover_stock_package")
@@ -3812,7 +3848,9 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             "Android не подтвердил Clean Your TV Launcher до отключения штатного Home (получено: ${preferredHome ?: "нет ответа"}). Штатный Launcher не отключён."
         }
 
-        changePackageStateVerified(adb, currentPackage, false)
+        if (!keepStockLauncherEnabled) {
+            changePackageStateVerified(adb, currentPackage, false)
+        }
         val after = resolveHomeComponent(adb)
         require(after?.startsWith("$CLEAN_TV_LAUNCHER_PACKAGE/") == true) {
             "После отключения штатного Home Android выбрал другой экран (получено: ${after ?: "нет ответа"})."
@@ -3827,10 +3865,16 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             "Не удалось сохранить состояние передачи Home. Аварийный таймер остаётся активен и восстановит штатный Launcher."
         }
         confirmHomeWatchdog(adb, homeWatchdog)
-        return "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката."
+        return if (keepStockLauncherEnabled) {
+            "Clean Your TV Launcher назначен главным экраном. Yandex Home $currentPackage оставлен установленным и включённым; возврат доступен через кнопку аварийного восстановления."
+        } else {
+            "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката."
+        }
     } catch (handoverError: Exception) {
         val rollbackResult = try {
-            changePackageStateVerified(adb, currentPackage, true)
+            if (!keepStockLauncherEnabled) {
+                changePackageStateVerified(adb, currentPackage, true)
+            }
             shellText(adb, "cmd package set-home-activity --user 0 $stockComponent")
             val restored = resolveHomeComponent(adb)
             require(restored?.startsWith("$currentPackage/") == true) {
@@ -3841,6 +3885,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
                 .remove("launcher_handover_stock_package")
                 .remove("launcher_handover_stock_component")
                 .remove("launcher_handover_device_identity")
+                .remove("launcher_handover_keep_stock_enabled")
                 .remove("launcher_handover_active")
                 .apply()
             "Штатный Home восстановлен автоматически."
@@ -3872,13 +3917,19 @@ private fun restoreStockHomeAfterHandover(context: Context, adb: Dadb): String {
                 "Выбери штатный домашний экран вручную в настройках Android."
         )
     }
-    require(stockPackage in KNOWN_STOCK_HOME_PACKAGES && stockComponent.startsWith("$stockPackage/")) {
+    val keepStockLauncherEnabled = store.getBoolean("launcher_handover_keep_stock_enabled", false)
+    val validKnownStock = stockPackage in KNOWN_STOCK_HOME_PACKAGES && !keepStockLauncherEnabled
+    val validLeranStock = stockPackage == "com.yandex.tv.home" &&
+        keepStockLauncherEnabled && isLeran32Sn4500(adb)
+    require((validKnownStock || validLeranStock) && stockComponent.startsWith("$stockPackage/")) {
         "Запись отката не прошла проверку безопасности. Ничего не изменено."
     }
     require(shellText(adb, "pm path $stockPackage").contains("package:")) {
         "Штатный Launcher $stockPackage больше не установлен. Установи его средствами производителя или выбери другой Home."
     }
-    changePackageStateVerified(adb, stockPackage, true)
+    if (!keepStockLauncherEnabled) {
+        changePackageStateVerified(adb, stockPackage, true)
+    }
     shellText(adb, "cmd package set-home-activity --user 0 $stockComponent")
     val restored = resolveHomeComponent(adb)
     require(restored?.startsWith("$stockPackage/") == true) {
@@ -3888,6 +3939,7 @@ private fun restoreStockHomeAfterHandover(context: Context, adb: Dadb): String {
         .remove("launcher_handover_stock_package")
         .remove("launcher_handover_stock_component")
         .remove("launcher_handover_device_identity")
+        .remove("launcher_handover_keep_stock_enabled")
         .remove("launcher_handover_active")
         .apply()
     return "Штатный домашний экран восстановлен: $restored. Clean Your TV Launcher не удалялся."
@@ -7213,7 +7265,7 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                         }
                                     },
                                     title = { Text("Переключить главный экран?") },
-                                    text = { Text("Сначала приложение проверит запуск Clean Your TV Launcher. Затем сохранит компонент штатного Home, отключит только распознанный пакет штатного Launcher и проверит, что Android действительно назначил новый экран. При ошибке будет предпринята попытка автоматического отката. Продолжить?") },
+                                    text = { Text("Сначала приложение проверит запуск Clean Your TV Launcher и сохранит способ возврата. На LERAN 32SN4500 Yandex Home останется установленным и включённым — изменится только предпочтительный главный экран Android. На других поддерживаемых моделях штатный Launcher может быть отключён. При ошибке будет предпринята попытка автоматического отката. Продолжить?") },
                                     confirmButton = {
                                         TextButton(enabled = !busy, onClick = {
                                             pendingLauncherHandover = false
