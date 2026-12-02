@@ -77,7 +77,7 @@ private data class TvDiagnostic(
 )
 
 private fun parseMemory(raw: String): Pair<Long?, Long?> {
-    fun value(key: String) = Regex("(?m)^$key:\\\\s+(\\\\d+)\\\\s+kB").find(raw)?.groupValues?.get(1)?.toLongOrNull()
+    fun value(key: String) = Regex("(?m)^$key:\\\\\\s+(\\\\\\d+)\\\\\\s+kB").find(raw)?.groupValues?.get(1)?.toLongOrNull()
     val total = value("MemTotal")
     val available = value("MemAvailable") ?: listOfNotNull(value("MemFree"), value("Buffers"), value("Cached")).sum().takeIf { it > 0 }
     // /proc/meminfo reports kB; convert both values to MB before display.
@@ -88,7 +88,7 @@ private fun parseMemory(raw: String): Pair<Long?, Long?> {
 private fun parseStorage(raw: String): Pair<Long?, Long?> {
     // First try df: Android variants differ in column layout and may wrap long device names.
     for (line in raw.substringBefore("__DATA_FS__").lineSequence()) {
-        val columns = line.trim().split(Regex("\\\\s+"))
+        val columns = line.trim().split(Regex("\\\\\\s+"))
         val mountIndex = columns.indexOfFirst { it == "/data" || it.startsWith("/data/") }
         if (mountIndex < 0) continue
         val numbers = columns.take(mountIndex).mapNotNull { it.toLongOrNull() }
@@ -103,7 +103,7 @@ private fun parseStorage(raw: String): Pair<Long?, Long?> {
 
     // Fallback: stat reports filesystem block size, total blocks and available blocks.
     val statLine = raw.substringAfter("__DATA_FS__", "")
-        .lineSequence().map { it.trim().split(Regex("\\\\s+")) }
+        .lineSequence().map { it.trim().split(Regex("\\\\\\s+")) }
         .firstOrNull { it.size == 3 && it.all { value -> value.toLongOrNull() != null } }
         ?: return null to null
     val blockSize = statLine[0].toLongOrNull() ?: return null to null
@@ -119,7 +119,7 @@ private fun parseStorage(raw: String): Pair<Long?, Long?> {
 
 private fun parseCpu(raw: String): Int? {
     val samples = raw.lineSequence().filter { it.startsWith("cpu ") }.mapNotNull { line ->
-        val values = line.trim().split(Regex("\\\\s+")).drop(1).mapNotNull { it.toLongOrNull() }
+        val values = line.trim().split(Regex("\\\\\\s+")).drop(1).mapNotNull { it.toLongOrNull() }
         if (values.size < 4) null else (values.sum() to (values[3] + (values.getOrNull(4) ?: 0L)))
     }.toList()
     if (samples.size < 2) return null
@@ -133,7 +133,7 @@ private fun parseCpuFrequency(raw: String): String? {
     val khz = raw.lineSequence().mapNotNull { it.trim().toLongOrNull() }
         .filter { it in 100_000L..10_000_000L }.toList()
     val mhz = if (khz.isNotEmpty()) khz.average() / 1000.0 else {
-        Regex("(?m)^cpu MHz\\\\s*:\\\\s*([0-9]+(?:\\\\.[0-9]+)?)")
+        Regex("(?m)^cpu MHz\\\\\\s*:\\\\\\s*([0-9]+(?:\\\\\\.[0-9]+)?)")
             .findAll(raw).mapNotNull { it.groupValues[1].toDoubleOrNull() }.toList()
             .takeIf { it.isNotEmpty() }?.average() ?: return null
     }
@@ -158,18 +158,18 @@ private fun parseTemperature(raw: String): String? {
     val values = mutableListOf<Float>()
 
     // Thermalservice values are normally reported in Celsius.
-    Regex("(?i)mValue\\s*=\\s*(-?[0-9]+(?:\\.[0-9]+)?)")
+    Regex("(?i)mValue\\\\s*=\\\\s*(-?[0-9]+(?:\\\\.[0-9]+)?)")
         .findAll(raw).mapNotNullTo(values) { it.groupValues[1].toFloatOrNull() }
 
     // Some vendor builds expose CPU/GPU/SoC temperatures through hardware_properties.
     val hardware = raw.substringAfter("__HARDWARE_PROPERTIES__", "")
-    Regex("(?i)(?:CPU|GPU|SOC|skin|temperature|temp)\\s*[:=]\\s*(-?[0-9]+(?:\\.[0-9]+)?)")
+    Regex("(?i)(?:CPU|GPU|SOC|skin|temperature|temp)\\\\s*[:=]\\\\s*(-?[0-9]+(?:\\\\.[0-9]+)?)")
         .findAll(hardware).mapNotNullTo(values) { it.groupValues[1].toFloatOrNull() }
 
     // Thermal-zone sysfs values are commonly millidegrees Celsius.
     raw.substringAfter("__THERMAL_ZONES__", "").substringBefore("__HARDWARE_PROPERTIES__")
         .lineSequence().forEach { line ->
-            val match = Regex("thermal_zone[^=]*/temp=(-?[0-9]+(?:\\.[0-9]+)?)").find(line) ?: return@forEach
+            val match = Regex("thermal_zone[^=]*/temp=(-?[0-9]+(?:\\\\.[0-9]+)?)").find(line) ?: return@forEach
             val value = match.groupValues[1].toFloatOrNull() ?: return@forEach
             values += if (kotlin.math.abs(value) >= 1000f) value / 1000f else value
         }
