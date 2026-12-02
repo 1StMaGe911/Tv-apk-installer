@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 325
-        versionName = "0.9.135" // improve Android TV temperature sensor detection
+        versionCode = 326
+        versionName = "0.9.137" // LERAN 32SN4500 launcher handover trial
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
