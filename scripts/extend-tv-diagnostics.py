@@ -29,7 +29,7 @@ replace_once(
 
 private fun parseNetwork(routeRaw: String, addressesRaw: String, pingRaw: String): NetworkInfo {
     val route = routeRaw.lineSequence().firstOrNull { it.trim().startsWith("default ") }.orEmpty()
-    val iface = Regex("\\\\\\bdev\\\\\\s+(\\\\S+)").find(route)?.groupValues?.get(1).orEmpty()
+    val iface = Regex("\\\\bdev\\\\s+(\\\\S+)").find(route)?.groupValues?.get(1).orEmpty()
     val type = when {
         iface.startsWith("wlan") || iface.startsWith("wifi") -> "Wi-Fi"
         iface.startsWith("eth") || iface.startsWith("en") -> "Ethernet"
@@ -37,9 +37,9 @@ private fun parseNetwork(routeRaw: String, addressesRaw: String, pingRaw: String
         else -> "Нет подключения"
     }
     val ip = addressesRaw.lineSequence().mapNotNull { line ->
-        Regex("\\\\\\binet\\\\\\s+(\\\\\\d{1,3}(?:\\\\\\.\\\\\\d{1,3}){3})/").find(line)?.groupValues?.get(1)
+        Regex("\\\\binet\\\\s+(\\\\d{1,3}(?:\\\\.\\\\d{1,3}){3})/").find(line)?.groupValues?.get(1)
     }.firstOrNull { it != "127.0.0.1" }.orEmpty()
-    val latency = Regex("time[=<]([0-9]+(?:\\\\\\.[0-9]+)?)\\\\\\s*ms", RegexOption.IGNORE_CASE)
+    val latency = Regex("time[=<]([0-9]+(?:\\\\.[0-9]+)?)\\\\s*ms", RegexOption.IGNORE_CASE)
         .find(pingRaw)?.groupValues?.get(1)?.toDoubleOrNull()?.toLong()
     val internet = pingRaw.contains("bytes from") || pingRaw.contains("1 received") ||
         pingRaw.contains("1 packets received") || latency != null
@@ -54,7 +54,7 @@ private fun overallAssessment(d: TvDiagnostic): Pair<String, String> {
     if (d.cpu != null && d.cpu >= 95) critical += "высокая загрузка CPU" else if (d.cpu != null && d.cpu >= 85) issues += "повышенная загрузка CPU"
     if (ramPercent != null && ramPercent >= 95) critical += "почти закончилась RAM" else if (ramPercent != null && ramPercent >= 85) issues += "мало свободной RAM"
     if (storagePercent != null && storagePercent >= 95) critical += "почти заполнено хранилище" else if (storagePercent != null && storagePercent >= 85) issues += "мало свободного места"
-    val temperature = d.temperature?.replace(',', '.')?.let { Regex("-?[0-9]+(?:\\\\\\.[0-9]+)?").find(it)?.value?.toFloatOrNull() }
+    val temperature = d.temperature?.replace(',', '.')?.let { Regex("-?[0-9]+(?:\\\\.[0-9]+)?").find(it)?.value?.toFloatOrNull() }
     if (temperature != null && temperature >= 85f) critical += "высокая температура" else if (temperature != null && temperature >= 75f) issues += "повышенная температура"
     if (d.networkType == "Нет подключения") critical += "нет сетевого подключения"
     else if (!d.internetAvailable) issues += "интернет недоступен"
