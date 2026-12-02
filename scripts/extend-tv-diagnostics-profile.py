@@ -161,7 +161,7 @@ print("Read-only model/profile/package diagnostics integrated.")
 # separate navigation route are removed; the ADB terminal remains independent.
 def merge_file_once(path: Path, old_text: str, new_text: str) -> None:
     data = path.read_text(encoding="utf-8")
-    if new_text in data:
+    if new_text and new_text in data:
         return
     count = data.count(old_text)
     if count != 1:
