@@ -6303,9 +6303,6 @@ fun TvInstallerApp() {
                     NavigationDrawerItem(label = { Text("Clean Your TV") }, selected = activeSection == "clean",
                         icon = { Text("🧹") },
                         onClick = { showSettings = false; activeSection = "clean"; drawerScope.launch { drawerState.close() } })
-                    NavigationDrawerItem(label = { Text("Диагностика ТВ") }, selected = activeSection == "diagnostics",
-                        icon = { Text("🩺") },
-                        onClick = { showSettings = false; activeSection = "diagnostics"; drawerScope.launch { drawerState.close() } })
                     NavigationDrawerItem(label = { Text("Модули Clean Your TV") }, selected = activeSection == "modules",
                         icon = { Text("🧩") },
                         onClick = { showSettings = false; activeSection = "modules"; drawerScope.launch { drawerState.close() } })
