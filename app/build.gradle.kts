@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 332
-        versionName = "0.9.143" // Fix LERAN HOME resolver guard
+        versionCode = 333
+        versionName = "0.9.144" // Add LERAN setup gate diagnostics
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
