@@ -3,6 +3,7 @@ package ru.tvapk.installer
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.net.Uri
@@ -40,6 +41,55 @@ import java.security.MessageDigest
 
 private const val MAX_USER_APK_BYTES = 200L * 1024L * 1024L
 private data class PreparedUserApk(val file: File, val blob: BlobRef, val packageName: String, val size: Long)
+
+private const val BUNDLED_LAUNCHER_ASSET = "bundled/cleanyourtv-launcher.apk"
+private const val BUNDLED_LAUNCHER_PACKAGE = "com.gathin.tvhome"
+private const val BUNDLED_LAUNCHER_VERSION_CODE = 9L
+private const val BUNDLED_LAUNCHER_SIZE = 540_541L
+private const val BUNDLED_LAUNCHER_SHA256 = "9fcc21c0eb81548c2432b3bf89c1d9c6b6ad17dcf7f7fc2e8d90d7ccbea7d60e"
+private const val BUNDLED_LAUNCHER_SIGNER_SHA256 = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"
+
+private suspend fun prepareBundledLauncher(context: Context): PreparedUserApk = withContext(Dispatchers.IO) {
+    val file = File(context.cacheDir, "cleanyourtv-launcher.apk")
+    try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        context.assets.open(BUNDLED_LAUNCHER_ASSET).use { source ->
+            file.outputStream().buffered().use { target ->
+                val buffer = ByteArray(32 * 1024)
+                while (true) {
+                    val count = source.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= BUNDLED_LAUNCHER_SIZE) { "Размер встроенного лаунчера не совпадает с проверочной суммой" }
+                    digest.update(buffer, 0, count)
+                    target.write(buffer, 0, count)
+                }
+            }
+        }
+        val sha = digest.digest().joinToString("") { "%02x".format(it) }
+        require(total == BUNDLED_LAUNCHER_SIZE && sha == BUNDLED_LAUNCHER_SHA256) {
+            "Встроенный APK не прошёл проверку SHA-256 или размера"
+        }
+        val info = context.packageManager.getPackageArchiveInfo(
+            file.absolutePath,
+            PackageManager.GET_SIGNING_CERTIFICATES
+        ) ?: throw IllegalArgumentException("Встроенный файл не является корректным APK")
+        require(info.packageName == BUNDLED_LAUNCHER_PACKAGE) { "Неожиданный пакет встроенного APK: ${info.packageName}" }
+        require(info.longVersionCode == BUNDLED_LAUNCHER_VERSION_CODE) { "Неожиданная версия встроенного лаунчера" }
+        val signerDigests = info.signingInfo?.apkContentsSigners?.map { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+        }.orEmpty()
+        require(BUNDLED_LAUNCHER_SIGNER_SHA256 in signerDigests) {
+            "Подпись встроенного лаунчера не совпадает с доверенной"
+        }
+        PreparedUserApk(file, BlobRef(Sha256(sha), total, file.absolutePath), info.packageName, total)
+    } catch (failure: Throwable) {
+        file.delete()
+        throw failure
+    }
+}
 
 private fun formatInstallReport(connection: String, results: List<String>): String {
     val succeeded = results.count { it.startsWith("✓ ") }
@@ -165,6 +215,71 @@ fun ApkInstallerScreen(
             names = uris.map { documentName(context, it) }
             status = "Выбрано APK-файлов: ${uris.size}. Установка будет выполняться по очереди."
             progress = 0f
+        }
+    }
+
+    fun installBundledLauncher() {
+        scope.launch {
+            busy = true
+            progress = 0f
+            var prepared: PreparedUserApk? = null
+            var success = false
+            var failureMessage: String? = null
+            val targetName = selectedDiscovered?.let { "${it.name} (${it.ip})" } ?: tv?.nickname ?: "Не указан"
+            try {
+                status = "Проверяем встроенный Clean Your TV Launcher…"
+                val apk = prepareBundledLauncher(context)
+                prepared = apk
+                val discovered = selectedDiscovered
+                if (discovered != null) {
+                    status = "Устанавливаем только Clean Your TV Launcher по Wi-Fi…"
+                    withContext(Dispatchers.IO) {
+                        val privateKey = usbAdbKeyFile(context)
+                        val keyPair = AdbKeyPair.read(privateKey, File(privateKey.parentFile, "adbkey.pub"))
+                        Dadb.create(discovered.ip, discovered.port, keyPair).use { adb ->
+                            when (val result = adb.install(apk.file)) {
+                                is InstallResult.Success -> Unit
+                                is InstallResult.Failure -> throw IllegalStateException(result.reason)
+                            }
+                        }
+                    }
+                } else {
+                    val targetTvId = selectedTvId?.let(::TvId)
+                        ?: throw IllegalStateException("Сначала выбери или найди телевизор")
+                    when (val access = tvAccess.session(targetTvId)) {
+                        is AccessResult.Ok -> when (val result = access.session.installStream(apk.blob, apk.size) { sent ->
+                            mainHandler.post { progress = (sent.toFloat() / apk.size).coerceIn(0f, 1f) }
+                        }) {
+                            InstallOutcome.Installed -> Unit
+                            is InstallOutcome.Failed -> throw IllegalStateException("код ${result.code}: ${result.detail}")
+                        }
+                        is AccessResult.Failed -> throw IllegalStateException("Не удалось подключиться: ${access.error}")
+                        AccessResult.Cancelled -> throw IllegalStateException("Подключение отменено")
+                        AccessResult.Unknown -> throw IllegalStateException("Телевизор не найден")
+                    }
+                }
+                success = true
+                status = "Clean Your TV Launcher установлен. Главный экран не переключался, Yandex Home не изменялся."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                failureMessage = installErrorMessage(failure)
+                status = "Не удалось установить встроенный лаунчер: ${failureMessage}"
+            } finally {
+                prepared?.file?.delete()
+                InstallHistoryStore.record(
+                    context,
+                    InstallHistoryEntry(
+                        apkName = "Clean Your TV Launcher",
+                        packageName = BUNDLED_LAUNCHER_PACKAGE,
+                        tvName = targetName,
+                        connection = "Wi-Fi",
+                        success = success,
+                        error = failureMessage
+                    )
+                )
+                busy = false
+            }
         }
     }
 
@@ -383,6 +498,17 @@ fun ApkInstallerScreen(
                 Text("Сохранённых телевизоров пока нет. Нажми «Найти телевизоры в локальной сети» или используй USB OTG.")
             }
             Text("Можно выбрать сохранённый телевизор или найти новый в локальной сети. Для поиска на ТВ должна быть включена ADB-отладка по сети.")
+            OutlinedButton(
+                enabled = !busy && (tv != null || selectedDiscovered != null),
+                onClick = { installBundledLauncher() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Установить встроенный Clean Your TV Launcher")
+            }
+            Text(
+                "Устанавливается только проверенный лаунчер. Приложения не отключаются, главный экран не переключается.",
+                style = MaterialTheme.typography.bodySmall
+            )
             OutlinedButton(
                 enabled = !busy,
                 onClick = { picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream")) },
