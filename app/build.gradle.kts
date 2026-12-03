@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 337
-        versionName = "0.9.148" // Confirm repeat setup and improve TV reboot
+        versionCode = 338
+        versionName = "0.9.149" // Sync LERAN ad cleanup profile
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
