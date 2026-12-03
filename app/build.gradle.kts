@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 335
-        versionName = "0.9.146" // Recognize Yandex TV as the LERAN stock launcher
+        versionCode = 336
+        versionName = "0.9.147" // Confirm LERAN setup and use framework reboot
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
