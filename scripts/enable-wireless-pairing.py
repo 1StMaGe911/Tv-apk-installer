@@ -81,19 +81,16 @@ if "onPairing = { showManualPairing = true }" not in connect_text:
     match = matches[0]
     branch = match.group(1) + "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing = { code, pairingPort, connectPort -> onPairing(code, pairingPort, connectPort); showManualPairing = false }, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onPairing = { showManualPairing = true })"
     connect.write_text(connect_text[:match.start()] + branch + connect_text[match.end():], encoding="utf-8")
-door_signature = re.compile(r"(?m)^(\s*fun DoorScreen\(state: SetupState[.]OpenDoor,[^\n]*onCopyError: \(String\) -> Unit = \{\}\) \{)$")
-door_matches = list(door_signature.finditer(connect.read_text(encoding="utf-8")))
-if len(door_matches) == 1:
-    connect_text = connect.read_text(encoding="utf-8")
-    old_signature = door_matches[0].group(1)
-    if "onPairing: () -> Unit" not in old_signature:
-        new_signature = old_signature.replace("onCopyError: (String) -> Unit = {}) {", "onCopyError: (String) -> Unit = {}, onPairing: () -> Unit = {}) {")
-        connect.write_text(connect_text.replace(old_signature, new_signature, 1), encoding="utf-8")
-elif len(door_matches) == 0:
-    if "onPairing: () -> Unit = {}" not in connect.read_text(encoding="utf-8"):
-        raise SystemExit(f"Could not locate DoorScreen declaration in {connect}")
-else:
-    raise SystemExit(f"Expected one DoorScreen declaration in {connect}; found {len(door_matches)}")
+# Match the pinned upstream declaration literally. Its signature includes the
+# modifier parameter before onCopyError; the previous regex failed on this line.
+door_signature = "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {"
+if "onPairing: () -> Unit = {}" not in connect.read_text(encoding="utf-8"):
+    replace_once(
+        connect,
+        door_signature,
+        "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: () -> Unit = {}) {",
+    )
+
 replace_once(connect,
     "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })",
     "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })\n                TertiaryButton(\"Сопряжение по коду\", onPairing, Modifier.padding(top = 12.dp))")
@@ -169,7 +166,7 @@ fun PairingScreen(
                         }
                     }
                 }
-            }, Modifier.fillMaxWidth())
+            }, modifier = Modifier.fillMaxWidth())
             TertiaryButton(stringResource(R.string.action_back), onBack, Modifier.padding(top = 4.dp))
         }
     }
