@@ -81,28 +81,34 @@ internal object WirelessAdbPairing {
         }
     }
 
-    suspend fun pair(context: Context, tv: FoundTv, pairingCode: String, connectPortOverride: Int? = null) {
+    suspend fun pair(
+        context: Context,
+        tv: FoundTv,
+        pairingCode: String,
+        pairingPortOverride: Int,
+        connectPortOverride: Int,
+    ) {
         require(Regex("^[0-9]{6}$").matches(pairingCode)) {
             "Код сопряжения должен содержать ровно 6 цифр"
         }
-        val pairing = tv.pairingService ?: error(
-            "Телевизор не объявил порт сопряжения. На ТВ открой «Сопряжение устройства с помощью кода»."
-        )
+        val pairing = tv.pairingService
         val connect = tv.connectService
-        val connectPort = connectPortOverride ?: connect?.port
-            ?: error("Укажи порт подключения, который показывает телевизор")
-        require(pairing.port in 1..65535 && connectPort in 1..65535) { "Порт должен быть от 1 до 65535" }
-        require(connectPort != pairing.port) {
-            "Указан порт сопряжения рядом с кодом. Нужен отдельный TLS-порт из главного экрана «Беспроводная отладка» телевизора."
+        val pairingHost = pairing?.host ?: tv.host
+        val pairingPort = pairingPortOverride
+        val connectPort = connectPortOverride
+        require(pairingPort in 1..65535 && connectPort in 1..65535) { "Порт должен быть от 1 до 65535" }
+        require(connectPort != pairingPort) {
+            "Порт сопряжения и порт подключения должны различаться"
         }
-        require(tv.host.isNotBlank() && pairing.host.isNotBlank()) { "Не удалось определить адрес телевизора" }
+        require(tv.host.isNotBlank() && pairingHost.isNotBlank()) { "Не удалось определить адрес телевизора" }
         val connectHost = connect?.host ?: tv.host
+        require(sameAddress(tv.host, pairingHost)) { "Адрес сопряжения не совпадает с адресом телевизора" }
         require(sameAddress(tv.host, connectHost)) { "Адрес TLS-подключения не совпадает с адресом телевизора" }
 
         ensureIdentity(context)
         Kadb.pair(
-            host = pairing.host,
-            port = pairing.port,
+            host = pairingHost,
+            port = pairingPort,
             pairingCode = pairingCode,
             name = DEFAULT_DEVICE_NAME
         )
