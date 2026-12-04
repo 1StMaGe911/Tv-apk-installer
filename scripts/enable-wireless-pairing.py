@@ -81,7 +81,7 @@ if "onPairing = { showManualPairing = true }" not in connect_text:
     match = matches[0]
     branch = match.group(1) + "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing = { code, pairingPort, connectPort -> onPairing(code, pairingPort, connectPort); showManualPairing = false }, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onPairing = { showManualPairing = true })"
     connect.write_text(connect_text[:match.start()] + branch + connect_text[match.end():], encoding="utf-8")
-door_signature = re.compile(r"(?m)^(\\s*fun DoorScreen\\(state: SetupState[.]OpenDoor,[^\\n]*onCopyError: \\(String\\) -> Unit = \\{\\}\\) \\{)$")
+door_signature = re.compile(r"(?m)^(\s*fun DoorScreen\(state: SetupState[.]OpenDoor,[^\n]*onCopyError: \(String\) -> Unit = \{\}\) \{)$")
 door_matches = list(door_signature.finditer(connect.read_text(encoding="utf-8")))
 if len(door_matches) == 1:
     connect_text = connect.read_text(encoding="utf-8")
