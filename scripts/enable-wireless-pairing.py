@@ -71,9 +71,16 @@ replace_once(connect,
 replace_once(connect,
     "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier)",
     "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier, onPairing, onBack = { actions.back() })")
-replace_once(connect,
-    "is SetupState.OpenDoor -> DoorScreen(state, extras, actions, modifier, onCopyError)",
-    "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing = { code, pairingPort, connectPort -> onPairing(code, pairingPort, connectPort); showManualPairing = false }, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onPairing = { showManualPairing = true })")
+# The upstream screen may have whitespace or argument formatting changes. Replace
+# exactly the OpenDoor branch, and fail if it is absent or ambiguous.
+connect_text = connect.read_text(encoding="utf-8")
+if "onPairing = { showManualPairing = true }" not in connect_text:
+    matches = list(re.finditer(r"(?m)^(\s*)is SetupState\\.OpenDoor -> DoorScreen\\([^\\n]*\\)$", connect_text))
+    if len(matches) != 1:
+        raise SystemExit(f"Expected exactly one OpenDoor branch in {connect}: found {len(matches)}")
+    match = matches[0]
+    branch = match.group(1) + "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing = { code, pairingPort, connectPort -> onPairing(code, pairingPort, connectPort); showManualPairing = false }, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onPairing = { showManualPairing = true })"
+    connect.write_text(connect_text[:match.start()] + branch + connect_text[match.end():], encoding="utf-8")
 replace_once(connect,
     "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {",
     "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: () -> Unit = {}) {")
