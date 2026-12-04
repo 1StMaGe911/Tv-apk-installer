@@ -187,9 +187,7 @@ new_call = '''if (isConnectState(state)) ConnectFlow(
                         onReturning = { go("returning") },
                         onCopyError = { copyText(context, it, "error") },
                         onPairing = { code, pairingPort, connectPort ->
-                            val pairingTv = when (state) {
-                                is SetupState.PairingNeeded -> state.tv
-                                is SetupState.OpenDoor -> state.tv
+                            val pairingTv = when (val pairingState = state) {\n                                is SetupState.PairingNeeded -> pairingState.tv\n                                is SetupState.OpenDoor -> pairingState.tv
                                 else -> error("Экран сопряжения уже закрыт")
                             }
                             withContext(Dispatchers.IO) { WirelessAdbPairing.pair(context, pairingTv, code, pairingPort, connectPort) }
