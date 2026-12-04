@@ -79,7 +79,7 @@ replace_once(connect,
     "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: () -> Unit = {}) {")
 replace_once(connect,
     "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })",
-    "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })\\n                TertiaryButton(\\"Сопряжение по коду\\", onPairing, Modifier.padding(top = 12.dp))")
+    "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })\n                TertiaryButton(\"Сопряжение по коду\", onPairing, Modifier.padding(top = 12.dp))")
 old_pairing = '''@Composable
 fun PairingScreen(state: SetupState.PairingNeeded, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier) {
     var steps by rememberSaveable { mutableStateOf(false) }
