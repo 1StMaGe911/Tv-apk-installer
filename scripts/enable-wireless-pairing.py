@@ -79,16 +79,16 @@ if "onPairing = { showManualPairing = true }" not in connect_text:
     if len(matches) != 1:
         raise SystemExit(f"Expected exactly one OpenDoor branch in {connect}: found {len(matches)}")
     match = matches[0]
-    branch = match.group(1) + "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing = { code, pairingPort, connectPort -> onPairing(code, pairingPort, connectPort); showManualPairing = false }, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onPairing = { showManualPairing = true })"
+    branch = match.group(1) + "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing = { code, pairingPort, connectPort -> onPairing(code, pairingPort, connectPort); showManualPairing = false }, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onBack = onReturning, onPairing = { showManualPairing = true })"
     connect.write_text(connect_text[:match.start()] + branch + connect_text[match.end():], encoding="utf-8")
 # Match the pinned upstream declaration literally. Its signature includes the
 # modifier parameter before onCopyError; the previous regex failed on this line.
-door_signature = "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {"
+door_signature = "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onBack: () -> Unit = { actions.back() }) {"
 if "onPairing: () -> Unit = {}" not in connect.read_text(encoding="utf-8"):
     replace_once(
         connect,
         door_signature,
-        "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: () -> Unit = {}) {",
+        "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onBack: () -> Unit = { actions.back() }, onPairing: () -> Unit = {}) {",
     )
 
 replace_once(connect,
