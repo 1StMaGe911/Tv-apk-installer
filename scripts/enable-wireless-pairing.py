@@ -64,7 +64,7 @@ replace_once(flows,
 connect = upstream / "feature/connect/src/main/kotlin/tv/cleanyour/feature/connect/ConnectScreens.kt"
 replace_once(connect,
     "import androidx.compose.foundation.layout.Arrangement\n",
-    "import androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.text.KeyboardOptions\nimport androidx.compose.material3.OutlinedTextField\nimport androidx.compose.ui.text.input.KeyboardType\nimport androidx.compose.runtime.rememberCoroutineScope\nimport androidx.compose.material3.Text\nimport androidx.compose.material3.MaterialTheme\nimport kotlinx.coroutines.launch\n")
+    "import androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.layout.Column\nimport androidx.compose.foundation.text.KeyboardOptions\nimport androidx.compose.material3.OutlinedTextField\nimport androidx.compose.ui.text.input.KeyboardType\nimport androidx.compose.runtime.rememberCoroutineScope\nimport androidx.compose.material3.Text\nimport androidx.compose.material3.MaterialTheme\nimport kotlinx.coroutines.launch\n")
 replace_once(connect,
     "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {",
     "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: suspend (String, Int) -> Unit = { _, _ -> }) {")
