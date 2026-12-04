@@ -43,7 +43,7 @@ replace_once(setup,
     "    val restarts: Restarts? = documents?.let { Restarts(it) },\n    val endpointForTv: (FoundTv) -> Endpoint? = { null },\n)")
 replace_once(setup,
     "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n",
-    "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n        SetupIntent.PairingCompleted -> (state as? SetupState.PairingNeeded)?.let { door(it.tv) } ?: state\n")
+    "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n        SetupIntent.PairingCompleted -> when (state) { is SetupState.PairingNeeded -> door(state.tv); is SetupState.OpenDoor -> door(state.tv); else -> state }\n")
 replace_once(setup,
     "    private fun door(tv: FoundTv): SetupState {\n        val pairingOnly = (tv.pairingService != null || tv.connectService != null) && tv.port5555Open != true",
     "    private fun door(tv: FoundTv): SetupState {\n        if (deps.endpointForTv(tv) is Endpoint.Tls) {\n            val family = Families.of(tv)\n            return SetupState.OpenDoor(tv, family, step = 2, phase = DoorPhase.CONNECTING, fingerprint = null, banner = bannerFor(family, tv), waitedMs = 0)\n        }\n        val pairingOnly = (tv.pairingService != null || tv.connectService != null) && tv.port5555Open != true")
@@ -67,10 +67,19 @@ replace_once(connect,
     "import androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.layout.Column\nimport androidx.compose.foundation.text.KeyboardOptions\nimport androidx.compose.material3.OutlinedTextField\nimport androidx.compose.ui.text.input.KeyboardType\nimport androidx.compose.runtime.rememberCoroutineScope\nimport androidx.compose.material3.Text\nimport androidx.compose.material3.MaterialTheme\nimport kotlinx.coroutines.launch\n")
 replace_once(connect,
     "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {",
-    "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: suspend (String, Int) -> Unit = { _, _ -> }) {")
+    "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: suspend (String, Int, Int) -> Unit = { _, _, _ -> }) {\n    var showManualPairing by rememberSaveable { mutableStateOf(false) }")
 replace_once(connect,
     "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier)",
-    "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier, onPairing)")
+    "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier, onPairing, onBack = { actions.back() })")
+replace_once(connect,
+    "is SetupState.OpenDoor -> DoorScreen(state, extras, actions, modifier, onCopyError)",
+    "is SetupState.OpenDoor -> if (showManualPairing) PairingScreen(SetupState.PairingNeeded(state.tv), extras, actions, modifier, onPairing, onBack = { showManualPairing = false }) else DoorScreen(state, extras, actions, modifier, onCopyError, onPairing = { showManualPairing = true })")
+replace_once(connect,
+    "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {",
+    "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: () -> Unit = {}) {")
+replace_once(connect,
+    "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })",
+    "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })\\n                TertiaryButton(\\"Сопряжение по коду\\", onPairing, Modifier.padding(top = 12.dp))")
 old_pairing = '''@Composable
 fun PairingScreen(state: SetupState.PairingNeeded, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier) {
     var steps by rememberSaveable { mutableStateOf(false) }
@@ -94,47 +103,57 @@ fun PairingScreen(
     extras: SetupExtras,
     actions: SetupActions,
     modifier: Modifier = Modifier,
-    onPairing: suspend (String, Int) -> Unit,
+    onPairing: suspend (String, Int, Int) -> Unit,
+    onBack: () -> Unit,
 ) {
     var code by rememberSaveable { mutableStateOf("") }
-    var port by rememberSaveable { mutableStateOf(state.tv.connectService?.port?.toString().orEmpty()) }
+    var pairingPort by rememberSaveable { mutableStateOf(state.tv.pairingService?.port?.toString().orEmpty()) }
+    var connectPort by rememberSaveable { mutableStateOf(state.tv.connectService?.port?.toString().orEmpty()) }
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    ScreenScaffold(Glow.Tv, modifier, topBar = { CytTopBar(onBack = { actions.back() }) }) {
+    ScreenScaffold(Glow.Tv, modifier, topBar = { CytTopBar(onBack = onBack) }) {
         Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ScreenTitle("Сопряжение телевизора")
-            Lead("Открой на телевизоре «Сопряжение устройства с помощью кода». Введи шестизначный код и порт TLS-подключения.", Modifier.padding(top = 4.dp))
+            Lead("На телевизоре открой «Беспроводная отладка» → «Сопряжение устройства с помощью кода». Введи код и оба порта с экрана ТВ.", Modifier.padding(top = 4.dp))
             OutlinedTextField(
                 value = code, onValueChange = { code = it.filter(Char::isDigit).take(6); error = null },
                 modifier = Modifier.fillMaxWidth(), label = { Text("Код сопряжения (6 цифр)") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             )
             OutlinedTextField(
-                value = port, onValueChange = { port = it.filter(Char::isDigit).take(5); error = null },
-                modifier = Modifier.fillMaxWidth(), label = { Text("Порт подключения (TLS)") }, singleLine = true,
+                value = pairingPort, onValueChange = { pairingPort = it.filter(Char::isDigit).take(5); error = null },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Порт сопряжения") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            Text("Это порт подключения, а не порт сопряжения. Если телевизор показывает другой порт после сопряжения, укажи именно его.",
+            OutlinedTextField(
+                value = connectPort, onValueChange = { connectPort = it.filter(Char::isDigit).take(5); error = null },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Порт беспроводной отладки (TLS)") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            Text("Порты разные: первый указан рядом с шестизначным кодом, второй — на главном экране «Беспроводная отладка».",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             PrimaryButton(if (busy) "Сопряжение…" else "Сопрячь и подключить", onClick = {
-                val parsedPort = port.toIntOrNull()
+                val parsedPairingPort = pairingPort.toIntOrNull()
+                val parsedConnectPort = connectPort.toIntOrNull()
                 when {
                     busy -> Unit
                     code.length != 6 -> error = "Введи шестизначный код с экрана телевизора"
-                    parsedPort == null || parsedPort !in 1..65535 -> error = "Укажи корректный порт подключения (1–65535)"
+                    parsedPairingPort == null || parsedPairingPort !in 1..65535 -> error = "Укажи порт рядом с кодом сопряжения"
+                    parsedConnectPort == null || parsedConnectPort !in 1..65535 -> error = "Укажи порт с главного экрана беспроводной отладки"
+                    parsedPairingPort == parsedConnectPort -> error = "Порт сопряжения и порт подключения должны различаться"
                     else -> {
                         busy = true; error = null
                         scope.launch {
-                            try { onPairing(code, parsedPort) }
+                            try { onPairing(code, parsedPairingPort, parsedConnectPort) }
                             catch (failure: Throwable) { error = failure.message ?: "Не удалось выполнить сопряжение" }
                             finally { busy = false }
                         }
                     }
                 }
             }, Modifier.fillMaxWidth())
-            TertiaryButton(stringResource(R.string.action_back), { actions.back() }, Modifier.padding(top = 4.dp))
+            TertiaryButton(stringResource(R.string.action_back), onBack, Modifier.padding(top = 4.dp))
         }
     }
 }'''
@@ -153,9 +172,13 @@ new_call = '''if (isConnectState(state)) ConnectFlow(
                         state, extras, m,
                         onReturning = { go("returning") },
                         onCopyError = { copyText(context, it, "error") },
-                        onPairing = { code, port ->
-                            val pairingTv = (state as? SetupState.PairingNeeded)?.tv ?: error("Экран сопряжения уже закрыт")
-                            withContext(Dispatchers.IO) { WirelessAdbPairing.pair(context, pairingTv, code, port) }
+                        onPairing = { code, pairingPort, connectPort ->
+                            val pairingTv = when (state) {
+                                is SetupState.PairingNeeded -> state.tv
+                                is SetupState.OpenDoor -> state.tv
+                                else -> error("Экран сопряжения уже закрыт")
+                            }
+                            withContext(Dispatchers.IO) { WirelessAdbPairing.pair(context, pairingTv, code, pairingPort, connectPort) }
                             m.intent(SetupIntent.PairingCompleted)
                         },
                     )'''
@@ -182,8 +205,8 @@ checks = {
     app_graph: ("WirelessAdbSocketFactory(app)", "signerForEndpoint =", "WirelessAdbPairing.configure(app)"),
     setup: ("SetupIntent.PairingCompleted", "deps.endpointForTv(tv)", "deps.sessions.open(endpoint, known?.id)"),
     flows: ("data object PairingCompleted : SetupIntent",),
-    connect: ("onPairing: suspend (String, Int) -> Unit", "Код сопряжения (6 цифр)", "Порт подключения (TLS)"),
-    app_root: ("WirelessAdbPairing.pair(context, pairingTv, code, port)", "SetupIntent.PairingCompleted"),
+    connect: ("onPairing: suspend (String, Int, Int) -> Unit", "Код сопряжения (6 цифр)", "Порт сопряжения", "Порт беспроводной отладки (TLS)", "Сопряжение по коду"),
+    app_root: ("WirelessAdbPairing.pair(context, pairingTv, code, pairingPort, connectPort)", "SetupIntent.PairingCompleted"),
     manager: ("private val signerForEndpoint: (Endpoint) -> AdbSigner = { signer }", "socket, signerForEndpoint(endpoint), tls,"),
     session: ("link.signerForEndpoint(endpoint)",),
 }
