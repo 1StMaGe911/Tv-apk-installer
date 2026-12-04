@@ -8027,18 +8027,6 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                         Button(enabled = canStartMaintenance, onClick = { runAutomaticTvMaintenance() }, modifier = Modifier.fillMaxWidth()) {
                             Text("⚡ Проверить и оптимизировать ТВ")
                         }
-                        Button(enabled = canStartMaintenance, onClick = {
-                            installLauncherAfterMaintenance = true
-                            maintenanceReadyToInstallLauncher = false
-                            runAutomaticTvMaintenance()
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text("⚡ Очистить ТВ и установить Launcher")
-                        }
-                        Text(
-                            "Комбинированный запуск сначала проверяет совместимость и выполняет подтверждённую очистку, затем устанавливает и проверяет Clean Your TV Launcher и Curtain. Если очистка не прошла проверку, установка Launcher не запускается.",
-                            color = TextMuted,
-                            fontSize = 11.sp
-                        )
                         if (!busy && !canStartMaintenance) {
                             Text(
                                 if (cleanupJournalCorrupt) {
