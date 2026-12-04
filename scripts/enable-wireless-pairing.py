@@ -75,7 +75,7 @@ replace_once(connect,
 # exactly the OpenDoor branch, and fail if it is absent or ambiguous.
 connect_text = connect.read_text(encoding="utf-8")
 if "onPairing = { showManualPairing = true }" not in connect_text:
-    matches = list(re.finditer(r"(?m)^(\s*)is SetupState\\.OpenDoor -> DoorScreen\\([^\\n]*\\)$", connect_text))
+    matches = list(re.finditer(r"(?m)^(\s*)is SetupState[.]OpenDoor -> DoorScreen\([^\n]*\)$", connect_text))
     if len(matches) != 1:
         raise SystemExit(f"Expected exactly one OpenDoor branch in {connect}: found {len(matches)}")
     match = matches[0]
