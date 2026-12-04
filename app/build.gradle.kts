@@ -54,7 +54,7 @@ android {
             res.srcDir("../vendor/cleanyourtv-app/app/src/full/res")
         }
         getByName("play") {
-            kotlin.directories.add("../vendor/cleanyourtv-app/app/src/play/res")
+            kotlin.directories.add("../vendor/cleanyourtv-app/app/src/play/kotlin")
             res.srcDir("../vendor/cleanyourtv-app/app/src/play/res")
         }
         getByName("debug") {
