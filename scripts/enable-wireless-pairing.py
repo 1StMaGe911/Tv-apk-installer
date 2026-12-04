@@ -143,6 +143,9 @@ replace_once(connect, old_pairing, new_pairing)
 # Pass the entered code to the phone-side Kadb transport and then resume Setup.
 app_root = upstream / "app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt"
 replace_once(app_root,
+    "import tv.cleanyour.core.flows.SetupState\n",
+    "import tv.cleanyour.core.flows.SetupIntent\nimport tv.cleanyour.core.flows.SetupState\n")
+replace_once(app_root,
     "import tv.cleanyour.feature.connect.ConnectFlow\n",
     "import ru.tvapk.installer.WirelessAdbPairing\nimport tv.cleanyour.feature.connect.ConnectFlow\n")
 old_call = 'if (isConnectState(state)) ConnectFlow(state, extras, m, onReturning = { go("returning") }, onCopyError = { copyText(context, it, "error") })'
