@@ -8024,8 +8024,17 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                             cleanupJournalCorrupt = cleanupJournalCorrupt,
                             hasPendingCleanupJournal = cleanupJournal != null
                         )
-                        Button(enabled = canStartMaintenance, onClick = { runAutomaticTvMaintenance() }, modifier = Modifier.fillMaxWidth()) {
+                        Button(enabled = canStartMaintenance, onClick = {
+                            installLauncherAfterMaintenance = false
+                            runAutomaticTvMaintenance()
+                        }, modifier = Modifier.fillMaxWidth()) {
                             Text("⚡ Проверить и оптимизировать ТВ")
+                        }
+                        Button(enabled = canStartMaintenance, onClick = {
+                            installLauncherAfterMaintenance = true
+                            runAutomaticTvMaintenance()
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text("⚡ Очистить ТВ и установить Launcher")
                         }
                         if (!busy && !canStartMaintenance) {
                             Text(
@@ -9554,8 +9563,19 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                         Button(
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = { runAutomaticTvMaintenance() }
+                            onClick = {
+                                installLauncherAfterMaintenance = false
+                                runAutomaticTvMaintenance()
+                            }
                         ) { Text("⚡ ОПТИМИЗИРОВАТЬ ТВ") }
+                        Button(
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                installLauncherAfterMaintenance = true
+                                runAutomaticTvMaintenance()
+                            }
+                        ) { Text("⚡ ОЧИСТИТЬ ТВ И УСТАНОВИТЬ LAUNCHER") }
                         Text(
                             "Одна кнопка запускает диагностику, проверку совместимости и безопасный план. Очистка кэша выполняется автоматически только при включённой настройке; отключение приложений — после отдельного подтверждения.",
                             color = TextMuted,
