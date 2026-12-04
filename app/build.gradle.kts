@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 340
-        versionName = "0.9.151" // Defer LERAN Yandex HOME disable until verified
+        versionCode = 341
+        versionName = "0.9.152" // Defer LERAN Yandex HOME disable until verified
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
@@ -54,7 +54,7 @@ android {
             res.srcDir("../vendor/cleanyourtv-app/app/src/full/res")
         }
         getByName("play") {
-            kotlin.directories.add("../vendor/cleanyourtv-app/app/src/play/kotlin")
+            kotlin.directories.add("../vendor/cleanyourtv-app/app/src/play/res")
             res.srcDir("../vendor/cleanyourtv-app/app/src/play/res")
         }
         getByName("debug") {
