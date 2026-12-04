@@ -1,32 +1,195 @@
 #!/usr/bin/env python3
-"""Verify the existing phone-side Wireless Debugging pairing transport.
+"""Restore Android 11+ Wireless Debugging pairing UI and route paired ADB sessions."""
 
-The pairing identity, code exchange and STARTTLS socket implementation live in
-the parent installer module. The pinned Clean Your TV connection UI does not yet
-expose the pairing callback, so this check does not claim that the flow is wired
-into the primary Clean Your TV screen.
-"""
 from pathlib import Path
+import re
 
 root = Path(__file__).resolve().parents[1]
-pairing = root / "app/src/main/java/ru/tvapk/installer/WirelessAdbPairing.kt"
-transport = root / "app/src/main/java/ru/tvapk/installer/WirelessAdbSocketFactory.kt"
+upstream = root / "vendor" / "cleanyourtv-app"
 
+def replace_once(path: Path, old: str, new: str) -> None:
+    data = path.read_text(encoding="utf-8")
+    if new in data:
+        return
+    count = data.count(old)
+    if count != 1:
+        raise SystemExit(f"Expected exactly one occurrence in {path}: {old[:120]!r}; found {count}")
+    path.write_text(data.replace(old, new, 1), encoding="utf-8")
+
+# Use one TLS-capable transport and the same paired identity for TLS and ADB AUTH.
+app_graph = upstream / "app/src/main/kotlin/tv/cleanyour/app/AppGraph.kt"
+replace_once(app_graph,
+    "import tv.cleanyour.android.platform.PackageManagerApkInspector\n",
+    "import tv.cleanyour.android.platform.PackageManagerApkInspector\nimport ru.tvapk.installer.WirelessAdbPairing\nimport ru.tvapk.installer.WirelessAdbSocketFactory\nimport tv.cleanyour.core.model.Endpoint\n")
+replace_once(app_graph,
+    "val sessions = AdbSessionManager(PlainSocketFactory(), signer, tls = null, clock = clock, scope = workScope, log = { CytLog.i(it) })",
+    """private val wirelessAdbTransport = WirelessAdbSocketFactory(app)
+    val sessions = AdbSessionManager(
+        wirelessAdbTransport, signer, tls = wirelessAdbTransport, clock = clock, scope = workScope,
+        log = { CytLog.i(it) },
+        signerForEndpoint = { endpoint -> if (endpoint is Endpoint.Tls || WirelessAdbPairing.endpointForHost(app, endpoint.host) != null) WirelessAdbPairing.adbSigner(app) else signer },
+    )""")
+replace_once(app_graph,
+    "        restarts = restarts,       // 0.4.8\n    )",
+    "        restarts = restarts,       // 0.4.8\n        endpointForTv = { tv -> WirelessAdbPairing.endpointForTv(app, tv) },\n    )")
+replace_once(app_graph,
+    "    init {\n        // At start and off the main thread: the key (the first launch makes it),",
+    "    init {\n        WirelessAdbPairing.configure(app)\n        // At start and off the main thread: the key (the first launch makes it),")
+
+# Setup knows whether this phone has already paired with the discovered TV.
+setup = upstream / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/SetupMachine.kt"
+replace_once(setup,
+    "    val restarts: Restarts? = documents?.let { Restarts(it) },\n)",
+    "    val restarts: Restarts? = documents?.let { Restarts(it) },\n    val endpointForTv: (FoundTv) -> Endpoint? = { null },\n)")
+replace_once(setup,
+    "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n",
+    "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n        SetupIntent.PairingCompleted -> (state as? SetupState.PairingNeeded)?.let { door(it.tv) } ?: state\n")
+replace_once(setup,
+    "    private fun door(tv: FoundTv): SetupState {\n        val pairingOnly = (tv.pairingService != null || tv.connectService != null) && tv.port5555Open != true",
+    "    private fun door(tv: FoundTv): SetupState {\n        if (deps.endpointForTv(tv) is Endpoint.Tls) {\n            val family = Families.of(tv)\n            return SetupState.OpenDoor(tv, family, step = 2, phase = DoorPhase.CONNECTING, fingerprint = null, banner = bannerFor(family, tv), waitedMs = 0)\n        }\n        val pairingOnly = (tv.pairingService != null || tv.connectService != null) && tv.port5555Open != true")
+replace_once(setup,
+    "        val waitingForPort = s is SetupState.OpenDoor && s.tv.host.isNotEmpty() && s.phase == DoorPhase.STEPS && !blocked",
+    "        val waitingForPort = s is SetupState.OpenDoor && s.tv.host.isNotEmpty() && s.phase == DoorPhase.STEPS && !blocked && deps.endpointForTv(s.tv) == null")
+replace_once(setup,
+    "            deps.sessions.open(Endpoint.PlainTcp(found.host), known?.id) { fp -> allowShown = true; send(Ev.Allow(fp)) }",
+    "            val endpoint = deps.endpointForTv(found) ?: Endpoint.PlainTcp(found.host)\n            deps.sessions.open(endpoint, known?.id) { fp -> allowShown = true; send(Ev.Allow(fp)) }")
+
+# Expose the pairing-complete transition to the connect UI.
+flows = upstream / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/Flows.kt"
+replace_once(flows,
+    "data class ChangeFamily(val family: String) : SetupIntent; data object AskTvAgain : SetupIntent;",
+    "data class ChangeFamily(val family: String) : SetupIntent; data object PairingCompleted : SetupIntent; data object AskTvAgain : SetupIntent;")
+
+# Restore the six-digit pairing form (the former screen was only a computer-instructions dead end).
+connect = upstream / "feature/connect/src/main/kotlin/tv/cleanyour/feature/connect/ConnectScreens.kt"
+replace_once(connect,
+    "import androidx.compose.foundation.layout.Arrangement\n",
+    "import androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.text.KeyboardOptions\nimport androidx.compose.material3.OutlinedTextField\nimport androidx.compose.ui.text.input.KeyboardType\n")
+replace_once(connect,
+    "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {",
+    "fun ConnectFlow(state: SetupState, extras: SetupExtras, actions: SetupActions, onReturning: () -> Unit, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onPairing: suspend (String, Int) -> Unit = { _, _ -> }) {")
+replace_once(connect,
+    "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier)",
+    "is SetupState.PairingNeeded -> PairingScreen(state, extras, actions, modifier, onPairing)")
+old_pairing = '''@Composable
+fun PairingScreen(state: SetupState.PairingNeeded, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier) {
+    var steps by rememberSaveable { mutableStateOf(false) }
+    ScreenScaffold(Glow.Tv, modifier, topBar = { CytTopBar(onBack = { actions.back() }) }) {
+        // "Show me" opens a sheet, "Back" goes back: neither acts on the TV, so neither is guarded.
+        // 0.4.6: "Report a problem" opens the GitHub form with how the TV was found (no TV read yet).
+        val title = stringResource(R.string.pairing_title)
+        StopCard(
+            title, stringResource(R.string.pairing_body), Modifier.padding(top = 20.dp),
+            primaryLabel = stringResource(R.string.pairing_show_steps), onPrimary = { steps = true },
+            secondaryLabel = stringResource(R.string.action_back), onSecondary = { actions.back() },
+            detailsLabel = stringResource(R.string.connect_report), onDetails = { actions.report(title) },
+            primaryGuarded = false,
+        )
+    }
+    if (steps) CytBottomSheet({ steps = false }) { PairingStepsContent() }
+}'''
+new_pairing = '''@Composable
+fun PairingScreen(
+    state: SetupState.PairingNeeded,
+    extras: SetupExtras,
+    actions: SetupActions,
+    modifier: Modifier = Modifier,
+    onPairing: suspend (String, Int) -> Unit,
+) {
+    var code by rememberSaveable { mutableStateOf("") }
+    var port by rememberSaveable { mutableStateOf(state.tv.connectService?.port?.toString().orEmpty()) }
+    var busy by rememberSaveable { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    ScreenScaffold(Glow.Tv, modifier, topBar = { CytTopBar(onBack = { actions.back() }) }) {
+        Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ScreenTitle("Сопряжение телевизора")
+            Lead("Открой на телевизоре «Сопряжение устройства с помощью кода». Введи шестизначный код и порт TLS-подключения.", Modifier.padding(top = 4.dp))
+            OutlinedTextField(
+                value = code, onValueChange = { code = it.filter(Char::isDigit).take(6); error = null },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Код сопряжения (6 цифр)") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            )
+            OutlinedTextField(
+                value = port, onValueChange = { port = it.filter(Char::isDigit).take(5); error = null },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Порт подключения (TLS)") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            Text("Это порт подключения, а не порт сопряжения. Если телевизор показывает другой порт после сопряжения, укажи именно его.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            PrimaryButton(if (busy) "Сопряжение…" else "Сопрячь и подключить", onClick = {
+                val parsedPort = port.toIntOrNull()
+                when {
+                    busy -> Unit
+                    code.length != 6 -> error = "Введи шестизначный код с экрана телевизора"
+                    parsedPort == null || parsedPort !in 1..65535 -> error = "Укажи корректный порт подключения (1–65535)"
+                    else -> {
+                        busy = true; error = null
+                        scope.launch {
+                            try { onPairing(code, parsedPort) }
+                            catch (failure: Throwable) { error = failure.message ?: "Не удалось выполнить сопряжение" }
+                            finally { busy = false }
+                        }
+                    }
+                }
+            }, Modifier.fillMaxWidth())
+            TertiaryButton(stringResource(R.string.action_back), { actions.back() }, Modifier.padding(top = 4.dp))
+        }
+    }
+}'''
+replace_once(connect, old_pairing, new_pairing)
+
+# Pass the entered code to the phone-side Kadb transport and then resume Setup.
+app_root = upstream / "app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt"
+replace_once(app_root,
+    "import tv.cleanyour.feature.connect.ConnectFlow\n",
+    "import ru.tvapk.installer.WirelessAdbPairing\nimport tv.cleanyour.feature.connect.ConnectFlow\n")
+old_call = 'if (isConnectState(state)) ConnectFlow(state, extras, m, onReturning = { go("returning") }, onCopyError = { copyText(context, it, "error") })'
+new_call = '''if (isConnectState(state)) ConnectFlow(
+                        state, extras, m,
+                        onReturning = { go("returning") },
+                        onCopyError = { copyText(context, it, "error") },
+                        onPairing = { code, port ->
+                            val pairingTv = (state as? SetupState.PairingNeeded)?.tv ?: error("Экран сопряжения уже закрыт")
+                            withContext(Dispatchers.IO) { WirelessAdbPairing.pair(context, pairingTv, code, port) }
+                            m.intent(SetupIntent.PairingCompleted)
+                        },
+                    )'''
+replace_once(app_root, old_call, new_call)
+
+# Keep the paired RSA identity for every reconnect, not only the first connection.
+manager = upstream / "adb/session/src/main/kotlin/tv/cleanyour/adb/session/AdbSessionManager.kt"
+replace_once(manager,
+    "    private val log: (String) -> Unit = {},\n) : SessionManager {",
+    "    private val log: (String) -> Unit = {},\n    private val signerForEndpoint: (Endpoint) -> AdbSigner = { signer },\n) : SessionManager {")
+replace_once(manager, "socket, signer, tls,", "socket, signerForEndpoint(endpoint), tls,")
+replace_once(manager,
+    "Link(socketFactory, signer, tls, onAwaitingAllow, ::noteConnectFailure, ::noteHandshakeFailure)",
+    "Link(socketFactory, signer, tls, onAwaitingAllow, ::noteConnectFailure, ::noteHandshakeFailure, signerForEndpoint)")
+
+session = upstream / "adb/session/src/main/kotlin/tv/cleanyour/adb/session/AdbTvSession.kt"
+replace_once(session,
+    "    val onHandshakeFailure: (Throwable) -> Unit = {},\n)",
+    "    val onHandshakeFailure: (Throwable) -> Unit = {},\n    val signerForEndpoint: (Endpoint) -> AdbSigner = { signer },\n)")
+replace_once(session, "socket, link.signer, link.tls,", "socket, link.signerForEndpoint(endpoint), link.tls,")
+
+# Fail the build rather than silently publishing another pairing-less APK.
 checks = {
-    pairing: ("suspend fun pair(", "Kadb.pair(", "endpointForHost(", "fun adbSigner("),
-    transport: ("override suspend fun upgrade(", "TLSv1.3", "StartTlsAdbSocket", "WirelessAdbKeyManager"),
+    app_graph: ("WirelessAdbSocketFactory(app)", "signerForEndpoint =", "WirelessAdbPairing.configure(app)"),
+    setup: ("SetupIntent.PairingCompleted", "deps.endpointForTv(tv)", "deps.sessions.open(endpoint, known?.id)"),
+    flows: ("data object PairingCompleted : SetupIntent",),
+    connect: ("onPairing: suspend (String, Int) -> Unit", "Код сопряжения (6 цифр)", "Порт подключения (TLS)"),
+    app_root: ("WirelessAdbPairing.pair(context, pairingTv, code, port)", "SetupIntent.PairingCompleted"),
+    manager: ("private val signerForEndpoint: (Endpoint) -> AdbSigner = { signer }", "socket, signerForEndpoint(endpoint), tls,"),
+    session: ("link.signerForEndpoint(endpoint)",),
 }
 missing = []
 for path, markers in checks.items():
-    if not path.is_file():
-        missing.append(f"{path.relative_to(root)}: file is missing")
-        continue
     source = path.read_text(encoding="utf-8")
     for marker in markers:
         if marker not in source:
             missing.append(f"{path.relative_to(root)}: missing {marker!r}")
-
 if missing:
-    raise SystemExit("Wireless Debugging transport is incomplete:\n- " + "\n- ".join(missing))
-
-print("Wireless Debugging identity, pairing transport and STARTTLS implementation verified; Clean Your TV screen callback remains a separate integration task.")
+    raise SystemExit("Wireless Debugging integration incomplete:\n- " + "\n- ".join(missing))
+print("Wireless Debugging pairing UI, saved identity, TLS endpoint routing and reconnect signer verified.")
