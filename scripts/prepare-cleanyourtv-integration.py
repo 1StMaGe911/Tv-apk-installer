@@ -277,9 +277,9 @@ replace_once(
     """        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
     """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
-const homeRiskTest = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
+home_risk_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
 replace_once(
-    homeRiskTest,
+    home_risk_test,
     """    // (b) Google's own hardware: the switch costs casting after every restart.""",
     """    @Test fun haierHrFamilyGetsHomeOnlyProfileAndKeepsWifiGuard() {
         val familyFacts = facts("new-haier-hr-device", "Haier").copy(
