@@ -31,7 +31,13 @@ replace_once(app_graph,
     )""")
 replace_once(app_graph,
     "        restarts = restarts,       // 0.4.8\n    )",
-    "        restarts = restarts,       // 0.4.8\n        endpointForTv = { tv -> WirelessAdbPairing.endpointForTv(app, tv) },\n    )")
+    """        restarts = restarts,       // 0.4.8
+        endpointForTv = { tv ->
+            WirelessAdbPairing.endpointForTv(app, tv)
+                ?: tvs.tvs.value.firstOrNull { saved -> saved.endpoints.any { it.host == tv.host } }
+                    ?.endpoints?.filterIsInstance<Endpoint.Tls>()?.firstOrNull { it.host == tv.host }
+        },
+    )""")
 replace_once(app_graph,
     "    init {\n        // At start and off the main thread: the key (the first launch makes it),",
     "    init {\n        WirelessAdbPairing.configure(app)\n        // At start and off the main thread: the key (the first launch makes it),")
