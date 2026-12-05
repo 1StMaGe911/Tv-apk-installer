@@ -3758,6 +3758,20 @@ private fun isLeran32Sn4500(adb: Dadb): Boolean {
         fingerprint.startsWith("LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/")
 }
 
+// Haier MatrixTV EE (omonia / HR9676EU) has SetupWraith's RecoveryActivity
+// registered as a HOME contender. Disabling LauncherX lets SetupWraith take
+// over, so this exact hardware path must keep the stock launcher enabled.
+private fun isHaierMatrixTvEe(adb: Dadb): Boolean {
+    fun prop(name: String): String = runCatching {
+        readOnlyShellText(adb, "getprop $name").trim()
+    }.getOrDefault("")
+    return prop("ro.product.manufacturer").equals("Haier", true) &&
+        prop("ro.product.brand").equals("Haier", true) &&
+        prop("ro.product.device").equals("omonia", true) &&
+        prop("ro.build.version.sdk") == "34" &&
+        prop("ro.build.fingerprint").startsWith("Haier/HR9676EU/omonia:14/")
+}
+
 private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     require(!isFireOsDevice(adb)) {
         "Обнаружена Fire OS. Система Amazon защищает собственный домашний экран и игнорирует стандартную передачу Home. Автоматическое переключение заблокировано; штатный Launcher не будет отключён."
@@ -3771,10 +3785,12 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     if (currentPackage == CLEAN_TV_LAUNCHER_PACKAGE) {
         return "Clean Your TV Launcher уже назначен домашним экраном."
     }
-    // LERAN 32SN4500 is a narrowly-scoped experimental path: keep Yandex Home
-    // installed AND enabled, and only change Android's preferred HOME component.
+    // These narrowly-scoped paths keep the stock HOME package enabled.
+    // Haier MatrixTV EE must retain LauncherX because SetupWraith otherwise
+    // claims HOME through RecoveryActivity after LauncherX is disabled.
     val keepStockLauncherEnabled =
-        currentPackage == "com.yandex.tv.home" && isLeran32Sn4500(adb)
+        (currentPackage == "com.yandex.tv.home" && isLeran32Sn4500(adb)) ||
+            (currentPackage == "com.google.android.apps.tv.launcherx" && isHaierMatrixTvEe(adb))
     require(currentPackage in KNOWN_STOCK_HOME_PACKAGES || keepStockLauncherEnabled) {
         "Текущий Home — $currentHome. Автоматическое переключение для этого пакета не проверено. Штатный экран оставлен без изменений."
     }
@@ -3869,7 +3885,12 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         }
         confirmHomeWatchdog(adb, homeWatchdog)
         return if (keepStockLauncherEnabled) {
-            "Clean Your TV Launcher назначен главным экраном. Yandex Home $currentPackage оставлен установленным и включённым; возврат доступен через кнопку аварийного восстановления."
+            val reason = if (isHaierMatrixTvEe(adb)) {
+                "Google LauncherX оставлен включённым, чтобы SetupWraith не перехватил HOME."
+            } else {
+                "Yandex Home оставлен установленным и включённым."
+            }
+            "Clean Your TV Launcher назначен главным экраном. $reason Возврат доступен через кнопку аварийного восстановления."
         } else {
             "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката."
         }
@@ -3924,7 +3945,9 @@ private fun restoreStockHomeAfterHandover(context: Context, adb: Dadb): String {
     val validKnownStock = stockPackage in KNOWN_STOCK_HOME_PACKAGES && !keepStockLauncherEnabled
     val validLeranStock = stockPackage == "com.yandex.tv.home" &&
         keepStockLauncherEnabled && isLeran32Sn4500(adb)
-    require((validKnownStock || validLeranStock) && stockComponent.startsWith("$stockPackage/")) {
+    val validHaierStock = stockPackage == "com.google.android.apps.tv.launcherx" &&
+        keepStockLauncherEnabled && isHaierMatrixTvEe(adb)
+    require((validKnownStock || validLeranStock || validHaierStock) && stockComponent.startsWith("$stockPackage/")) {
         "Запись отката не прошла проверку безопасности. Ничего не изменено."
     }
     require(shellText(adb, "pm path $stockPackage").contains("package:")) {
