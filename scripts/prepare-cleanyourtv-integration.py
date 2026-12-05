@@ -222,9 +222,9 @@ replace_once(
     home_switch_risk_test,
     """    // (b) Google's own hardware: the switch costs casting after every restart.""",
     """    @Test fun haierSetupWraithTakeoverUsesTheProfileAndWifiOwnershipGuard() {
-        val haierFacts = facts("omonia", "Haier")
+        val haierFacts = facts("omonia", "Haier", sdk = 34)
         val haier = withFacts(haierFacts)
-        val profile = shipped.getValue("haier")
+        val profile = shipped.getValue("aqua-matrixtv-ee-50")
         assertEquals(wizard, profile.setupWraith)
         assertTrue(Quirk.HOME_TAKEOVER_SETUPWRAITH in profile.quirks)
         assertEquals(Risk.WIZARD_WIFI, HomeSwitchRisk.of(haierFacts, profile, haier, WizardWifi.OWNER))
