@@ -241,8 +241,8 @@ replace_once(
 bundled_sources = upstream / "core" / "spec" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "spec" / "BundledSources.kt"
 replace_once(
     bundled_sources,
-    "import tv.cleanyour.core.model.Profile\\n",
-    "import tv.cleanyour.core.model.Profile\\nimport tv.cleanyour.core.model.ProfileMatch\\nimport tv.cleanyour.core.model.TestedInfo\\n",
+    "import tv.cleanyour.core.model.Profile\n",
+    "import tv.cleanyour.core.model.Profile\nimport tv.cleanyour.core.model.ProfileMatch\nimport tv.cleanyour.core.model.TestedInfo\n",
 )
 replace_once(
     bundled_sources,
@@ -2407,7 +2407,7 @@ replace_once(
                     if (index > 0) ListDivider()
                     ListRow(
                         app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                        subtitle = "${app.packageName}\\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
+                        subtitle = "${app.packageName}\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
                     )
                 }
             }
