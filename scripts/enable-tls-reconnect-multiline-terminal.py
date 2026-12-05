@@ -80,6 +80,7 @@ replace_once(app_graph,
 manage = upstream / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/ManageMachine.kt"
 old_runner = '''    // ADB terminal: run one bounded shell command on the currently selected TV session.
     // The session serializes shell calls and applies its package-manager safety guard.
+    @OptIn(tv.cleanyour.core.model.RawShell::class)
     private suspend fun runTerminalCommand(tvId: TvId, raw: String) {
         val command = raw.trim()
         if (command.isEmpty() || command.length > 512 || command.contains('\\n') || command.contains('\\r')) {
@@ -93,7 +94,7 @@ old_runner = '''    // ADB terminal: run one bounded shell command on the curren
             return
         }
         try {
-            val result = TerminalCommandRunner.run(session, command)
+            val result = session.exec(ShellLine(command), ExecSpec(timeoutMs = 30_000, idleTimeoutMs = 10_000, stdoutCap = 64 * 1024, stderrCap = 16 * 1024))
             val output = buildString {
                 if (result.stdout.isNotBlank()) append(result.stdout.trimEnd())
                 if (result.stderr.isNotBlank()) {
@@ -116,6 +117,7 @@ old_runner = '''    // ADB terminal: run one bounded shell command on the curren
 new_runner = '''    // Execute a bounded multi-line block in order over one connected TV session.
     // Each line is a separate shell request on that same ADB transport, preserving safety checks.
     // Stop on the first failure and report its original line number and command.
+    @OptIn(tv.cleanyour.core.model.RawShell::class)
     private suspend fun runTerminalCommand(tvId: TvId, raw: String) {
         val command = raw.trim()
         if (command.isEmpty() || command.length > 8192) {
@@ -155,7 +157,10 @@ new_runner = '''    // Execute a bounded multi-line block in order over one conn
                 for ((lineNumber, line) in commands) {
                     appendLine()
                     appendLine("> Строка " + lineNumber + ": " + line)
-                    val result = TerminalCommandRunner.run(session, line)
+                    val result = session.exec(ShellLine(line), ExecSpec(
+                        timeoutMs = 30_000, idleTimeoutMs = 10_000,
+                        stdoutCap = 64 * 1024, stderrCap = 16 * 1024,
+                    ))
                     if (result.stdout.isNotBlank()) appendLine(result.stdout.trimEnd())
                     if (result.stderr.isNotBlank()) appendLine("[stderr] " + result.stderr.trimEnd())
                     if (result.exit != 0) {
