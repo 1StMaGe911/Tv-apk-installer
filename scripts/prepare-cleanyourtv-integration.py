@@ -234,6 +234,73 @@ replace_once(
 
     // (b) Google's own hardware: the switch costs casting after every restart."""
 )
+# Add a HOME-only compatibility path for Haier HR devices on Android 14 / SDK 34.
+# It deliberately has no cleanup groups: only the verified Google TV HOME stack is reused.
+# The exact "haier" profile remains the winner for omonia; other matching HR devices get
+# this restricted profile, and HomeSwitchRisk still enforces wizard Wi-Fi ownership.
+bundled_sources = upstream / "core" / "spec" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "spec" / "BundledSources.kt"
+replace_once(
+    bundled_sources,
+    "import tv.cleanyour.core.model.Profile\\n",
+    "import tv.cleanyour.core.model.Profile\\nimport tv.cleanyour.core.model.ProfileMatch\\nimport tv.cleanyour.core.model.TestedInfo\\n",
+)
+replace_once(
+    bundled_sources,
+    """    // The candidate list this TV would get, or null: a tested list matches, or none of either does, or
+    // the candidate does not fit the TV's Home (HomeFit).
+    fun candidateFor(facts: DeviceFacts, home: HomeResolution? = null, packages: Map<PackageName, PackageState>? = null): Profile? =
+        if (best(facts, candidates = false) != null) null else best(facts, candidates = true)?.takeIf { HomeFit.fits(it, home, packages) }""",
+    """    // Haier HR Android 14 family: a HOME-only profile for the shared LauncherX/SetupWraith
+    // stack. It is not a cleanup profile and is used only when no exact tested profile matches.
+    private fun haierHomeFamily(facts: DeviceFacts): Profile? {
+        val haier = facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)
+        if (!haier || facts.sdk != 34 || !facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)) return null
+        val base = bundle.profiles.firstOrNull { it.id == "haier" } ?: return null
+        return base.copy(
+            id = "haier-google-tv-sdk34-home",
+            match = ProfileMatch(emptyList(), emptyList(), "Haier", 34, 34, "Haier/HR"),
+            liveTv = null,
+            groups = emptyList(),
+            neverDisable = base.neverDisable + base.stockLaunchers.map { it.pkg },
+            suggestedDock = emptyList(),
+            tested = TestedInfo("HOME-only family rule derived from owner-verified Haier MatrixTV EE", "Haier HR / Android 14 / SDK 34", null, false),
+        )
+    }
+
+    // The candidate list this TV would get, or null: a tested list matches, a HOME-only family
+    // profile applies, or the candidate does not fit the TV's Home (HomeFit).
+    fun candidateFor(facts: DeviceFacts, home: HomeResolution? = null, packages: Map<PackageName, PackageState>? = null): Profile? =
+        if (best(facts, candidates = false) != null || haierHomeFamily(facts) != null) null else best(facts, candidates = true)?.takeIf { HomeFit.fits(it, home, packages) }"""
+)
+replace_once(
+    bundled_sources,
+    """        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
+    """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
+)
+const homeRiskTest = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
+replace_once(
+    homeRiskTest,
+    """    // (b) Google's own hardware: the switch costs casting after every restart.""",
+    """    @Test fun haierHrFamilyGetsHomeOnlyProfileAndKeepsWifiGuard() {
+        val familyFacts = facts("new-haier-hr-device", "Haier").copy(
+            fingerprint = "Haier/HR9999/new-haier-hr-device:14/UKN5.251016.114/123456:user/release-keys"
+        )
+        val resolved = source.resolveNow(familyFacts)
+        val profile = (resolved as? ProfileResolution.Exact)?.profile
+        assertNotNull(profile, "matching Haier HR Android 14 firmware family")
+        assertEquals("haier-google-tv-sdk34-home", profile.id)
+        assertTrue(profile.groups.isEmpty(), "family rule must not inherit cleanup package actions")
+        val familySnapshot = withFacts(familyFacts)
+        assertEquals(Risk.WIZARD_WIFI, HomeSwitchRisk.of(familyFacts, profile, familySnapshot, WizardWifi.OWNER))
+        assertEquals(Risk.WIZARD_WIFI_UNKNOWN, HomeSwitchRisk.of(familyFacts, profile, familySnapshot, WizardWifi.UNKNOWN))
+        assertNull(HomeSwitchRisk.of(familyFacts, profile, familySnapshot, WizardWifi.NOT_OWNER))
+        assertEquals("haier", exact(facts("omonia", "Haier"))?.id, "the exact MatrixTV EE profile must win")
+        assertTrue(source.resolveNow(familyFacts.copy(sdk = 33)) !is ProfileResolution.Exact)
+        assertTrue(source.resolveNow(familyFacts.copy(brand = "Acme", manufacturer = "Acme")) !is ProfileResolution.Exact)
+    }
+
+    // (b) Google's own hardware: the switch costs casting after every restart."""
+)
 # Show each discovered TV's resolved IPv4 address as the picker subtitle.
 # FoundTv.host is populated by NSD discovery and is already a literal LAN address.
 connect_screens = upstream / "feature" / "connect" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "feature" / "connect" / "ConnectScreens.kt"
