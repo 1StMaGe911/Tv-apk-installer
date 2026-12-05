@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 356
-        versionName = "0.9.167" // Confirm LERAN 32SN4500 compatibility profile
+        versionCode = 357
+        versionName = "0.9.168" // Confirm LERAN and correct Haier HOME wizard guard
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
