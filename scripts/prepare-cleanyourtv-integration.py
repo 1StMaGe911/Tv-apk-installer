@@ -220,38 +220,7 @@ print("Clean Your TV integration patched: applicationId ru.tvapk.installer, vers
 home_switch_risk_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
 replace_once(
     home_switch_risk_test,
-    """    @Test fun leranProfileIsConfirmedAndSiblingModelsGetHomeOnlyRecognition() {
-        val yandexHome = HomeResolution(Component(PackageName("com.yandex.tv.home"), ".HomeActivity"), emptyList())
-        val exactFacts = facts("32SN4500.PT320AT02-5", "LERAN", sdk = 30).copy(
-            model = "32SN4500",
-            fingerprint = "LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/4324037039:user/release-keys"
-        )
-        val exactProfile = assertNotNull(
-            (source.resolveNow(exactFacts, home = yandexHome) as? ProfileResolution.Exact)?.profile,
-            "owner-verified LERAN profile"
-        )
-        assertEquals("leran-32sn4500", exactProfile.id)
-        assertEquals(10, exactProfile.groups.single().packages.size)
-        assertEquals("ASK", exactProfile.groups.single().default.name)
-        assertTrue(exactProfile.tested?.candidate != true && exactProfile.tested?.rebootTested == true)
-
-        val siblingFacts = exactFacts.copy(
-            model = "Other LERAN model",
-            device = "leran-other-device",
-            fingerprint = "LERAN/OTHER/leran-other-device:11/4324037039:user/release-keys"
-        )
-        val familyProfile = assertNotNull(
-            (source.resolveNow(siblingFacts, home = yandexHome) as? ProfileResolution.Exact)?.profile,
-            "same LERAN Android 11 / Yandex TV system family"
-        )
-        assertEquals("leran-android11-sdk30-home", familyProfile.id)
-        assertTrue(familyProfile.groups.isEmpty(), "sibling models must not inherit cleanup package actions")
-        assertTrue(familyProfile.neverDisable.any { it.value == "com.yandex.tv.home" })
-        assertTrue(source.resolveNow(siblingFacts.copy(sdk = 34), home = yandexHome) !is ProfileResolution.Exact)
-        assertTrue(source.resolveNow(siblingFacts.copy(brand = "Acme", manufacturer = "Acme"), home = yandexHome) !is ProfileResolution.Exact)
-    }
-
-    // (b) Google's own hardware: the switch costs casting after every restart.""",
+    """    // (b) Google's own hardware: the switch costs casting after every restart.""",
     """    @Test fun haierSetupWraithTakeoverUsesTheProfileAndWifiOwnershipGuard() {
         val haierFacts = facts("omonia", "Haier", sdk = 34)
         val haier = withFacts(haierFacts)
@@ -419,6 +388,37 @@ replace_once(
         assertEquals("aqua-matrixtv-ee-50", exact(facts("omonia", "Haier"))?.id, "the exact MatrixTV EE profile must win")
         assertTrue(source.resolveNow(familyFacts.copy(sdk = 33)) !is ProfileResolution.Exact)
         assertTrue(source.resolveNow(familyFacts.copy(brand = "Acme", manufacturer = "Acme")) !is ProfileResolution.Exact)
+    }
+
+    @Test fun leranProfileIsConfirmedAndSiblingModelsGetHomeOnlyRecognition() {
+        val yandexHome = HomeResolution(Component(PackageName("com.yandex.tv.home"), ".HomeActivity"), emptyList())
+        val exactFacts = facts("32SN4500.PT320AT02-5", "LERAN", sdk = 30).copy(
+            model = "32SN4500",
+            fingerprint = "LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/4324037039:user/release-keys"
+        )
+        val exactProfile = assertNotNull(
+            (source.resolveNow(exactFacts, home = yandexHome) as? ProfileResolution.Exact)?.profile,
+            "owner-verified LERAN profile"
+        )
+        assertEquals("leran-32sn4500", exactProfile.id)
+        assertEquals(10, exactProfile.groups.single().packages.size)
+        assertEquals("ASK", exactProfile.groups.single().default.name)
+        assertTrue(exactProfile.tested?.candidate != true && exactProfile.tested?.rebootTested == true)
+
+        val siblingFacts = exactFacts.copy(
+            model = "Other LERAN model",
+            device = "leran-other-device",
+            fingerprint = "LERAN/OTHER/leran-other-device:11/4324037039:user/release-keys"
+        )
+        val familyProfile = assertNotNull(
+            (source.resolveNow(siblingFacts, home = yandexHome) as? ProfileResolution.Exact)?.profile,
+            "same LERAN Android 11 / Yandex TV system family"
+        )
+        assertEquals("leran-android11-sdk30-home", familyProfile.id)
+        assertTrue(familyProfile.groups.isEmpty(), "sibling models must not inherit cleanup package actions")
+        assertTrue(familyProfile.neverDisable.any { it.value == "com.yandex.tv.home" })
+        assertTrue(source.resolveNow(siblingFacts.copy(sdk = 34), home = yandexHome) !is ProfileResolution.Exact)
+        assertTrue(source.resolveNow(siblingFacts.copy(brand = "Acme", manufacturer = "Acme"), home = yandexHome) !is ProfileResolution.Exact)
     }
 
     // (b) Google's own hardware: the switch costs casting after every restart."""
