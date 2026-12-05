@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 358
-        versionName = "0.9.169" // Haier HOME wizard safety regression fix
+        versionCode = 359
+        versionName = "0.9.170" // Haier HOME wizard safety regression fix
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
