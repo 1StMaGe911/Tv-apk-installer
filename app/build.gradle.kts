@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 355
-        versionName = "0.9.166" // TLS auto reconnect and multiline ADB terminal
+        versionCode = 356
+        versionName = "0.9.167" // Confirm LERAN 32SN4500 compatibility profile
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
