@@ -16260,6 +16260,58 @@
       },
       "groups": {},
       "packages": {}
+    },
+    "leran-android11-sdk30-home": {
+      "match": {
+        "models": [],
+        "devices": [],
+        "brand": "LERAN",
+        "sdkMin": 30,
+        "sdkMax": 30,
+        "fingerprintPrefix": "LERAN/"
+      },
+      "platform": "ANDROID_TV",
+      "stockLaunchers": [
+        "com.yandex.tv.home"
+      ],
+      "liveTv": null,
+      "setupWraith": null,
+      "quirks": [],
+      "neverDisable": [
+        "com.yandex.tv.home",
+        "com.yandex.tv.settings",
+        "com.yandex.tv.services",
+        "com.yandex.tv.services.platform",
+        "com.yandex.tv.services.privileged",
+        "com.yandex.tv.setupwizard",
+        "com.yandex.tv.alice",
+        "com.awsmvision.filepulse",
+        "com.stb.factorymenu",
+        "com.yandex.tv.vendor.config",
+        "com.yandex.tv.input.efir",
+        "com.yandex.tv.live",
+        "com.yandex.devices.farm.companion",
+        "com.yandex.devices.player",
+        "com.yandex.io.sdk",
+        "com.yandex.launcher.updaterapp",
+        "com.yandex.prebuiltstub",
+        "com.yandex.server.SystemExtensionService",
+        "com.yandex.webview",
+        "com.mediatek.android.leanbacklauncher.partnercustomizer",
+        "com.mediatek.androidbox",
+        "com.mediatek.loadingequalizer",
+        "com.mediatek.network",
+        "com.mediatek.tvinput"
+      ],
+      "suggestedDock": [],
+      "tested": {
+        "by": "HOME-only family rule derived from owner-verified LERAN 32SN4500",
+        "firmware": "LERAN Android 11 / SDK 30 / Yandex TV",
+        "daysLivedWith": null,
+        "rebootTested": false
+      },
+      "groups": {},
+      "packages": {}
     }
   }
 }
