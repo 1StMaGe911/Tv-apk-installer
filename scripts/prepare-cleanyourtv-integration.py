@@ -2556,13 +2556,13 @@ replace_once(
 )
 replace_once(
     tv_report,
-    'appendLine("Home switch: \${input.home?.line?.removePrefix("home switch ") ?: "not recorded"}")',
-    'appendLine("Home switch: \${homeStatus(input)}")'
+    'appendLine("Home switch: ${input.home?.line?.removePrefix("home switch ") ?: "not recorded"}")',
+    'appendLine("Home switch: ${homeStatus(input)}")'
 )
 replace_once(
     tv_report,
-    'appendLine("Home switch: \${input.home?.line?.removePrefix("home switch ") ?: "not recorded"}\${if (input.homeEarlier) earlierNote(input.home) else ""}")',
-    'appendLine("Home switch: \${homeStatus(input)}\${if (input.homeEarlier) earlierNote(input.home) else ""}")'
+    'appendLine("Home switch: ${input.home?.line?.removePrefix("home switch ") ?: "not recorded"}${if (input.homeEarlier) earlierNote(input.home) else ""}")',
+    'appendLine("Home switch: ${homeStatus(input)}${if (input.homeEarlier) earlierNote(input.home) else ""}")'
 )
 
 # Regression test: the observed HOME resolution wins over a stale "planned" decision.
@@ -2590,6 +2590,6 @@ replace_once(
 )
 replace_once(
     manage_machine,
-    'appendLine("Точный профиль-кандидат LERAN: \${if (exactLeranProfile) "ДА" else "НЕТ"}")',
-    'appendLine("Точный профиль LERAN: \${when { !exactLeranProfile -> "НЕТ"; profile?.isCandidate == true -> "КАНДИДАТ"; else -> "ПОДТВЕРЖДЁН" }}")'
+    'appendLine("Точный профиль-кандидат LERAN: ${if (exactLeranProfile) "ДА" else "НЕТ"}")',
+    'appendLine("Точный профиль LERAN: ${when { !exactLeranProfile -> "НЕТ"; profile?.isCandidate == true -> "КАНДИДАТ"; else -> "ПОДТВЕРЖДЁН" }}")'
 )
