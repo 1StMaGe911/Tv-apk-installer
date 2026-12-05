@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 362
-        versionName = "0.9.173" // Haier HOME wizard safety regression fix
+        versionCode = 363
+        versionName = "0.9.174" // Keep Haier LauncherX enabled to prevent SetupWraith HOME takeover
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
