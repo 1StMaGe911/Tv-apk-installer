@@ -2548,7 +2548,7 @@ replace_once(
     "    private val DAY = DateTimeFormatter.ofPattern(\"yyyy-MM-dd\").withZone(ZoneOffset.UTC)",
     """    private fun homeStatus(input: TvReportInput): String = when {
         input.snapshot.home.resolved?.pkg == Launcher.pkg -> "switched and active"
-        HomeHelper.listed(input.snapshot) -> "active through the Home button helper"
+        tv.cleanyour.core.ops.HelperLines.listed(tv.cleanyour.core.planner.HomeHelper.list(input.snapshot)) -> "active through the Home button helper"
         else -> input.home?.line?.removePrefix("home switch ") ?: "not recorded"
     }
 
