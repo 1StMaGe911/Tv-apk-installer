@@ -16230,6 +16230,36 @@
           "ask": true
         }
       }
+    },
+    "haier-google-tv-sdk34-home": {
+      "match": {
+        "models": [],
+        "devices": [],
+        "brand": "Haier",
+        "sdkMin": 34,
+        "sdkMax": 34,
+        "fingerprintPrefix": "Haier/HR"
+      },
+      "platform": "GOOGLE_TV",
+      "stockLaunchers": [
+        "com.google.android.apps.tv.launcherx"
+      ],
+      "liveTv": null,
+      "setupWraith": "com.google.android.tungsten.setupwraith",
+      "quirks": [
+        "HOME_TAKEOVER_SETUPWRAITH",
+        "EXTRA_HOME_CLAIMERS"
+      ],
+      "neverDisable": [],
+      "suggestedDock": [],
+      "tested": {
+        "by": "HOME-only family rule derived from owner-verified Haier MatrixTV EE",
+        "firmware": "Haier HR / Android 14 / SDK 34",
+        "daysLivedWith": null,
+        "rebootTested": false
+      },
+      "groups": {},
+      "packages": {}
     }
   }
 }
