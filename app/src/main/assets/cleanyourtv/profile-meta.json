@@ -16177,11 +16177,10 @@
       ],
       "suggestedDock": [],
       "tested": {
-        "by": "Drafted from owner-provided full LERAN 32SN4500 inventory; not reboot-tested",
+        "by": "Owner verification (2026-12-04)",
         "firmware": "4324037039",
-        "daysLivedWith": null,
-        "rebootTested": false,
-        "candidate": true
+        "daysLivedWith": 1,
+        "rebootTested": true
       },
       "groups": {
         "Optional preinstalled game (owner choice)": {
