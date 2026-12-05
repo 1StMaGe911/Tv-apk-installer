@@ -1,0 +1,117 @@
+name: Haier Home Helper — тестовая сборка
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: haier-home-helper-test
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Получить исходный код и подмодули
+        uses: actions/checkout@v4
+        with:
+          ref: experiment/haier-home-helper-profile
+          submodules: recursive
+
+      - name: Подготовить интеграцию Clean Your TV
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-cleanyourtv-integration.py
+          python3 scripts/enable-apk-install.py
+          python3 scripts/enable-tv-app-management.py
+          python3 scripts/enable-install-history.py
+          python3 scripts/enable-tv-diagnostics.py
+          python3 scripts/extend-tv-diagnostics.py
+          python3 scripts/extend-tv-diagnostics-profile.py
+          python3 scripts/enable-change-history.py
+          python3 scripts/enable-license-gate.py
+          python3 scripts/enable-automatic-updates.py
+          python3 scripts/enable-startup-receiver-inventory.py
+          python3 scripts/enable-startup-receiver-controls.py
+          python3 scripts/fix-tv-resume-back.py
+          python3 scripts/fix-setup-abandon-navigation.py
+          python3 scripts/enable-remote-ime.py
+          python3 scripts/enable-floating-remote.py
+          python3 scripts/enable-wireless-pairing.py
+          python3 scripts/fix-update-notification-routing.py
+          python3 scripts/merge-tv-diagnostics.py
+          python3 scripts/enable-tls-reconnect-multiline-terminal.py
+
+      - name: Установить Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Установить Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+          cache-disabled: false
+
+      - name: Установить Android NDK и CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Проверить тесты Home Helper
+        env:
+          JAVA_TOOL_OPTIONS: "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED"
+        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :app:testFullDebugUnitTest --no-daemon
+
+      - name: Проверить постоянный ключ подписи
+        env:
+          KEY_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "${KEY_BASE64:-}" || { echo "::error::SIGNING_KEYSTORE_BASE64 is missing"; exit 1; }
+          test -n "${STORE_PASSWORD:-}" || { echo "::error::SIGNING_PASSWORD is missing"; exit 1; }
+          printf '%s' "$KEY_BASE64" | base64 --decode > signing.jks
+          test -s signing.jks
+          keytool -list -keystore signing.jks -storepass "$STORE_PASSWORD" -alias tvapk >/dev/null
+
+      - name: Собрать тестовый APK с Home Helper
+        env:
+          CYT_RELEASE_KEYSTORE: ${{ github.workspace }}/signing.jks
+          CYT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          CYT_RELEASE_KEY_ALIAS: tvapk
+          CYT_RELEASE_KEY_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=120000"
+        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :app:assembleFullDebug --no-daemon
+
+      - name: Проверить подпись тестового APK
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/full/debug/app-full-debug.apk"
+          test -s "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee signing-report.txt
+          if grep -qi "CN=Android Debug" signing-report.txt; then
+            echo "::error::APK is signed with the debug certificate"
+            exit 1
+          fi
+          curl --fail --location --silent --show-error \
+            "https://github.com/1StMaGe911/Tv-apk-installer/releases/latest/download/app-full-debug.apk" \
+            -o previous-release.apk
+          PREVIOUS_CERT=$("$APKSIGNER" verify --print-certs previous-release.apk | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')
+          CURRENT_CERT=$(awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}' signing-report.txt)
+          test -n "$PREVIOUS_CERT"
+          test "$PREVIOUS_CERT" = "$CURRENT_CERT" || { echo "::error::Signing certificate differs from current public release"; exit 1; }
+          echo "Test APK uses the same signing certificate as the public release."
+
+      - name: Сохранить тестовый APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clean-Your-TV-Haier-HomeHelper-test
+          path: app/build/outputs/apk/full/debug/app-full-debug.apk
+          if-no-files-found: error
+          retention-days: 14
