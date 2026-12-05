@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 365
-        versionName = "0.9.176" // Install Haier Launcher without changing the protected HOME screen
+        versionCode = 366
+        versionName = "0.9.177" // Profile-gated Home button helper for compatible Haier TVs
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
