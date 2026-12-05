@@ -80,6 +80,9 @@ jobs:
       - name: Объединить диагностику ТВ в один экран
         run: python3 scripts/merge-tv-diagnostics.py
 
+      - name: Исправить автопереподключение и многострочный ADB-терминал
+        run: python3 scripts/enable-tls-reconnect-multiline-terminal.py
+
       - name: Определить версию Clean Your TV
         id: version
         run: |
