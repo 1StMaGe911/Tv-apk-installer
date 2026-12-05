@@ -2542,7 +2542,7 @@ print("0.9.128 unified diagnostics inventory patch applied.")
 
 
 # 0.9.173: report the observed HOME state, not only the historical Setup plan.
-const tv_report = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "TvReport.kt"
+tv_report = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "TvReport.kt"
 replace_once(
     tv_report,
     "    private val DAY = DateTimeFormatter.ofPattern(\"yyyy-MM-dd\").withZone(ZoneOffset.UTC)",
@@ -2566,7 +2566,7 @@ replace_once(
 )
 
 # Regression test: the observed HOME resolution wins over a stale "planned" decision.
-const tv_report_test = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "TvReportTest.kt"
+tv_report_test = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "TvReportTest.kt"
 replace_once(
     tv_report_test,
     "    // What the person shares, line for line.",
@@ -2582,7 +2582,7 @@ replace_once(
 )
 
 # The LERAN 32SN4500 profile is owner-confirmed, not a candidate.
-const manage_machine = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "ManageMachine.kt"
+manage_machine = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "ManageMachine.kt"
 replace_once(
     manage_machine,
     'val exactLeranProfile = profile?.let { it.id == "leran-32sn4500" && it.isCandidate } == true',
