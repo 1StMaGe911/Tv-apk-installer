@@ -234,6 +234,27 @@ replace_once(
 
     // (b) Google's own hardware: the switch costs casting after every restart."""
 )
+# Haier MatrixTV EE: install Launcher without attempting the protected HOME takeover.
+setup_machine = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachine.kt"
+replace_once(
+    setup_machine,
+    """        val possible = block == HomeBlock.NONE && !helper
+        val choices = Choices(
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
+            theme = theme,
+            installLauncher = possible || helper, takeover = possible, homeHelper = helper,""",
+    """        val possible = block == HomeBlock.NONE && !helper
+        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
+            } == true
+        val choices = Choices(
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
+            theme = theme,
+            installLauncher = possible || helper || installOnlyForHaier, takeover = possible, homeHelper = helper,""",
+)
 # Add a HOME-only compatibility path for Haier HR devices on Android 14 / SDK 34.
 # It deliberately has no cleanup groups: only the verified Google TV HOME stack is reused.
 # The exact "haier" profile remains the winner for omonia; other matching HR devices get
