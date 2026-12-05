@@ -198,7 +198,7 @@ replace_once(screen,
 checks = {
     access: ("tlsEndpointForTv: (Tv) -> Endpoint.Tls?", "sessions.openKnown(endpoint, tvId)", "val tlsEndpoint = tlsEndpointForTv(tv)"),
     app_graph: ("tlsEndpointForTv = { tv ->", "WirelessAdbPairing.endpointForHost(app, endpoint.host)"),
-    manage: ("command.length > 8192", "commands.size > 40", '"Строка " + lineNumber', "Выполнение остановлено."),
+    manage: ("command.length > 8192", "commands.size > 40", 'lineNumber + ": " + line', "Выполнение остановлено."),
     screen: ("cleaned.lineSequence().any", "command = it.take(8192)", "через одно ADB-подключение"),
 }
 missing = []
