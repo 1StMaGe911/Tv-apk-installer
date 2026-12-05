@@ -2280,14 +2280,8 @@ replace_once(
 replace_once(setup_machine, "        val helper = helperStock != null && draft.homeHelper", "        val helper = helperStock != null && draft.homeHelper && !cleanOnly")
 replace_once(
     setup_machine,
-    """            installLauncher = possible || helper, takeover = possible, homeHelper = helper,""",
-    """            val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-                deviceFacts?.let { facts ->
-                    facts.sdk == 34 &&
-                        (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
-                        facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
-                } == true
-            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier),
+    """            installLauncher = possible || helper || installOnlyForHaier, takeover = possible, homeHelper = helper,""",
+    """            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier),
             takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,""",
 )
 replace_once(
