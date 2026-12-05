@@ -310,8 +310,8 @@ replace_once(
 )
 replace_once(
     bundled_sources,
-    "import tv.cleanyour.core.model.BlobRef\\n",
-    "import tv.cleanyour.core.model.BlobRef\\nimport tv.cleanyour.core.model.Component\\nimport tv.cleanyour.core.model.GroupDefault\\nimport tv.cleanyour.core.model.PackageEntry\\nimport tv.cleanyour.core.model.PackageGroup\\nimport tv.cleanyour.core.model.Platform\\n",
+    "import tv.cleanyour.core.model.BlobRef\n",
+    "import tv.cleanyour.core.model.BlobRef\nimport tv.cleanyour.core.model.Component\nimport tv.cleanyour.core.model.GroupDefault\nimport tv.cleanyour.core.model.PackageEntry\nimport tv.cleanyour.core.model.PackageGroup\nimport tv.cleanyour.core.model.Platform\n",
 )
 replace_once(
     bundled_sources,
