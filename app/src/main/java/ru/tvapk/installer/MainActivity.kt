@@ -5305,9 +5305,15 @@ fun TvInstallerApp() {
                         healthAssessment.dataUsedPercent?.let { it >= 90 } == true
                     // The user's one-button action authorizes only the pre-approved package plan.
                     // New / review-only packages never enter safeToDisable and remain untouched.
+                    // Review-only candidates are shown in the report but are not part of
+                    // the one-button approved plan. They must not prevent the bundled
+                    // Launcher/Curtain APKs from being installed after the TV scan.
                     val hasPendingCleanupWork =
-                        (disableSupported && (plan.safeToDisable.isNotEmpty() || plan.reviewPackages.isNotEmpty())) ||
-                            pendingCombinedCacheTrim
+                        CombinedMaintenanceLauncherPolicy.requiresCleanupBeforeLauncherInstall(
+                            disableSupported = disableSupported,
+                            approvedPackageCount = plan.safeToDisable.size,
+                            pendingCacheTrim = pendingCombinedCacheTrim
+                        )
                     if (hasPendingCleanupWork) {
                         showSettings = false
                         activeSection = "clean"
