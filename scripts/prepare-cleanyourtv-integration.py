@@ -255,7 +255,7 @@ replace_once(
     private fun haierHomeFamily(facts: DeviceFacts): Profile? {
         val haier = facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)
         if (!haier || facts.sdk != 34 || !facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)) return null
-        val base = bundle.profiles.firstOrNull { it.id == "haier" } ?: return null
+        val base = bundle.profiles.firstOrNull { it.id == "aqua-matrixtv-ee-50" } ?: return null
         return base.copy(
             id = "haier-google-tv-sdk34-home",
             match = ProfileMatch(emptyList(), emptyList(), "Haier", 34, 34, "Haier/HR"),
@@ -286,15 +286,14 @@ replace_once(
             fingerprint = "Haier/HR9999/new-haier-hr-device:14/UKN5.251016.114/123456:user/release-keys"
         )
         val resolved = source.resolveNow(familyFacts)
-        val profile = (resolved as? ProfileResolution.Exact)?.profile
-        assertNotNull(profile, "matching Haier HR Android 14 firmware family")
+        val profile = assertNotNull((resolved as? ProfileResolution.Exact)?.profile, "matching Haier HR Android 14 firmware family")
         assertEquals("haier-google-tv-sdk34-home", profile.id)
         assertTrue(profile.groups.isEmpty(), "family rule must not inherit cleanup package actions")
         val familySnapshot = withFacts(familyFacts)
         assertEquals(Risk.WIZARD_WIFI, HomeSwitchRisk.of(familyFacts, profile, familySnapshot, WizardWifi.OWNER))
         assertEquals(Risk.WIZARD_WIFI_UNKNOWN, HomeSwitchRisk.of(familyFacts, profile, familySnapshot, WizardWifi.UNKNOWN))
         assertNull(HomeSwitchRisk.of(familyFacts, profile, familySnapshot, WizardWifi.NOT_OWNER))
-        assertEquals("haier", exact(facts("omonia", "Haier"))?.id, "the exact MatrixTV EE profile must win")
+        assertEquals("aqua-matrixtv-ee-50", exact(facts("omonia", "Haier"))?.id, "the exact MatrixTV EE profile must win")
         assertTrue(source.resolveNow(familyFacts.copy(sdk = 33)) !is ProfileResolution.Exact)
         assertTrue(source.resolveNow(familyFacts.copy(brand = "Acme", manufacturer = "Acme")) !is ProfileResolution.Exact)
     }
