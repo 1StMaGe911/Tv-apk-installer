@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 357
-        versionName = "0.9.168" // Confirm LERAN and correct Haier HOME wizard guard
+        versionCode = 358
+        versionName = "0.9.169" // Haier HOME wizard safety regression fix
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
