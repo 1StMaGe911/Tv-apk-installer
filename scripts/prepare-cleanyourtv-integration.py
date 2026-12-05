@@ -2539,3 +2539,57 @@ replace_once(
 }""",
 )
 print("0.9.128 unified diagnostics inventory patch applied.")
+
+
+# 0.9.173: report the observed HOME state, not only the historical Setup plan.
+const tv_report = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "TvReport.kt"
+replace_once(
+    tv_report,
+    "    private val DAY = DateTimeFormatter.ofPattern(\"yyyy-MM-dd\").withZone(ZoneOffset.UTC)",
+    """    private fun homeStatus(input: TvReportInput): String = when {
+        input.snapshot.home.resolved?.pkg == Launcher.pkg -> "switched and active"
+        HomeHelper.listed(input.snapshot) -> "active through the Home button helper"
+        else -> input.home?.line?.removePrefix("home switch ") ?: "not recorded"
+    }
+
+    private val DAY = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC)"""
+)
+replace_once(
+    tv_report,
+    'appendLine("Home switch: \${input.home?.line?.removePrefix("home switch ") ?: "not recorded"}")',
+    'appendLine("Home switch: \${homeStatus(input)}")'
+)
+replace_once(
+    tv_report,
+    'appendLine("Home switch: \${input.home?.line?.removePrefix("home switch ") ?: "not recorded"}\${if (input.homeEarlier) earlierNote(input.home) else ""}")',
+    'appendLine("Home switch: \${homeStatus(input)}\${if (input.homeEarlier) earlierNote(input.home) else ""}")'
+)
+
+# Regression test: the observed HOME resolution wins over a stale "planned" decision.
+const tv_report_test = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "TvReportTest.kt"
+replace_once(
+    tv_report_test,
+    "    // What the person shares, line for line.",
+    """    @Test fun observedCleanYourTvHomeIsReportedAsActiveEvenIfSetupDecisionWasOnlyPlanned() {
+        val active = snapshot().copy(
+            home = HomeResolution(Launcher.home, listOf(HomeClaimant(Launcher.home, 3))),
+        )
+        val report = TvReport.text(input(active).copy(home = HomeDecision(true)))
+        assertTrue("Home switch: switched and active" in report, report)
+    }
+
+    // What the person shares, line for line."""
+)
+
+# The LERAN 32SN4500 profile is owner-confirmed, not a candidate.
+const manage_machine = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "ManageMachine.kt"
+replace_once(
+    manage_machine,
+    'val exactLeranProfile = profile?.let { it.id == "leran-32sn4500" && it.isCandidate } == true',
+    'val exactLeranProfile = profile?.id == "leran-32sn4500"'
+)
+replace_once(
+    manage_machine,
+    'appendLine("Точный профиль-кандидат LERAN: \${if (exactLeranProfile) "ДА" else "НЕТ"}")',
+    'appendLine("Точный профиль LERAN: \${when { !exactLeranProfile -> "НЕТ"; profile?.isCandidate == true -> "КАНДИДАТ"; else -> "ПОДТВЕРЖДЁН" }}")'
+)
