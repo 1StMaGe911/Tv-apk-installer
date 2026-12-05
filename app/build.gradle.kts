@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 354
-        versionName = "0.9.165" // Register Clean Your TV as an Android TV Home candidate
+        versionCode = 355
+        versionName = "0.9.166" // TLS auto reconnect and multiline ADB terminal
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
