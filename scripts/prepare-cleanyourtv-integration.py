@@ -220,7 +220,38 @@ print("Clean Your TV integration patched: applicationId ru.tvapk.installer, vers
 home_switch_risk_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
 replace_once(
     home_switch_risk_test,
-    """    // (b) Google's own hardware: the switch costs casting after every restart.""",
+    """    @Test fun leranProfileIsConfirmedAndSiblingModelsGetHomeOnlyRecognition() {
+        val yandexHome = HomeResolution(Component(PackageName("com.yandex.tv.home"), ".HomeActivity"), emptyList())
+        val exactFacts = facts("32SN4500.PT320AT02-5", "LERAN", sdk = 30).copy(
+            model = "32SN4500",
+            fingerprint = "LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/4324037039:user/release-keys"
+        )
+        val exactProfile = assertNotNull(
+            (source.resolveNow(exactFacts, home = yandexHome) as? ProfileResolution.Exact)?.profile,
+            "owner-verified LERAN profile"
+        )
+        assertEquals("leran-32sn4500", exactProfile.id)
+        assertEquals(10, exactProfile.groups.single().packages.size)
+        assertEquals("ASK", exactProfile.groups.single().default.name)
+        assertTrue(exactProfile.tested?.candidate != true && exactProfile.tested?.rebootTested == true)
+
+        val siblingFacts = exactFacts.copy(
+            model = "Other LERAN model",
+            device = "leran-other-device",
+            fingerprint = "LERAN/OTHER/leran-other-device:11/4324037039:user/release-keys"
+        )
+        val familyProfile = assertNotNull(
+            (source.resolveNow(siblingFacts, home = yandexHome) as? ProfileResolution.Exact)?.profile,
+            "same LERAN Android 11 / Yandex TV system family"
+        )
+        assertEquals("leran-android11-sdk30-home", familyProfile.id)
+        assertTrue(familyProfile.groups.isEmpty(), "sibling models must not inherit cleanup package actions")
+        assertTrue(familyProfile.neverDisable.any { it.value == "com.yandex.tv.home" })
+        assertTrue(source.resolveNow(siblingFacts.copy(sdk = 34), home = yandexHome) !is ProfileResolution.Exact)
+        assertTrue(source.resolveNow(siblingFacts.copy(brand = "Acme", manufacturer = "Acme"), home = yandexHome) !is ProfileResolution.Exact)
+    }
+
+    // (b) Google's own hardware: the switch costs casting after every restart.""",
     """    @Test fun haierSetupWraithTakeoverUsesTheProfileAndWifiOwnershipGuard() {
         val haierFacts = facts("omonia", "Haier", sdk = 34)
         val haier = withFacts(haierFacts)
@@ -276,6 +307,98 @@ replace_once(
     bundled_sources,
     """        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
     """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
+)
+replace_once(
+    bundled_sources,
+    "import tv.cleanyour.core.model.BlobRef\\n",
+    "import tv.cleanyour.core.model.BlobRef\\nimport tv.cleanyour.core.model.Component\\nimport tv.cleanyour.core.model.GroupDefault\\nimport tv.cleanyour.core.model.PackageEntry\\nimport tv.cleanyour.core.model.PackageGroup\\nimport tv.cleanyour.core.model.Platform\\n",
+)
+replace_once(
+    bundled_sources,
+    """    // The candidate list this TV would get, or null: a tested list matches, a HOME-only family
+    // profile applies, or the candidate does not fit the TV's Home (HomeFit).
+    fun candidateFor(facts: DeviceFacts, home: HomeResolution? = null, packages: Map<PackageName, PackageState>? = null): Profile? =
+        if (best(facts, candidates = false) != null || haierHomeFamily(facts) != null) null else best(facts, candidates = true)?.takeIf { HomeFit.fits(it, home, packages) }""",
+    """    private fun leranHomeComponent(home: HomeResolution?): Component? =
+        home?.resolved?.takeIf { it.pkg.value == "com.yandex.tv.home" }
+            ?: home?.claimants?.firstOrNull { it.component.pkg.value == "com.yandex.tv.home" }?.component
+
+    private fun isLeranAndroid11(facts: DeviceFacts): Boolean =
+        (facts.brand.equals("LERAN", true) || facts.manufacturer.equals("LERAN", true)) &&
+            facts.sdk == 30 && facts.fingerprint.startsWith("LERAN/", ignoreCase = true)
+
+    private fun leranKeepPackages(): Set<PackageName> = listOf(
+        "com.yandex.tv.home", "com.yandex.tv.settings", "com.yandex.tv.services",
+        "com.yandex.tv.services.platform", "com.yandex.tv.services.privileged", "com.yandex.tv.setupwizard",
+        "com.yandex.tv.alice", "com.awsmvision.filepulse", "com.stb.factorymenu",
+        "com.yandex.tv.vendor.config", "com.yandex.tv.input.efir", "com.yandex.tv.live",
+        "com.yandex.devices.farm.companion", "com.yandex.devices.player", "com.yandex.io.sdk",
+        "com.yandex.launcher.updaterapp", "com.yandex.prebuiltstub", "com.yandex.server.SystemExtensionService",
+        "com.yandex.webview", "com.mediatek.android.leanbacklauncher.partnercustomizer",
+        "com.mediatek.androidbox", "com.mediatek.loadingequalizer", "com.mediatek.network", "com.mediatek.tvinput",
+    ).map(::PackageName).toSet()
+
+    private fun leranConfirmedProfile(facts: DeviceFacts, home: HomeResolution?): Profile? {
+        if (!isLeranAndroid11(facts) ||
+            !facts.device.equals("32SN4500.PT320AT02-5", ignoreCase = true) ||
+            !facts.model.contains("32SN4500", ignoreCase = true) ||
+            !facts.fingerprint.startsWith("LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/", ignoreCase = true)
+        ) return null
+        val launcher = leranHomeComponent(home) ?: return null
+        val base = bundle.profiles.firstOrNull { it.id == "aqua-matrixtv-ee-50" } ?: return null
+        val optionalApps = listOf(
+            "es.tvgam.two048maniac.ykz", "com.yandex.browser.tv", "com.yandex.devices.appstore",
+            "com.yandex.tv.music", "com.yandex.tv.videoplayer", "com.yandex.tv.webplayer",
+            "com.yandex.tv.ytplayer", "com.yandex.tv.bugreportsender", "com.yandex.android.advid",
+            "com.yandex.tv.daydream",
+        )
+        return base.copy(
+            id = "leran-32sn4500",
+            match = ProfileMatch(listOf("32SN4500"), listOf("32SN4500.PT320AT02-5"), "LERAN", 30, 30,
+                "LERAN/32SN4500.PT320AT02-5/32SN4500.PT320AT02-5:11/"),
+            platform = Platform.ANDROID_TV,
+            stockLaunchers = listOf(launcher),
+            liveTv = null,
+            setupWraith = null,
+            quirks = emptySet(),
+            groups = listOf(PackageGroup("leran-owner-choice", "Optional preinstalled apps (owner choice)", GroupDefault.ASK,
+                optionalApps.map { PackageEntry(PackageName(it), null) })),
+            neverDisable = leranKeepPackages(),
+            suggestedDock = emptyList(),
+            tested = TestedInfo("Owner verification (2026-12-04)", "4324037039", 1, true),
+        )
+    }
+
+    private fun leranHomeFamily(facts: DeviceFacts, home: HomeResolution?): Profile? {
+        if (!isLeranAndroid11(facts)) return null
+        val launcher = leranHomeComponent(home) ?: return null
+        val base = bundle.profiles.firstOrNull { it.id == "aqua-matrixtv-ee-50" } ?: return null
+        return base.copy(
+            id = "leran-android11-sdk30-home",
+            match = ProfileMatch(emptyList(), emptyList(), "LERAN", 30, 30, "LERAN/"),
+            platform = Platform.ANDROID_TV,
+            stockLaunchers = listOf(launcher),
+            liveTv = null,
+            setupWraith = null,
+            quirks = emptySet(),
+            groups = emptyList(),
+            neverDisable = leranKeepPackages(),
+            suggestedDock = emptyList(),
+            tested = TestedInfo("HOME-only family rule derived from owner-verified LERAN 32SN4500", "LERAN Android 11 / SDK 30 / Yandex TV", null, false),
+        )
+    }
+
+    // The candidate list this TV would get, or null: a tested list matches, a HOME-only family
+    // profile applies, or the candidate does not fit the TV's Home (HomeFit).
+    fun candidateFor(facts: DeviceFacts, home: HomeResolution? = null, packages: Map<PackageName, PackageState>? = null): Profile? =
+        if (best(facts, candidates = false) != null || leranConfirmedProfile(facts, home) != null ||
+            leranHomeFamily(facts, home) != null || haierHomeFamily(facts) != null) null
+        else best(facts, candidates = true)?.takeIf { HomeFit.fits(it, home, packages) }"""
+)
+replace_once(
+    bundled_sources,
+    """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
+    """        val exact = (best(facts, candidates = false) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 home_risk_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
 replace_once(
