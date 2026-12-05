@@ -4453,8 +4453,9 @@ private fun matchTvModelProfile(
         }
 
         val brandHit = matchesReportedBrand(profile.brand)
-        val score = (if (modelHit) 100 else 0) + (if (fingerprintHit) 80 else 0) +
-            (if (deviceHit) 50 else 0) + (if (brandHit) 10 else 0)
+        // Exact model/device identity must beat a broader firmware-family HOME-only profile.
+        val score = (if (modelHit) 200 else 0) + (if (deviceHit) 100 else 0) +
+            (if (fingerprintHit) 50 else 0) + (if (brandHit) 10 else 0)
         val label = when {
             modelHit -> "точная модель"
             fingerprintHit -> "совпадение прошивки"
