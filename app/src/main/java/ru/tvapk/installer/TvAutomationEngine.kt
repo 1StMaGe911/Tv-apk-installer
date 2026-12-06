@@ -76,6 +76,8 @@ internal fun isProtectedSystemPackage(packageName: String): Boolean {
         "com.google.android.gsf",
         "com.google.android.gsf.login",
         "com.google.android.webview",
+        // Salute TV stock HOME must never be disabled by automatic cleanup; rollback needs it available.
+        "ru.sberdevices.starlauncher",
         "com.google.android.tvlauncher",
         "com.google.android.tv",
         "com.android.vending",
