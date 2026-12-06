@@ -1786,12 +1786,15 @@ private fun readLauncherApps(adb: Dadb): List<String> {
     val output = readOnlyShellText(adb, "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER")
     val packages = output.lineSequence()
         .map { it.trim().substringBefore("/") }
-        .filter { it.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) }
-        .distinct()
-        .sorted()
-        .toList()
+        .filter { it.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")) }
+        .toMutableSet()
+    // SaluteTV's app market declares MAIN/LAUNCHER, but not LEANBACK_LAUNCHER.
+    // Keep this exception tied to the exact firmware we tested.
+    if (isSberSaluteTv(adb) && resolveLauncherComponent(adb, "ru.sberdevices.starmarket") != null) {
+        packages += "ru.sberdevices.starmarket"
+    }
     require(packages.isNotEmpty()) { "Телевизор не вернул список приложений с TV-значком запуска" }
-    return packages
+    return packages.sorted()
 }
 
 private fun readCurrentLauncherConfig(adb: Dadb): JSONObject {
@@ -1853,6 +1856,25 @@ private fun writeLauncherConfig(adb: Dadb, config: JSONObject): String {
         safeFile.delete()
     }
 }
+private fun ensureSberAppStoreShortcut(adb: Dadb): String {
+    val storePackage = "ru.sberdevices.starmarket"
+    require(isSberSaluteTv(adb)) { "Профиль Sber SaluteTV не подтверждён; настройка магазина отменена." }
+    require(shellText(adb, "pm path $storePackage").contains("package:")) {
+        "Магазин приложений Sber не установлен."
+    }
+    require(resolveLauncherComponent(adb, storePackage) != null) {
+        "Магазин Sber установлен, но его активность LAUNCHER не найдена."
+    }
+    val config = readCurrentLauncherConfig(adb)
+    config.put("app_library", true)
+    val libraryApps = config.optJSONArray("library_apps") ?: JSONArray()
+    val alreadySeeded = (0 until libraryApps.length()).any { libraryApps.optString(it) == storePackage }
+    if (!alreadySeeded) libraryApps.put(storePackage)
+    config.put("library_apps", libraryApps)
+    writeLauncherConfig(adb, config)
+    return "Библиотека приложений включена, магазин Sber добавлен на главный экран."
+}
+
 private fun applyLauncherAppLists(adb: Dadb, dock: List<String>, hidden: List<String>, fillDock: Boolean): String {
     require(dock.none { it in hidden }) {
         "Одно приложение нельзя одновременно закрепить в доке и скрыть с главного экрана."
@@ -3740,6 +3762,27 @@ private fun isTclChinaDevice(adb: Dadb): Boolean {
     } catch (_: Exception) { false }
 }
 
+private fun isSberSaluteTv(adb: Dadb): Boolean {
+    fun prop(name: String): String = runCatching {
+        readOnlyShellText(adb, "getprop $name").trim()
+    }.getOrDefault("")
+    return prop("ro.product.manufacturer").equals("SaluteTV", true) &&
+        prop("ro.product.brand").equals("SaluteTV", true) &&
+        prop("ro.product.model") == "SaluteTV" &&
+        prop("ro.product.device") == "at30a6" &&
+        prop("ro.build.version.sdk") == "33" &&
+        prop("ro.build.fingerprint").startsWith("SaluteTV/SaluteTV/at30a6:13/")
+}
+
+private fun resolveLauncherComponent(adb: Dadb, packageName: String): String? {
+    val command = "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $packageName"
+    val output = runCatching { shellText(adb, command) }.getOrNull() ?: return null
+    return output.lineSequence().map { it.trim() }.lastOrNull {
+        it.startsWith("$packageName/") &&
+            it.matches(Regex("[A-Za-z_][A-Za-z0-9_.]*/[A-Za-z0-9_.$]+"))
+    }
+}
+
 private fun isLeran32Sn4500(adb: Dadb): Boolean {
     fun prop(name: String): String = runCatching {
         readOnlyShellText(adb, "getprop $name").trim()
@@ -3783,7 +3826,12 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         ?: throw Exception("Не удалось определить текущий домашний экран. Ничего не изменено.")
     val currentPackage = currentHome.substringBefore("/")
     if (currentPackage == CLEAN_TV_LAUNCHER_PACKAGE) {
-        return "Clean Your TV Launcher уже назначен домашним экраном."
+        val storeResult = if (isSberSaluteTv(adb)) {
+            runCatching { ensureSberAppStoreShortcut(adb) }
+                .getOrElse { "Не удалось автоматически добавить магазин Sber: ${errorText(it)}" }
+        } else ""
+        return listOf("Clean Your TV Launcher уже назначен домашним экраном.", storeResult)
+            .filter { it.isNotBlank() }.joinToString(" ")
     }
     // These narrowly-scoped paths keep the stock HOME package enabled.
     // Haier MatrixTV EE must retain LauncherX because SetupWraith otherwise
@@ -3791,7 +3839,9 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     val keepStockLauncherEnabled =
         (currentPackage == "com.yandex.tv.home" && isLeran32Sn4500(adb)) ||
             (currentPackage == "com.google.android.apps.tv.launcherx" && isHaierMatrixTvEe(adb))
-    require(currentPackage in KNOWN_STOCK_HOME_PACKAGES || keepStockLauncherEnabled) {
+    val verifiedSberStockHome =
+        currentPackage == "ru.sberdevices.starlauncher" && isSberSaluteTv(adb)
+    require(currentPackage in KNOWN_STOCK_HOME_PACKAGES || keepStockLauncherEnabled || verifiedSberStockHome) {
         "Текущий Home — $currentHome. Автоматическое переключение для этого пакета не проверено. Штатный экран оставлен без изменений."
     }
     val stockComponent = resolveHomeComponent(adb, currentPackage)
@@ -3884,6 +3934,10 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             "Не удалось сохранить состояние передачи Home. Аварийный таймер остаётся активен и восстановит штатный Launcher."
         }
         confirmHomeWatchdog(adb, homeWatchdog)
+        val sberStoreResult = if (verifiedSberStockHome) {
+            runCatching { ensureSberAppStoreShortcut(adb) }
+                .getOrElse { "Магазин Sber не добавлен автоматически: ${errorText(it)}" }
+        } else ""
         return if (keepStockLauncherEnabled) {
             val reason = if (isHaierMatrixTvEe(adb)) {
                 "Google LauncherX оставлен включённым, чтобы SetupWraith не перехватил HOME."
@@ -3892,7 +3946,10 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             }
             "Clean Your TV Launcher назначен главным экраном. $reason Возврат доступен через кнопку аварийного восстановления."
         } else {
-            "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката."
+            listOf(
+                "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката.",
+                sberStoreResult
+            ).filter { it.isNotBlank() }.joinToString(" ")
         }
     } catch (handoverError: Exception) {
         val rollbackResult = try {
@@ -3947,7 +4004,10 @@ private fun restoreStockHomeAfterHandover(context: Context, adb: Dadb): String {
         keepStockLauncherEnabled && isLeran32Sn4500(adb)
     val validHaierStock = stockPackage == "com.google.android.apps.tv.launcherx" &&
         keepStockLauncherEnabled && isHaierMatrixTvEe(adb)
-    require((validKnownStock || validLeranStock || validHaierStock) && stockComponent.startsWith("$stockPackage/")) {
+    val validSberStock = stockPackage == "ru.sberdevices.starlauncher" &&
+        !keepStockLauncherEnabled && isSberSaluteTv(adb)
+    require((validKnownStock || validLeranStock || validHaierStock || validSberStock) &&
+        stockComponent.startsWith("$stockPackage/")) {
         "Запись отката не прошла проверку безопасности. Ничего не изменено."
     }
     require(shellText(adb, "pm path $stockPackage").contains("package:")) {
