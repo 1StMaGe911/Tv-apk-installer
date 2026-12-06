@@ -275,7 +275,7 @@ replace_once(
 replace_once(
     bundled_sources,
     """        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
-    """        val exact = (sberConfirmedProfile(facts, home) ?: best(facts, candidates = false) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
+    """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 replace_once(
     bundled_sources,
@@ -383,7 +383,7 @@ replace_once(
 replace_once(
     bundled_sources,
     """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
-    """        val exact = (best(facts, candidates = false) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
+    """        val exact = (sberConfirmedProfile(facts, home) ?: best(facts, candidates = false) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 home_risk_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
 # Regression test for the owner-verified SaluteTV HOME component and profile protection.
