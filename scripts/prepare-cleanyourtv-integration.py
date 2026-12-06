@@ -275,7 +275,7 @@ replace_once(
 replace_once(
     bundled_sources,
     """        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
-    """        val exact = (best(facts, candidates = false) ?: sberConfirmedProfile(facts, home) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
+    """        val exact = (sberConfirmedProfile(facts, home) ?: best(facts, candidates = false) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 replace_once(
     bundled_sources,
@@ -386,9 +386,29 @@ replace_once(
     """        val exact = (best(facts, candidates = false) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 home_risk_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRiskTest.kt"
+# Regression test for the owner-verified SaluteTV HOME component and profile protection.
 replace_once(
     home_risk_test,
     """    // (b) Google's own hardware: the switch costs casting after every restart.""",
+    """    @Test fun ownerVerifiedSaluteTvUsesItsObservedStockHomeAndProtectsIt() {
+        val f = tv.facts.copy(
+            device = "at30a6", brand = "SaluteTV", manufacturer = "SaluteTV",
+            model = "SaluteTV", sdk = 33,
+            fingerprint = "SaluteTV/SaluteTV/at30a6:13/TP1A.220905.004.A2/eng.tuz_st.20261128.193226:user/release-keys",
+        )
+        val component = tv.home.resolved!!.copy(pkg = PackageName("ru.sberdevices.starlauncher"))
+        val home = HomeResolution(component, listOf(HomeClaimant(component, 0)))
+        val profile = (source.resolveNow(f, home = home) as? ProfileResolution.Exact)?.profile
+        assertNotNull(profile, "owner-verified SaluteTV profile must fit its observed stock HOME")
+        assertEquals("sber-salute-tv-at30a6", profile.id)
+        assertEquals("ru.sberdevices.starlauncher", profile.stockLaunchers.single().pkg.value)
+        assertTrue(profile.neverDisable.any { it.value == "ru.sberdevices.starlauncher" })
+        assertNull(HomeSwitchRisk.of(f, profile, withFacts(f), WizardWifi.NOT_OWNER))
+    }
+
+    // (b) Google's own hardware: the switch costs casting after every restart."""
+)
+
     """    @Test fun haierHrFamilyGetsHomeOnlyProfileAndKeepsWifiGuard() {
         val familyFacts = facts("new-haier-hr-device", "Haier").copy(
             fingerprint = "Haier/HR9999/new-haier-hr-device:14/UKN5.251016.114/123456:user/release-keys"
