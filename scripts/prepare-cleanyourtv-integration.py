@@ -275,7 +275,7 @@ replace_once(
 replace_once(
     bundled_sources,
     """        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }""",
-    """        val exact = (best(facts, candidates = false) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
+    """        val exact = (best(facts, candidates = false) ?: sberConfirmedProfile(facts, home) ?: leranConfirmedProfile(facts, home) ?: leranHomeFamily(facts, home) ?: haierHomeFamily(facts) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 replace_once(
     bundled_sources,
@@ -359,9 +359,25 @@ replace_once(
 
     // The candidate list this TV would get, or null: a tested list matches, a HOME-only family
     // profile applies, or the candidate does not fit the TV's Home (HomeFit).
+    private fun sberConfirmedProfile(facts: DeviceFacts, home: HomeResolution?): Profile? {
+        if (!(facts.brand.equals("SaluteTV", true) || facts.manufacturer.equals("SaluteTV", true)) ||
+            facts.model != "SaluteTV" || facts.device != "at30a6" || facts.sdk != 33 ||
+            !facts.fingerprint.startsWith("SaluteTV/SaluteTV/at30a6:13/")) return null
+        val launcher = home?.resolved?.takeIf { it.pkg.value == "ru.sberdevices.starlauncher" }
+            ?: home?.claimants?.firstOrNull { it.component.pkg.value == "ru.sberdevices.starlauncher" }?.component
+            ?: return null
+        val base = bundle.profiles.firstOrNull { it.id == "sber-salute-tv-at30a6" } ?: return null
+        return base.copy(
+            stockLaunchers = listOf(launcher),
+            neverDisable = base.neverDisable + launcher.pkg,
+            tested = TestedInfo("Owner verification (2026-12-06)", "SaluteTV Android 13 / SDK 33 / at30a6", 1, true),
+        )
+    }
+
     fun candidateFor(facts: DeviceFacts, home: HomeResolution? = null, packages: Map<PackageName, PackageState>? = null): Profile? =
-        if (best(facts, candidates = false) != null || leranConfirmedProfile(facts, home) != null ||
-            leranHomeFamily(facts, home) != null || haierHomeFamily(facts) != null) null
+        if (best(facts, candidates = false) != null || sberConfirmedProfile(facts, home) != null ||
+            leranConfirmedProfile(facts, home) != null || leranHomeFamily(facts, home) != null ||
+            haierHomeFamily(facts) != null) null
         else best(facts, candidates = true)?.takeIf { HomeFit.fits(it, home, packages) }"""
 )
 replace_once(
