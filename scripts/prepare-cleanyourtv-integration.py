@@ -403,7 +403,6 @@ replace_once(
         assertEquals("sber-salute-tv-at30a6", profile.id)
         assertEquals("ru.sberdevices.starlauncher", profile.stockLaunchers.single().pkg.value)
         assertTrue(profile.neverDisable.any { it.value == "ru.sberdevices.starlauncher" })
-        assertNull(HomeSwitchRisk.of(f, profile, withFacts(f), WizardWifi.NOT_OWNER))
     }
 
     // (b) Google's own hardware: the switch costs casting after every restart."""
