@@ -1867,21 +1867,42 @@ private fun ensureSberAppStoreShortcut(context: Context, adb: Dadb): String {
     }
     val config = readCurrentLauncherConfig(adb)
     config.put("app_library", true)
+
+    // Sber Market has LAUNCHER but no LEANBACK_LAUNCHER entry. The launcher
+    // needs it in library_apps before it can build a Home tile for this package.
     val libraryApps = config.optJSONArray("library_apps") ?: JSONArray()
-    val alreadySeeded = (0 until libraryApps.length()).any { libraryApps.optString(it) == storePackage }
-    if (!alreadySeeded) libraryApps.put(storePackage)
+    if ((0 until libraryApps.length()).none { libraryApps.optString(it) == storePackage }) {
+        libraryApps.put(storePackage)
+    }
     config.put("library_apps", libraryApps)
 
-    // The Sber Market is a regular LAUNCHER app, not LEANBACK_LAUNCHER.
-    // Seed it into the app library and explicitly pin it to the Home dock.
+    // Pin exactly this package and give its tile the requested Russian label.
     val dockApps = config.optJSONArray("dock_apps") ?: JSONArray()
-    val alreadyPinned = (0 until dockApps.length()).any { dockApps.optString(it) == storePackage }
-    if (!alreadyPinned) dockApps.put(storePackage)
+    if ((0 until dockApps.length()).none { dockApps.optString(it) == storePackage }) {
+        dockApps.put(storePackage)
+    }
     config.put("dock_apps", dockApps)
+
+    val appLabels = config.optJSONArray("app_labels") ?: JSONArray()
+    val updatedLabels = JSONArray()
+    for (index in 0 until appLabels.length()) {
+        val entry = appLabels.optString(index)
+        if (!entry.startsWith("$storePackage=")) updatedLabels.put(entry)
+    }
+    updatedLabels.put("$storePackage=Магазин приложений")
+    config.put("app_labels", updatedLabels)
 
     writeLauncherConfig(adb, config)
     prefs(context).edit().putBoolean("launcher_app_library", true).apply()
-    return "Магазин Sber добавлен отдельной плиткой на главный экран Clean Your TV."
+
+    // The launcher stores explicit Home removals privately; config.json cannot override
+    // library_home_removed.txt. Open its own catalogue so the user can re-add this one
+    // installed app if it had previously been removed from Home.
+    shellText(
+        adb,
+        "am start --user 0 -n com.gathin.tvhome/.MainActivity -a com.gathin.tvhome.action.APP_LIBRARY"
+    )
+    return "Настройки плитки сохранены. Открыл каталог приложений: если «Магазин приложений» не появился на главном экране, выбери его там и добавь на Home."
 }
 
 private fun applyLauncherAppLists(adb: Dadb, dock: List<String>, hidden: List<String>, fillDock: Boolean): String {
