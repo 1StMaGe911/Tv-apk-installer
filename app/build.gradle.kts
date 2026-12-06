@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 368
-        versionName = "0.9.179" // Verified SaluteTV HOME compatibility and protected stock launcher
+        versionCode = 369
+        versionName = "0.9.180" // Pin Sber Market on SaluteTV Clean Your TV home
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
