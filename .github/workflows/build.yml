@@ -23,6 +23,13 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Обновить исправление восстановления штатного HOME
+        run: |
+          set -euo pipefail
+          git -C vendor/cleanyourtv-app fetch --no-tags origin main
+          git -C vendor/cleanyourtv-app checkout --detach 249ec9198a47fd9555b2f3d20b010482ef625ba1
+          test "$(git -C vendor/cleanyourtv-app rev-parse HEAD)" = "249ec9198a47fd9555b2f3d20b010482ef625ba1"
+
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
 
