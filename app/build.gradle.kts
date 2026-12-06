@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 366
-        versionName = "0.9.177" // Profile-gated Home button helper for compatible Haier TVs
+        versionCode = 367
+        versionName = "0.9.178" // Verified SaluteTV Sber HOME handover and app-market shortcut
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
