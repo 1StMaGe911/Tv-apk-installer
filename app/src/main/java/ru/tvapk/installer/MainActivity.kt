@@ -4044,7 +4044,16 @@ private fun restoreStockHomeAfterHandover(context: Context, adb: Dadb): String {
         "Штатный Launcher $stockPackage больше не установлен. Установи его средствами производителя или выбери другой Home."
     }
     if (!keepStockLauncherEnabled) {
+        // Re-enable the stock launcher before asking Package Manager to restore HOME.
         changePackageStateVerified(adb, stockPackage, true)
+    }
+    val homeCandidates = shellText(
+        adb,
+        "cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME -p $stockPackage"
+    )
+    require(homeCandidates.lineSequence().any { it.trim() == stockComponent }) {
+        "Штатный лаунчер включён, но его HOME activity ещё недоступна: $stockComponent. " +
+            "Запись отката сохранена — повтори восстановление."
     }
     shellText(adb, "cmd package set-home-activity --user 0 $stockComponent")
     val restored = resolveHomeComponent(adb)
