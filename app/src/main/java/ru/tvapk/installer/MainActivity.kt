@@ -1871,9 +1871,17 @@ private fun ensureSberAppStoreShortcut(context: Context, adb: Dadb): String {
     val alreadySeeded = (0 until libraryApps.length()).any { libraryApps.optString(it) == storePackage }
     if (!alreadySeeded) libraryApps.put(storePackage)
     config.put("library_apps", libraryApps)
+
+    // The Sber Market is a regular LAUNCHER app, not LEANBACK_LAUNCHER.
+    // Seed it into the app library and explicitly pin it to the Home dock.
+    val dockApps = config.optJSONArray("dock_apps") ?: JSONArray()
+    val alreadyPinned = (0 until dockApps.length()).any { dockApps.optString(it) == storePackage }
+    if (!alreadyPinned) dockApps.put(storePackage)
+    config.put("dock_apps", dockApps)
+
     writeLauncherConfig(adb, config)
     prefs(context).edit().putBoolean("launcher_app_library", true).apply()
-    return "Библиотека приложений включена, магазин Sber добавлен на главный экран."
+    return "Магазин Sber добавлен отдельной плиткой на главный экран Clean Your TV."
 }
 
 private fun applyLauncherAppLists(adb: Dadb, dock: List<String>, hidden: List<String>, fillDock: Boolean): String {
