@@ -9,7 +9,7 @@ plugins {
 android {
     defaultConfig {
         versionCode = 374
-        versionName = "0.9.185" // Explicitly restore Salute TV launcher before HOME during undo
+        versionName = "0.9.185" // Explicit stock-launcher recovery before HOME; build includes updated engine submodule
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
