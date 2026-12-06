@@ -369,7 +369,7 @@ replace_once(
         val base = bundle.profiles.firstOrNull { it.id == "sber-salute-tv-at30a6" } ?: return null
         return base.copy(
             stockLaunchers = listOf(launcher),
-            neverDisable = base.neverDisable + launcher.pkg,
+            neverDisable = base.neverDisable - launcher.pkg,
             tested = TestedInfo("Owner verification (2026-12-06)", "SaluteTV Android 13 / SDK 33 / at30a6", 1, true),
         )
     }
