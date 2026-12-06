@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 374
-        versionName = "0.9.185" // Explicit stock-launcher recovery before HOME; build includes updated engine submodule
+        versionCode = 375
+        versionName = "0.9.186" // Keep undo paused and report the actual stock HOME restoration failure
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
