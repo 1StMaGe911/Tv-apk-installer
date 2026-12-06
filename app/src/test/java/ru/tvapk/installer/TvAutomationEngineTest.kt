@@ -1109,6 +1109,7 @@ class TvAutomationEngineTest {
 
     @Test
     fun protectsFireTvHomeAndSystemProviderPackages() {
+        assertTrue(TvAutomationEngine.isProtectedSystemPackage("ru.sberdevices.starlauncher"))
         assertTrue(TvAutomationEngine.isProtectedSystemPackage("com.amazon.tv.launcher"))
         assertTrue(TvAutomationEngine.isProtectedSystemPackage("com.amazon.firehomestarter"))
         assertTrue(TvAutomationEngine.isProtectedSystemPackage("com.android.providers.tv"))
