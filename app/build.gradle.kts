@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 370
-        versionName = "0.9.181" // Re-add Sber Market through the launcher library when previously removed
+        versionCode = 371
+        versionName = "0.9.182" // Protect Salute TV stock launcher from cleanup
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
