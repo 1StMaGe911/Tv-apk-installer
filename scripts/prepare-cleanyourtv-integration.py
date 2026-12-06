@@ -408,6 +408,9 @@ replace_once(
     // (b) Google's own hardware: the switch costs casting after every restart."""
 )
 
+replace_once(
+    home_risk_test,
+    """    // (b) Google's own hardware: the switch costs casting after every restart.""",
     """    @Test fun haierHrFamilyGetsHomeOnlyProfileAndKeepsWifiGuard() {
         val familyFacts = facts("new-haier-hr-device", "Haier").copy(
             fingerprint = "Haier/HR9999/new-haier-hr-device:14/UKN5.251016.114/123456:user/release-keys"
