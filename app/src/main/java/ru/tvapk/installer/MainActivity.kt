@@ -1856,7 +1856,7 @@ private fun writeLauncherConfig(adb: Dadb, config: JSONObject): String {
         safeFile.delete()
     }
 }
-private fun ensureSberAppStoreShortcut(adb: Dadb): String {
+private fun ensureSberAppStoreShortcut(context: Context, adb: Dadb): String {
     val storePackage = "ru.sberdevices.starmarket"
     require(isSberSaluteTv(adb)) { "Профиль Sber SaluteTV не подтверждён; настройка магазина отменена." }
     require(shellText(adb, "pm path $storePackage").contains("package:")) {
@@ -1872,6 +1872,7 @@ private fun ensureSberAppStoreShortcut(adb: Dadb): String {
     if (!alreadySeeded) libraryApps.put(storePackage)
     config.put("library_apps", libraryApps)
     writeLauncherConfig(adb, config)
+    prefs(context).edit().putBoolean("launcher_app_library", true).apply()
     return "Библиотека приложений включена, магазин Sber добавлен на главный экран."
 }
 
@@ -3827,7 +3828,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     val currentPackage = currentHome.substringBefore("/")
     if (currentPackage == CLEAN_TV_LAUNCHER_PACKAGE) {
         val storeResult = if (isSberSaluteTv(adb)) {
-            runCatching { ensureSberAppStoreShortcut(adb) }
+            runCatching { ensureSberAppStoreShortcut(context, adb) }
                 .getOrElse { "Не удалось автоматически добавить магазин Sber: ${errorText(it)}" }
         } else ""
         return listOf("Clean Your TV Launcher уже назначен домашним экраном.", storeResult)
@@ -3935,7 +3936,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         }
         confirmHomeWatchdog(adb, homeWatchdog)
         val sberStoreResult = if (verifiedSberStockHome) {
-            runCatching { ensureSberAppStoreShortcut(adb) }
+            runCatching { ensureSberAppStoreShortcut(context, adb) }
                 .getOrElse { "Магазин Sber не добавлен автоматически: ${errorText(it)}" }
         } else ""
         return if (keepStockLauncherEnabled) {
