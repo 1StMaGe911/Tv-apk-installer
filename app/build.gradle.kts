@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 376
-        versionName = "0.9.187" // Retry and verify restoration of the stock TV HOME launcher
+        versionCode = 377
+        versionName = "0.9.188" // Include the stock HOME restore retry engine
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
