@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 386
-        versionName = "0.9.197" // Require stock HOME package restoration before assigning HOME
+        versionCode = 387
+        versionName = "0.9.198" // Restore profile-protected original stock HOME with Enable before assigning HOME
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
