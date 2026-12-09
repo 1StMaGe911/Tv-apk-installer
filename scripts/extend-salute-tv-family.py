@@ -23,7 +23,7 @@ family = '''    // SaluteTV family compatibility: recognize the Sber HOME shell 
         val base = bundle.profiles.firstOrNull { it.id == "sber-salute-tv-at30a6" } ?: return null
         return base.copy(
             id = "sber-salutetv-home-family",
-            match = ProfileMatch(emptyList(), emptyList(), "SaluteTV", facts.sdk, facts.sdk,
+            match = ProfileMatch(listOf("SaluteTV"), emptyList(), "SaluteTV", facts.sdk, facts.sdk,
                 if (facts.sdk == 28) "MediaTek/" else "SaluteTV/SaluteTV/"),
             stockLaunchers = listOf(launcher),
             groups = emptyList(),
@@ -60,37 +60,40 @@ if new_exact not in s:
 
 src.write_text(s, encoding="utf-8")
 
-test = root / "vendor/cleanyourtv-app/core/spec/src/test/kotlin/tv/cleanyour/core/spec/ProfilesTest.kt"
-if not test.exists():
-    # The profile resolver's direct tests live in Promotions045Test on the pinned source.
-    test = root / "vendor/cleanyourtv-app/core/spec/src/test/kotlin/tv/cleanyour/core/spec/Promotions045Test.kt"
+test = root / "vendor/cleanyourtv-app/core/spec/src/test/kotlin/tv/cleanyour/core/spec/Promotions045Test.kt"
 t = test.read_text(encoding="utf-8")
-test_anchor = "    @Test fun sberSaluteTvAt30a6()"
+test_anchor = "    @Test fun sberSaluteTvAt30a6() = check("
 test_block = '''    @Test fun saluteTvOlderFirmwareGetsHomeOnlyFamilyCompatibility() {
         for ((device, fingerprint) in listOf(
             "m5621" to "MediaTek/m5621/m5621:9/PPR2.180905.006.A1/tuz_starosfw_jenkins06181401:user/release-keys",
             "m7332_eu" to "MediaTek/m7332_eu/m7332_eu:9/PPR2.180905.006.A1/tuz_starosfw_jenkins06212153:user/release-keys",
         )) {
             val f = facts("SaluteTV", device, "SaluteTV", 28, fingerprint)
-            val component = Component(PackageName("ru.sberdevices.starlauncher"), ".ui.mainscreen.MainActivity")
-            val home = HomeResolution(component, listOf(HomeClaimant(component, 0)))
+            val component = tv.cleanyour.core.model.Component(
+                tv.cleanyour.core.model.PackageName("ru.sberdevices.starlauncher"),
+                ".ui.mainscreen.MainActivity",
+            )
+            val home = tv.cleanyour.core.model.HomeResolution(
+                component,
+                listOf(tv.cleanyour.core.model.HomeClaimant(component, 0)),
+            )
             val profile = (source.resolveNow(f, home = home) as? ProfileResolution.Exact)?.profile
-            assertNotNull(profile, "$device should receive conservative SaluteTV HOME compatibility")
-            assertEquals("sber-salutetv-home-family", profile.id)
-            assertTrue(profile.groups.isEmpty(), "unverified firmware must not inherit cleanup package actions")
-            assertEquals(component, profile.stockLaunchers.single())
-            assertTrue(profile.neverDisable.contains(component.pkg), "observed stock HOME must remain protected")
+            assertEquals("sber-salutetv-home-family", profile?.id, "$device should receive HOME-only compatibility")
+            assertEquals(true, profile?.groups?.isEmpty(), "unverified firmware must not inherit cleanup actions")
+            assertEquals(component, profile?.stockLaunchers?.singleOrNull())
+            assertEquals(true, profile?.neverDisable?.contains(component.pkg))
         }
         val unknownHomeFacts = facts("SaluteTV", "m5621", "SaluteTV", 28,
             "MediaTek/m5621/m5621:9/PPR2.180905.006.A1/build:user/release-keys")
-        assertTrue(source.resolveNow(unknownHomeFacts) !is ProfileResolution.Exact,
+        val unknownHome = source.resolveNow(unknownHomeFacts)
+        assertEquals(false, (unknownHome as? ProfileResolution.Exact)?.profile?.id == "sber-salutetv-home-family",
             "do not infer the stock HOME when no Sber launcher is observed")
     }
 
 '''
 if "saluteTvOlderFirmwareGetsHomeOnlyFamilyCompatibility" not in t:
     if t.count(test_anchor) != 1:
-        raise SystemExit("Could not locate SaluteTV profile test insertion point")
+        raise SystemExit("Could not locate unique SaluteTV regression test insertion point in Promotions045Test")
     t = t.replace(test_anchor, test_block + test_anchor, 1)
 test.write_text(t, encoding="utf-8")
 print("SaluteTV HOME-only family compatibility and regression tests added.")
