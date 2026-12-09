@@ -27,8 +27,8 @@ jobs:
         run: |
           set -euo pipefail
           git -C vendor/cleanyourtv-app fetch --no-tags origin main
-          git -C vendor/cleanyourtv-app checkout --detach 87987902360aefb89d2ec8484cac43cccb1c6c74
-          test "$(git -C vendor/cleanyourtv-app rev-parse HEAD)" = "87987902360aefb89d2ec8484cac43cccb1c6c74"
+          git -C vendor/cleanyourtv-app checkout --detach 138a1f2d3e6c9e4bef7c89dcd412796152c4a17b
+          test "$(git -C vendor/cleanyourtv-app rev-parse HEAD)" = "138a1f2d3e6c9e4bef7c89dcd412796152c4a17b"
 
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
