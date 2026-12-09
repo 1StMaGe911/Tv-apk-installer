@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 384
-        versionName = "0.9.195" // Capture stdout and stderr for failed SetHome commands
+        versionCode = 385
+        versionName = "0.9.196" // Diagnose rejected HOME role assignments on Android TV
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
