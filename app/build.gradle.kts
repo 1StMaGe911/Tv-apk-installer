@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 379
-        versionName = "0.9.190" // Fix HOME command rendering on Salute TV
+        versionCode = 380
+        versionName = "0.9.191" // Enable stock launcher before restoring HOME role
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
