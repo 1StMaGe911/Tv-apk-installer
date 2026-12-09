@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 383
-        versionName = "0.9.194" // Restore stock HOME using the package target
+        versionCode = 384
+        versionName = "0.9.195" // Capture stdout and stderr for failed SetHome commands
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
