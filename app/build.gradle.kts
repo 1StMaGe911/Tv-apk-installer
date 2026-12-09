@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 381
-        versionName = "0.9.192" // Keep HOME role assignment separate from package enable
+        versionCode = 382
+        versionName = "0.9.193" // Keep HOME role assignment separate from package enable
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
