@@ -33,6 +33,9 @@ jobs:
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
 
+      - name: Добавить универсальную совместимость Salute TV
+        run: python3 scripts/extend-salute-tv-family.py
+
       - name: Исправить восстановление защищённого штатного лаунчера
         run: python3 scripts/fix-undo-protected-stock-home.py
 
