@@ -24,11 +24,18 @@ def replace_once(path: Path, old: str, new: str) -> None:
 setup = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachine.kt"
 replace_once(
     setup,
-    """            installLauncher = possible || helper, takeover = possible, homeHelper = helper,""",
-    """            // The Wi-Fi ownership guard blocks only the HOME handover, not a safe APK install.
-            // Install now so the owner can use the launcher later; leave stock HOME and SetupWraith on.
-            installLauncher = possible || helper || block == HomeBlock.WIZARD_WIFI || block == HomeBlock.WIZARD_WIFI_UNKNOWN,
-            takeover = possible, homeHelper = helper,""",
+    """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
+            } == true""",
+    """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            (deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
+            } == true || profile()?.id == "tcl-43s5k")""",
 )
 
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
@@ -41,7 +48,7 @@ replace_once(
 replace_once(
     tests,
     """            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
-    """            assertEquals(c.block == HomeBlock.NONE || c.block == HomeBlock.WIZARD_WIFI || c.block == HomeBlock.WIZARD_WIFI_UNKNOWN,
+    """            assertEquals(c.block == HomeBlock.NONE || c.profile == "tcl-43s5k",
                 setup.choices.installLauncher, c.name)""",
 )
 print("Safe deferred HOME flow patched: launcher installs, while HOME takeover remains blocked by wizard Wi-Fi ownership.")
