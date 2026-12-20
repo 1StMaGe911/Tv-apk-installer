@@ -137,7 +137,7 @@ replace_once(
 replace_once(
     setup,
     "    private var draftJob: Job? = null",
-    "    private var draftJob: Job? = null\\n    private var tclHomeRetryJob: Job? = null\\n    private var tclHomeRetryPending = false",
+    "    private var draftJob: Job? = null\n    private var tclHomeRetryJob: Job? = null\n    private var tclHomeRetryPending = false",
 )
 replace_once(
     setup,
@@ -157,8 +157,8 @@ replace_once(
 )
 replace_once(
     setup,
-    "            is SetupState.Probing, is SetupState.Found, is SetupState.Working, is SetupState.Check -> true\\n            else -> false",
-    "            is SetupState.Probing, is SetupState.Found, is SetupState.Working, is SetupState.Check -> true\\n            is SetupState.Done -> tclHomeRetryPending\\n            else -> false",
+    "            is SetupState.Probing, is SetupState.Found, is SetupState.Working, is SetupState.Check -> true\n            else -> false",
+    "            is SetupState.Probing, is SetupState.Found, is SetupState.Working, is SetupState.Check -> true\n            is SetupState.Done -> tclHomeRetryPending\n            else -> false",
 )
 replace_once(
     setup,
@@ -186,7 +186,7 @@ replace_once(
 replace_once(
     setup,
     "        send(Ev.ShowDone(tvId, DoneSummary(off, homeOn, restorePointAt, skippedNames, recommended, restorePointEarlier)))",
-    "        val doneSummary = DoneSummary(off, homeOn, restorePointAt, skippedNames, recommended, restorePointEarlier)\\n        send(Ev.ShowDone(tvId, doneSummary))",
+    "        val doneSummary = DoneSummary(off, homeOn, restorePointAt, skippedNames, recommended, restorePointEarlier)\n        send(Ev.ShowDone(tvId, doneSummary))",
 )
 replace_once(
     setup,
