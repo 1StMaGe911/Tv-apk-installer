@@ -435,9 +435,11 @@ replace_once(
 )
 replace_once(
     planner,
-    """            val keepStockEnabled = (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+    """            val keepStockEnabled = HomeSwitchRisk.isTclG13WizardHomeTrial(snapshot.facts, profile, snapshot, wizardWifi) ||
+                (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
                 !mayGoOff(stock.pkg) || deferYandexDisable""",
-    """            val keepStockEnabled = betaHomeTrial || (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+    """            val keepStockEnabled = betaHomeTrial || HomeSwitchRisk.isTclG13WizardHomeTrial(snapshot.facts, profile, snapshot, wizardWifi) ||
+                (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
                 !mayGoOff(stock.pkg) || deferYandexDisable""",
 )
 replace_once(
