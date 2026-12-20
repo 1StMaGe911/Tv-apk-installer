@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 388
-        versionName = "0.9.199" // Add conservative HOME-only compatibility for SaluteTV firmware families
+        versionCode = 389
+        versionName = "0.9.200" // Install launcher safely while Google TV setup wizard owns Wi-Fi
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
