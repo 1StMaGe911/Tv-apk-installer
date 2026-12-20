@@ -31,22 +31,62 @@ replace_once(
                     facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
             } == true""",
     """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            (deviceFacts?.let { facts ->
+            deviceFacts?.let { facts ->
                 facts.sdk == 34 &&
                     (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
                     facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
-            } == true || profile()?.id == "tcl-43s5k")""",
+            } == true
+        // TCL G13 / Android 14 Google TV family (including S4K/S5K variants):
+        // install the bundled launcher while SetupWraith owns Wi-Fi, but do not switch HOME.
+        // Match the platform fingerprint, not the marketing model: these TVs report "Smart TV".
+        val installOnlyForTclG13 = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    facts.device.equals("G13", ignoreCase = true) &&
+                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
+                    profile()?.let { p ->
+                        p.id == "tcl-43s5k" &&
+                            p.stockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+                            p.setupWraith?.value == "com.google.android.tungsten.setupwraith"
+                    } == true
+            } == true""",
 )
 
 
 # Launcher install eligibility is patched above, alongside the wizard ownership guard.
+
+# Verify that install-only eligibility becomes a real APK install operation, while HOME
+# and SetupWraith remain untouched until the Wi-Fi ownership guard permits takeover.
+planner_tests = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "PlannerTest.kt"
+replace_once(
+    planner_tests,
+    """    @Test fun setupOnTheMiTvIsDebloatThenLauncherThenTheGuardedSection() {""",
+    """    @Test fun wizardWifiInstallOnlyReallyInstallsLauncherWithoutTouchingHomeOrWizard() {
+        val snap = snapshot(extra = mapOf(wizard to PackageState(EnabledState.ENABLED, true, 1, null, false, false, null, false)))
+        val request = setup(
+            profile = profile(quirks = setOf(Quirk.HOME_TAKEOVER_SETUPWRAITH), setupWraith = wizard),
+            choices = choices(installLauncher = true, takeover = false, wizardWifi = WizardWifi.OWNER),
+        )
+        val p = plan(request, snapshot = snap)
+        assertTrue(ops(p).any { it is Op.Install || it is Op.InstallStream }, "the bundled launcher APK must be installed")
+        assertTrue(ops(p).none { it is Op.SetHome }, "HOME must not change while SetupWraith owns Wi-Fi")
+        assertTrue(ops(p).none { it == Op.Disable(stock.pkg) }, "the stock launcher must remain enabled")
+        assertTrue(ops(p).none { it == Op.Disable(wizard) }, "SetupWraith must remain enabled")
+        assertTrue(p.sections.isEmpty(), "an install-only plan must not create a HOME takeover section")
+    }
+
+    @Test fun setupOnTheMiTvIsDebloatThenLauncherThenTheGuardedSection() {""",
+)
 
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
     """            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
     """            assertEquals(c.block == HomeBlock.NONE ||
-                (c.profile == "tcl-43s5k" && c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
+                (c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
+                    c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
+                    c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
                 setup.choices.installLauncher, c.name)""",
 )
 replace_once(
@@ -54,7 +94,12 @@ replace_once(
     """            val acme = base.copy(brand = "Acme", manufacturer = "Acme")
             add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
     """            val acme = base.copy(brand = "Acme", manufacturer = "Acme")
-            add(Case("TCL G13, wizard owns the Wi-Fi: install launcher only", "tcl-43s5k", facts("G13", "TCL", sdk = 34), owns, HomeBlock.WIZARD_WIFI))
+            add(Case("TCL 32S4K / G13 AU07, wizard owns Wi-Fi: install only", "tcl-43s5k",
+                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU07:user/release-keys"),
+                owns, HomeBlock.WIZARD_WIFI))
+            add(Case("TCL 43S5K / G13 AU10, wizard owns Wi-Fi: install only", "tcl-43s5k",
+                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"),
+                owns, HomeBlock.WIZARD_WIFI))
             add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
 )
 print("Safe deferred HOME flow patched: launcher installs, while HOME takeover remains blocked by wizard Wi-Fi ownership.")
