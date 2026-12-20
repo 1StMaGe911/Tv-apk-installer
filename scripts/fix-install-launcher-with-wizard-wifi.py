@@ -498,16 +498,6 @@ replace_once(
 )
 replace_once(
     setup,
-    "            installLauncher = !cleanOnly && (standardPossible || helper || installOnlyForHaier || installOnlyForTclG13),",
-    "            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),",
-)
-replace_once(
-    setup,
-    "            takeover = !cleanOnly && standardPossible, homeHelper = !cleanOnly && helper,",
-    "            takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,",
-)
-replace_once(
-    setup,
     "            wizardWifi = wifi,\n        )",
     "            wizardWifi = wifi,\n            betaHomeTrial = betaEligible,\n        )",
 )
