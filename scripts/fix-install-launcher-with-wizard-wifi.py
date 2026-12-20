@@ -393,10 +393,10 @@ replace_once(
     """    val curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
     val wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
     val homeHelper: Boolean = false)""",
-    """    curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
-    wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
-    homeHelper: Boolean = false,
-    betaHomeTrial: Boolean = false)""",
+    """    val curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
+    val wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
+    val homeHelper: Boolean = false,
+    val betaHomeTrial: Boolean = false)""",
 )
 
 planner = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "DefaultPlanner.kt"
@@ -534,7 +534,7 @@ replace_once(
                     }
                     replan(record, fresh = true, betaHomeTrial = true)
                     val trial = state.value as? SetupState.Found
-                    if (trial?.tvId == record.id && trial.plan.summary.homeScreenPossible) {
+                    if (trial != null && trial.tvId == record.id && trial.plan.summary.homeScreenPossible) {
                         deps.log.line("setup: beta HOME trial plan ready")
                         makeItClean(trial.plan, null)
                     } else {
