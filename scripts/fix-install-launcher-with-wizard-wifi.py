@@ -24,12 +24,18 @@ def replace_once(path: Path, old: str, new: str) -> None:
 setup = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachine.kt"
 replace_once(
     setup,
-    """            installLauncher = possible || helper, takeover = possible, homeHelper = helper,""",
-    """            // Exact TCL profile: allow APK installation while Wi-Fi remains owned by SetupWraith.
-            // Keep takeover=false, so stock HOME and the setup wizard are not changed.
-            installLauncher = possible || helper ||
-                (profile()?.id == "tcl-43s5k" && block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
-            takeover = possible, homeHelper = helper,""",
+    """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
+            } == true""",
+    """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            (deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
+            } == true || profile()?.id == "tcl-43s5k")""",
 )
 
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
