@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 391
-        versionName = "0.9.202" // Fix TCL G13 launcher install eligibility
+        versionCode = 392
+        versionName = "0.9.203" // Safe deferred TCL G13 HOME takeover
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
