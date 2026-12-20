@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 396
-        versionName = "0.9.207" // TCL G13 automatic guarded HOME trial
+        versionCode = 397
+        versionName = "0.9.208" // Keep Google TV Home enabled on TCL G13
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
