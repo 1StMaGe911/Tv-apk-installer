@@ -476,7 +476,9 @@ replace_once(
                     (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
                     facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
             } == true
-        // TCL G13 / Android 14 Google TV family: install-only remains available in normal mode.
+        // TCL G13 / Android 14 Google TV family (including S4K/S5K variants):
+        // install the bundled launcher while SetupWraith owns Wi-Fi, but do not switch HOME.
+        // Match the platform fingerprint, not the marketing model: these TVs report "Smart TV".
         val installOnlyForTclG13 = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
             deviceFacts?.let { facts ->
                 facts.sdk == 34 && facts.device.equals("G13", ignoreCase = true) &&
