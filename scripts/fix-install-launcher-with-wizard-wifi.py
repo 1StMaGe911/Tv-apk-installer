@@ -108,3 +108,24 @@ replace_once(
             add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
 )
 print("Safe deferred HOME flow patched: launcher installs, while HOME takeover remains blocked by wizard Wi-Fi ownership.")
+
+# The upstream profile is sourced from the 43S5K example folder, but its match is the
+# shared TCL G13 / Android 14 platform. Never report that folder name as the TV's model.
+log_codes = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "LogCodes.kt"
+replace_once(
+    log_codes,
+    """        is ProfileResolution.Exact -> "${if (res.profile.isCandidate) "candidate" else "exact"} ${res.profile.id}" """.rstrip(),
+    """        is ProfileResolution.Exact -> {
+            val id = if (res.profile.id == "tcl-43s5k") "TCL G13 family" else res.profile.id
+            "${if (res.profile.isCandidate) "candidate" else "exact"} $id"
+        }""",
+)
+
+log_tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "LogCodesTest.kt"
+replace_once(
+    log_tests,
+    """        assertEquals("exact xiaomi-mitv-axso0", LogCodes.profile(ProfileResolution.Exact(miProfile)))""",
+    """        assertEquals("exact xiaomi-mitv-axso0", LogCodes.profile(ProfileResolution.Exact(miProfile)))
+        val tclG13 = miProfile.copy(id = "tcl-43s5k")
+        assertEquals("exact TCL G13 family", LogCodes.profile(ProfileResolution.Exact(tclG13)))""",
+)
