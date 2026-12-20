@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 389
-        versionName = "0.9.200" // Install launcher safely while Google TV setup wizard owns Wi-Fi
+        versionCode = 390
+        versionName = "0.9.201" // Ensure TCL G13 launcher install remains enabled after cleanup
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
