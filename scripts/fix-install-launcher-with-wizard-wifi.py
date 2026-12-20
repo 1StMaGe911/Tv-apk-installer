@@ -129,3 +129,123 @@ replace_once(
         val tclG13 = miProfile.copy(id = "tcl-43s5k")
         assertEquals("exact TCL G13 family", LogCodes.profile(ProfileResolution.Exact(tclG13)))""",
 )
+
+
+# After an install-only run on the verified TCL G13 / Android 14 family, keep the setup
+# draft and ADB hold briefly, then re-probe saved-Wi-Fi ownership. This never forces HOME:
+# OWNER/UNKNOWN keep waiting; NOT_OWNER triggers the ordinary planner and GateKeeper path.
+replace_once(
+    setup,
+    "    private var draftJob: Job? = null",
+    "    private var draftJob: Job? = null\\n    private var tclHomeRetryJob: Job? = null\\n    private var tclHomeRetryPending = false",
+)
+replace_once(
+    setup,
+    "            SetupIntent.Finish -> if (after is SetupState.Done && mutableExtras.value.finishing == null) scope.launch { finish(after.tvId) }",
+    """            SetupIntent.Finish -> if (after is SetupState.Done && mutableExtras.value.finishing == null) scope.launch {
+                tclHomeRetryPending = false
+                tclHomeRetryJob?.cancel()
+                tclHomeRetryJob = null
+                tv?.takeIf { it.wizard != null }?.let { record ->
+                    val cleared = record.copy(wizard = null, lastSeenAt = deps.clock.nowMs())
+                    tv = cleared
+                    attempt { deps.tvs.upsert(cleared) }
+                }
+                holdSession(after)
+                finish(after.tvId)
+            }""",
+)
+replace_once(
+    setup,
+    "            is SetupState.Probing, is SetupState.Found, is SetupState.Working, is SetupState.Check -> true\\n            else -> false",
+    "            is SetupState.Probing, is SetupState.Found, is SetupState.Working, is SetupState.Check -> true\\n            is SetupState.Done -> tclHomeRetryPending\\n            else -> false",
+)
+replace_once(
+    setup,
+    """        val done = record.copy(
+            wizard = null,""",
+    """        // Defer only this exact TCL G13 / Android 14 install-only case. A fresh snapshot
+        // must later prove SetupWraith does not own saved Wi-Fi before HOME is reconsidered.
+        val deferTclHomeRetry = !homeOn && plan?.sections?.isEmpty() == true &&
+            plan.steps.any { it.op is Op.Install || it.op is Op.InstallStream } &&
+            wizardWifi in setOf(WizardWifi.OWNER, WizardWifi.UNKNOWN) && record.wizard != null &&
+            profile()?.let { p ->
+                p.id == "tcl-43s5k" &&
+                    p.stockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+                    p.setupWraith?.value == "com.google.android.tungsten.setupwraith"
+            } == true &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 && facts.device.equals("G13", true) &&
+                    (facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) &&
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true)
+            } == true
+        tclHomeRetryPending = deferTclHomeRetry
+        val done = record.copy(
+            wizard = if (deferTclHomeRetry) record.wizard else null,""",
+)
+replace_once(
+    setup,
+    "        send(Ev.ShowDone(tvId, DoneSummary(off, homeOn, restorePointAt, skippedNames, recommended, restorePointEarlier)))",
+    "        val doneSummary = DoneSummary(off, homeOn, restorePointAt, skippedNames, recommended, restorePointEarlier)\\n        send(Ev.ShowDone(tvId, doneSummary))",
+)
+replace_once(
+    setup,
+    """        }
+    }
+
+    // 0.4.8 (Restarts): the TV's Home and its boot_id""",
+    """        }
+        if (deferTclHomeRetry) startTclHomeRetry(tvId, done, record.wizard!!, doneSummary)
+    }
+
+    // A screen-scoped, bounded retry. Leaving the wizard cancels this job and the machine's
+    // existing scope finalizer releases the held ADB session.
+    private fun startTclHomeRetry(tvId: TvId, record: Tv, draft: WizardDraft, summary: DoneSummary) {
+        tclHomeRetryJob?.cancel()
+        tclHomeRetryJob = scope.launch {
+            val finished = withTimeoutOrNull(10 * 60_000L) {
+                while (tclHomeRetryPending) {
+                    delay(10_000L)
+                    if ((state.value as? SetupState.Done)?.tvId != tvId) return@withTimeoutOrNull false
+                    val live = session ?: return@withTimeoutOrNull false
+                    val fresh = attempt { deps.runner.freshSnapshot(live) }.getOrNull() ?: continue
+                    snapshot = fresh
+                    wifiOf = null
+                    // OWNER and UNKNOWN both keep the stock launcher and SetupWraith untouched.
+                    if (wizardWifi(live, fresh) != WizardWifi.NOT_OWNER) continue
+                    replan(record.copy(wizard = draft), fresh = false)
+                    val found = state.value as? SetupState.Found
+                    if (found?.tvId == tvId && mutableExtras.value.homePossible && found.plan.sections.isNotEmpty()) {
+                        tclHomeRetryPending = false
+                        tclHomeRetryJob = null
+                        // Reuse the normal GateKeeper + engine + rollback path.
+                        makeItClean(found.plan, null)
+                        return@withTimeoutOrNull true
+                    }
+                    // Wi-Fi is safe, but another planner rule still blocks takeover. End on Done.
+                    tclHomeRetryPending = false
+                    val current = tv ?: record
+                    val cleared = current.copy(wizard = null, lastSeenAt = deps.clock.nowMs())
+                    tv = cleared
+                    attempt { deps.tvs.upsert(cleared) }
+                    send(Ev.ShowDone(tvId, summary))
+                    holdSession(state.value)
+                    return@withTimeoutOrNull false
+                }
+                false
+            }
+            if (finished == null && tclHomeRetryPending) {
+                // Timeout: keep the installed launcher and stock HOME as they are.
+                tclHomeRetryPending = false
+                val current = tv ?: record
+                val cleared = current.copy(wizard = null, lastSeenAt = deps.clock.nowMs())
+                tv = cleared
+                attempt { deps.tvs.upsert(cleared) }
+                holdSession(state.value)
+            }
+        }
+    }
+
+    // 0.4.8 (Restarts): the TV's Home and its boot_id""",
+)
+print("TCL G13 deferred HOME retry patch applied (bounded, screen-scoped, Wi-Fi ownership guarded).")
