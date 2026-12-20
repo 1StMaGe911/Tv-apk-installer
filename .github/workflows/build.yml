@@ -33,6 +33,9 @@ jobs:
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
 
+      - name: Устанавливать лаунчер, не переключая HOME при защите Wi-Fi мастера настройки
+        run: python3 scripts/fix-install-launcher-with-wizard-wifi.py
+
       - name: Добавить универсальную совместимость Salute TV
         run: python3 scripts/extend-salute-tv-family.py
 
