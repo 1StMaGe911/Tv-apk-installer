@@ -490,6 +490,37 @@ replace_once(
                             p.setupWraith?.value == "com.android.google.tungsten.setupwraith"
                     } == true
             } == true
+        val choices = Choices(
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
+            theme = theme,
+            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),
+            takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,
+            replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
+            keepDebuggingOn = draft.keepDebuggingOn,
+            wizardWifi = wifi,
+        )""",
+    """        val helperStock = helperStock(snap, block)
+        val helper = helperStock != null && draft.homeHelper && !cleanOnly
+        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 &&
+                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
+            } == true
+        // TCL G13 / Android 14 Google TV family (including S4K/S5K variants):
+        // install the bundled launcher while SetupWraith owns Wi-Fi, but do not switch HOME.
+        // Match the platform fingerprint, not the marketing model: these TVs report "Smart TV".
+        val installOnlyForTclG13 = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            deviceFacts?.let { facts ->
+                facts.sdk == 34 && facts.device.equals("G13", ignoreCase = true) &&
+                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
+                    profile()?.let { p ->
+                        p.id == "tcl-43s5k" &&
+                            p.stockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+                            p.setupWraith?.value == "com.android.google.tungsten.setupwraith"
+                    } == true
+            } == true
         val betaStockLaunchers = when (val r = resolution) {
             is ProfileResolution.Exact -> r.profile.stockLaunchers
             is ProfileResolution.BrandSureSet -> r.stockLaunchers
@@ -514,37 +545,6 @@ replace_once(
             theme = theme,
             installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),
             takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,
-            replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
-            keepDebuggingOn = draft.keepDebuggingOn,
-            wizardWifi = wifi,
-            betaHomeTrial = betaEligible,
-        )""",
-    """        val helperStock = helperStock(snap, block)
-        val helper = helperStock != null && draft.homeHelper
-        val betaStockLaunchers = when (val r = resolution) {
-            is ProfileResolution.Exact -> r.profile.stockLaunchers
-            is ProfileResolution.BrandSureSet -> r.stockLaunchers
-            is ProfileResolution.None -> r.stockLaunchers
-            null -> emptyList()
-        }
-        // The opt-in beta path is narrower than "ignore every safety rule": only Wi-Fi wizard /
-        // unknown HOME ownership blockers can be tried, and only with a known stock HOME for rollback.
-        val betaBlockAllowed = block in setOf(
-            HomeBlock.UNKNOWN_HOME, HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN,
-            HomeBlock.WIZARD_STAYS_ON, HomeBlock.OTHER_HOME,
-        )
-        val betaFacts = deviceFacts
-        val betaEligible = betaHomeTrial && !helper && betaBlockAllowed && betaFacts != null &&
-            !betaFacts.installRefusal && betaFacts.sdk >= DefaultPlanner.TV_MIN_SDK &&
-            !FireOs.isFireOs(betaFacts, snap) &&
-            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
-            StockHome.of(snap, betaStockLaunchers) != null
-        val possible = (block == HomeBlock.NONE && !helper) || betaEligible
-        if (betaHomeTrial) deps.log.line("setup: beta HOME trial eligibility " + if (betaEligible) "yes" else "no")
-        val choices = Choices(
-            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
-            theme = theme,
-            installLauncher = possible || helper, takeover = possible, homeHelper = helper,
             replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
             keepDebuggingOn = draft.keepDebuggingOn,
             wizardWifi = wifi,
