@@ -2330,10 +2330,12 @@ replace_once(
                     (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
                     facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
             } == true
+        val installOnlyForTcl = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
+            profile()?.id == "tcl-43s5k"
         val choices = Choices(
             kept = draft.kept, extraOff = draft.extraOff, dock = dock,
             theme = theme,
-            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier),
+            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTcl),
             takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,""",
 )
 replace_once(
