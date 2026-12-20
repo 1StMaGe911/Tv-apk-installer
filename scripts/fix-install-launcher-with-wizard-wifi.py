@@ -467,61 +467,14 @@ replace_once(
 )
 replace_once(
     setup,
-    """        val helperStock = helperStock(snap, block)
-        val helper = helperStock != null && draft.homeHelper && !cleanOnly
-        val possible = block == HomeBlock.NONE && !helper
-        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            deviceFacts?.let { facts ->
-                facts.sdk == 34 &&
-                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
-            } == true
-        // TCL G13 / Android 14 Google TV family (including S4K/S5K variants):
-        // install the bundled launcher while SetupWraith owns Wi-Fi, but do not switch HOME.
-        // Match the platform fingerprint, not the marketing model: these TVs report "Smart TV".
-        val installOnlyForTclG13 = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            deviceFacts?.let { facts ->
-                facts.sdk == 34 && facts.device.equals("G13", ignoreCase = true) &&
-                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
-                    profile()?.let { p ->
-                        p.id == "tcl-43s5k" &&
-                            p.stockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
-                            p.setupWraith?.value == "com.android.google.tungsten.setupwraith"
-                    } == true
-            } == true
-        val choices = Choices(
-            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
-            theme = theme,
-            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),
-            takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,
-            replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
-            keepDebuggingOn = draft.keepDebuggingOn,
-            wizardWifi = wifi,
-        )""",
-    """        val helperStock = helperStock(snap, block)
-        val helper = helperStock != null && draft.homeHelper && !cleanOnly
-        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            deviceFacts?.let { facts ->
-                facts.sdk == 34 &&
-                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
-            } == true
-        // TCL G13 / Android 14 Google TV family (including S4K/S5K variants):
-        // install the bundled launcher while SetupWraith owns Wi-Fi, but do not switch HOME.
-        // Match the platform fingerprint, not the marketing model: these TVs report "Smart TV".
-        val installOnlyForTclG13 = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            deviceFacts?.let { facts ->
-                facts.sdk == 34 && facts.device.equals("G13", ignoreCase = true) &&
-                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
-                    profile()?.let { p ->
-                        p.id == "tcl-43s5k" &&
-                            p.stockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
-                            p.setupWraith?.value == "com.android.google.tungsten.setupwraith"
-                    } == true
-            } == true
-        val betaStockLaunchers = when (val r = resolution) {
+    "        val possible = block == HomeBlock.NONE && !helper",
+    "        val standardPossible = block == HomeBlock.NONE && !helper",
+)
+replace_once(
+    setup,
+    """        val choices = Choices(
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,""",
+    """        val betaStockLaunchers = when (val r = resolution) {
             is ProfileResolution.Exact -> r.profile.stockLaunchers
             is ProfileResolution.BrandSureSet -> r.stockLaunchers
             is ProfileResolution.None -> r.stockLaunchers
@@ -538,19 +491,27 @@ replace_once(
             !FireOs.isFireOs(betaFacts, snap) &&
             profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
             StockHome.of(snap, betaStockLaunchers) != null
-        val possible = (block == HomeBlock.NONE && !helper) || betaEligible
+        val possible = standardPossible || betaEligible
         if (betaHomeTrial) deps.log.line("setup: beta HOME trial eligibility " + if (betaEligible) "yes" else "no")
         val choices = Choices(
-            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
-            theme = theme,
-            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),
-            takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,
-            replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
-            keepDebuggingOn = draft.keepDebuggingOn,
-            wizardWifi = wifi,
-            betaHomeTrial = betaEligible,
-        )""",
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,""",
 )
+replace_once(
+    setup,
+    "            installLauncher = !cleanOnly && (standardPossible || helper || installOnlyForHaier || installOnlyForTclG13),",
+    "            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),",
+)
+replace_once(
+    setup,
+    "            takeover = !cleanOnly && standardPossible, homeHelper = !cleanOnly && helper,",
+    "            takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,",
+)
+replace_once(
+    setup,
+    "            wizardWifi = wifi,\n        )",
+    "            wizardWifi = wifi,\n            betaHomeTrial = betaEligible,\n        )",
+)
+
 replace_once(
     setup,
     """            SetupIntent.MakeItClean -> if (after is SetupState.Found && !mutableExtras.value.starting) {
