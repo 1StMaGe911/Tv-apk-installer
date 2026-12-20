@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 394
-        versionName = "0.9.205" // Fix TCL G13 HOME trial eligibility in setup flow
+        versionCode = 395
+        versionName = "0.9.206" // TCL G13 HOME match + guarded beta HOME trial
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
