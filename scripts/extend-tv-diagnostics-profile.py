@@ -122,6 +122,12 @@ replace_once(
     fun refresh() {
         val host = ip.trim()'''
 )
+
+replace_once(
+'''                            else "Профиль: ${match.profile.id} (${match.matchLabel})")''',
+'''                            else "Профиль: ${match.profile.id.let { id -> if (id == "tcl-43s5k") "TCL G13 family" else id }} (${match.matchLabel})")'''
+)
+
 replace_once(
 '''                Text("РЕСУРСЫ", style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)''',
