@@ -249,3 +249,60 @@ replace_once(
     // 0.4.8 (Restarts): the TV's Home and its boot_id""",
 )
 print("TCL G13 deferred HOME retry patch applied (bounded, screen-scoped, Wi-Fi ownership guarded).")
+
+
+# TCL G13: attempt a guarded HOME assignment while preserving BOTH the stock launcher
+# and SetupWraith. The previous install-only path left Home bound to Google TV forever
+# on firmware that continues to report wizard_owns. This trial is deliberately exact:
+# it requires the observed four HOME claimants and never disables the wizard or stock HOME.
+risk = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRisk.kt"
+replace_once(
+    risk,
+    """        isLeran32Sn4500HomeTrial(facts, profile, snapshot) -> null
+        // Test build:""",
+    """        isLeran32Sn4500HomeTrial(facts, profile, snapshot) -> null
+        // TCL G13 Android 14 trial: keep SetupWraith and Google TV HOME enabled; only
+        // change the preferred HOME component under the existing watchdog/rollback.
+        isTclG13WizardHomeTrial(facts, profile, snapshot, wizardWifi) -> null
+        // Test build:""",
+)
+replace_once(
+    risk,
+    """    // A narrowly-scoped experimental takeover for the owner's LERAN 32SN4500.""",
+    """    // Exact TCL G13 / Android 14 firmware reported by the owner. Unlike the old takeover,
+    // this path never disables SetupWraith or the stock Google TV launcher. The normal
+    // SetHome -> VerifyHome -> PressHome guarded section decides whether the preference holds;
+    // any wrong focus triggers the existing rollback to stock HOME.
+    fun isTclG13WizardHomeTrial(facts: DeviceFacts, profile: Profile?, snapshot: Snapshot,
+                                wizardWifi: WizardWifi): Boolean {
+        if (profile?.id != "tcl-43s5k" || facts.sdk != 34 ||
+            !facts.device.equals("G13", true) ||
+            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||
+            wizardWifi == WizardWifi.NOT_OWNER ||
+            profile.setupWraith?.value != "com.android.google.tungsten.setupwraith" ||
+            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
+        val claimants = snapshot.home.claimants
+        val expected = setOf(
+            "com.google.android.apps.tv.launcherx",
+            "com.android.google.tungsten.setupwraith",
+            "com.tcl.factory.view",
+            "com.android.tv.settings",
+        )
+        return claimants.map { it.component.pkg.value }.toSet() == expected &&
+            claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") }
+    }
+
+    // A narrowly-scoped experimental takeover for the owner's LERAN 32SN4500.""",
+)
+planner = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "DefaultPlanner.kt"
+replace_once(
+    planner,
+    """            val keepStockEnabled = (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+                !mayGoOff(stock.pkg) || deferYandexDisable""",
+    """            val keepStockEnabled = HomeSwitchRisk.isTclG13WizardHomeTrial(snapshot.facts, profile, snapshot, wizardWifi) ||
+                (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+                !mayGoOff(stock.pkg) || deferYandexDisable""",
+)
+print("TCL G13 guarded HOME trial enabled: launcher install + SetHome/VerifyHome while stock HOME and SetupWraith remain enabled.")
