@@ -24,25 +24,20 @@ def replace_once(path: Path, old: str, new: str) -> None:
 setup = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachine.kt"
 replace_once(
     setup,
-    """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            deviceFacts?.let { facts ->
-                facts.sdk == 34 &&
-                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
-            } == true""",
-    """        val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
-            (deviceFacts?.let { facts ->
-                facts.sdk == 34 &&
-                    (facts.brand.equals("Haier", ignoreCase = true) || facts.manufacturer.equals("Haier", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("Haier/HR", ignoreCase = true)
-            } == true || profile()?.id == "tcl-43s5k")""",
+    """            installLauncher = possible || helper, takeover = possible, homeHelper = helper,""",
+    """            // Exact TCL profile: allow APK installation while Wi-Fi remains owned by SetupWraith.
+            // Keep takeover=false, so stock HOME and the setup wizard are not changed.
+            installLauncher = possible || helper ||
+                (profile()?.id == "tcl-43s5k" && block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
+            takeover = possible, homeHelper = helper,""",
 )
 
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
     """            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
-    """            assertEquals(c.block == HomeBlock.NONE || c.profile == "tcl-43s5k",
+    """            assertEquals(c.block == HomeBlock.NONE ||
+                (c.profile == "tcl-43s5k" && c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
                 setup.choices.installLauncher, c.name)""",
 )
 print("Safe deferred HOME flow patched: launcher installs, while HOME takeover remains blocked by wizard Wi-Fi ownership.")
