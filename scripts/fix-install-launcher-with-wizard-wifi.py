@@ -38,6 +38,17 @@ replace_once(
             } == true || profile()?.id == "tcl-43s5k")""",
 )
 
+""",
+)
+
+# TCL G13 may already be in cleanup-only state after the first pass. Keep the
+# launcher install eligible on this exact profile even when cleanup itself is done.
+replace_once(
+    setup,
+    "            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier), takeover = !cleanOnly && possible, homeHelper = helper,",
+    "            installLauncher = (!cleanOnly || profile()?.id == \\\"tcl-43s5k\\\") && (possible || helper || installOnlyForHaier || profile()?.id == \\\"tcl-43s5k\\\"), takeover = !cleanOnly && possible, homeHelper = helper,",
+)
+
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
