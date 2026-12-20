@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 400
-        versionName = "0.9.211" // TCL remote keys for G08 and G13
+        versionCode = 401
+        versionName = "0.9.212" // TCL remote keys for G08 and G13
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
