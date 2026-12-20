@@ -390,9 +390,9 @@ replace_once(
 planner_api = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "Planner.kt"
 replace_once(
     planner_api,
-    """    curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
-    wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
-    homeHelper: Boolean = false)""",
+    """    val curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
+    val wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
+    val homeHelper: Boolean = false)""",
     """    curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
     wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
     homeHelper: Boolean = false,
