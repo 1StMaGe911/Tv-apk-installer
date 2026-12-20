@@ -306,3 +306,44 @@ replace_once(
                 !mayGoOff(stock.pkg) || deferYandexDisable""",
 )
 print("TCL G13 guarded HOME trial enabled: launcher install + SetHome/VerifyHome while stock HOME and SetupWraith remain enabled.")
+
+
+# The setup flow must recognize the exact TCL G13 trial as a valid HOME takeover.
+replace_once(
+    setup,
+    """        val leranHomeTrial = HomeSwitchRisk.isLeran32Sn4500HomeTrial(f, p, snap)
+        val stockUnknown = !ours && !leranHomeTrial && (StockHome.of(snap, stocks) == null || StockHome.unknownAboveOurs(snap, stocks))""",
+    """        val leranHomeTrial = HomeSwitchRisk.isLeran32Sn4500HomeTrial(f, p, snap)
+        // The TCL G13 trial has its own exact claimant check. Do not let the factory HOME
+        // placeholder make StockHome classify the known Google TV HOME as unknown.
+        val tclG13HomeTrial = !ours && HomeSwitchRisk.isTclG13WizardHomeTrial(f, p, snap, wifi)
+        val stockUnknown = !ours && !leranHomeTrial && !tclG13HomeTrial &&
+            (StockHome.of(snap, stocks) == null || StockHome.unknownAboveOurs(snap, stocks))""",
+)
+
+# Regression case for the exact owner-reported TCL G13 firmware and claimant set.
+replace_once(
+    tests,
+    """            // 0.4.5: the remote's app buttons need launcherx on the BRAVIA VU3.""",
+    """            // Exact owner-reported TCL G13 / Android 14 claimant set: allow the guarded HOME trial.
+            val tclG13 = base.copy(
+                device = "G13", brand = "TCL", manufacturer = "TCL",
+                fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"
+            )
+            add(Case("TCL G13 Android 14 guarded HOME trial", "tcl-43s5k", tclG13, owns, HomeBlock.NONE))
+            // 0.4.5: the remote's app buttons need launcherx on the BRAVIA VU3.""",
+)
+replace_once(
+    tests,
+    """                    val withStock = s.copy(packages = s.packages + (stock.pkg to tv.cleanyour.core.model.PackageState(tv.cleanyour.core.model.EnabledState.ENABLED, true, 1, null, false, false, null, false)),
+                        home = tv.cleanyour.core.model.HomeResolution(stock, listOf(tv.cleanyour.core.model.HomeClaimant(stock, 2))))""",
+    """                    val tclTrial = c.name == "TCL G13 Android 14 guarded HOME trial"
+                    val claimants = if (tclTrial) listOf(
+                        tv.cleanyour.core.model.HomeClaimant(stock, 2),
+                        tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(wizard, ".RecoveryActivity"), 0),
+                        tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(tv.cleanyour.core.model.PackageName("com.tcl.factory.view"), ".FactoryActivity"), 0),
+                        tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(tv.cleanyour.core.model.PackageName("com.android.tv.settings"), ".system.FallbackHome"), -1000)
+                    ) else listOf(tv.cleanyour.core.model.HomeClaimant(stock, 2))
+                    val withStock = s.copy(packages = s.packages + (stock.pkg to tv.cleanyour.core.model.PackageState(tv.cleanyour.core.model.EnabledState.ENABLED, true, 1, null, false, false, null, false)),
+                        home = tv.cleanyour.core.model.HomeResolution(stock, claimants))""",
+)
