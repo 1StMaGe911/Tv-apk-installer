@@ -41,12 +41,6 @@ replace_once(
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
-    """            assertEquals(!skipped, setups.last().choices.installLauncher, "$c")""",
-    """            assertEquals(!skipped || c.block == HomeBlock.WIZARD_WIFI || c.block == HomeBlock.WIZARD_WIFI_UNKNOWN,
-                setups.last().choices.installLauncher, "$c")""",
-)
-replace_once(
-    tests,
     """            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
     """            assertEquals(c.block == HomeBlock.NONE || c.profile == "tcl-43s5k",
                 setup.choices.installLauncher, c.name)""",
