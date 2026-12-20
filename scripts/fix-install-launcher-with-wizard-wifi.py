@@ -39,12 +39,7 @@ replace_once(
 )
 
 
-# TCL G13: allow installing the bundled launcher even when HOME takeover is blocked.
-replace_once(
-    setup,
-    "            installLauncher = possible || helper, takeover = possible, homeHelper = helper,",
-    "            installLauncher = possible || helper || profile()?.id == \"tcl-43s5k\", takeover = possible, homeHelper = helper,",
-)
+# Launcher install eligibility is patched above, alongside the wizard ownership guard.
 
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
@@ -53,5 +48,13 @@ replace_once(
     """            assertEquals(c.block == HomeBlock.NONE ||
                 (c.profile == "tcl-43s5k" && c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
                 setup.choices.installLauncher, c.name)""",
+)
+replace_once(
+    tests,
+    """            val acme = base.copy(brand = "Acme", manufacturer = "Acme")
+            add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
+    """            val acme = base.copy(brand = "Acme", manufacturer = "Acme")
+            add(Case("TCL G13, wizard owns the Wi-Fi: install launcher only", "tcl-43s5k", facts("G13", "TCL", sdk = 34), owns, HomeBlock.WIZARD_WIFI))
+            add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
 )
 print("Safe deferred HOME flow patched: launcher installs, while HOME takeover remains blocked by wizard Wi-Fi ownership.")
