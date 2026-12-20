@@ -10161,7 +10161,8 @@
         "HOME_TAKEOVER_SETUPWRAITH"
       ],
       "neverDisable": [
-        "com.tcl.ttvs"
+        "com.tcl.ttvs",
+        "com.google.android.apps.tv.launcherx"
       ],
       "suggestedDock": [],
       "tested": {
