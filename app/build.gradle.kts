@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 393
-        versionName = "0.9.204" // Guarded TCL G13 HOME assignment without disabling stock launcher or wizard
+        versionCode = 394
+        versionName = "0.9.205" // Fix TCL G13 HOME trial eligibility in setup flow
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
