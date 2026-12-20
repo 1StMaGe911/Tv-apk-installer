@@ -88,11 +88,17 @@ tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleany
 replace_once(
     tests,
     """            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
-    """            assertEquals(c.block == HomeBlock.NONE ||
-                (c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
-                    c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
-                    c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)),
+    """            val tclG13Trial = c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
+                c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
+                c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)
+            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
+            assertEquals(c.block == HomeBlock.NONE || tclG13Trial,
                 setup.choices.installLauncher, c.name)""",
+)
+replace_once(
+    tests,
+    """            if (c.block != HomeBlock.NONE) assertNull(setup.config, "${c.name}: no look without the new home screen")""",
+    """            if (c.block != HomeBlock.NONE && !tclG13Trial) assertNull(setup.config, "${c.name}: no look without the new home screen")""",
 )
 replace_once(
     tests,
@@ -486,7 +492,18 @@ replace_once(
             HomeBlock.WIZARD_STAYS_ON, HomeBlock.OTHER_HOME,
         )
         val betaFacts = deviceFacts
-        val betaEligible = betaHomeTrial && !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
+        // The verified TCL G13 / Android 14 Google TV family now uses the same guarded
+        // trial automatically. The opt-in beta remains available for other eligible TVs.
+        val tclG13AutoTrial = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
+            betaFacts.sdk == 34 && betaFacts.device.equals("G13", true) &&
+            (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&
+            betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
+            betaStockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            snap.home.resolved?.pkg?.value == "com.google.android.apps.tv.launcherx" &&
+            !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
+            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
+            StockHome.of(snap, betaStockLaunchers) != null
+        val betaEligible = (betaHomeTrial || tclG13AutoTrial) && !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             !betaFacts.installRefusal && betaFacts.sdk >= DefaultPlanner.TV_MIN_SDK &&
             !FireOs.isFireOs(betaFacts, snap) &&
             profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
