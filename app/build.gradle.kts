@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 399
-        versionName = "0.9.210" // Keep Google TV Home enabled on TCL G13
+        versionCode = 400
+        versionName = "0.9.211" // TCL remote keys for G08 and G13
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
