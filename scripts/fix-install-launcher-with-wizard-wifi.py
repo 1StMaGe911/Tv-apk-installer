@@ -347,3 +347,241 @@ replace_once(
                     val withStock = s.copy(packages = s.packages + (stock.pkg to tv.cleanyour.core.model.PackageState(tv.cleanyour.core.model.EnabledState.ENABLED, true, 1, null, false, false, null, false)),
                         home = tv.cleanyour.core.model.HomeResolution(stock, claimants))""",
 )
+
+
+# 0.9.206: reliable TCL G13 matching plus an explicit, guarded beta HOME trial.
+# The beta trial is opt-in. It keeps the stock launcher, SetupWraith and other HOME
+# claimants enabled; the existing watchdog/VerifyHome/PressHome path rolls back on failure.
+risk = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRisk.kt"
+replace_once(
+    risk,
+    """        if (profile?.id != "tcl-43s5k" || facts.sdk != 34 ||
+            !facts.device.equals("G13", true) ||
+            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||
+            wizardWifi == WizardWifi.NOT_OWNER ||
+            profile.setupWraith?.value != "com.android.google.tungsten.setupwraith" ||
+            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
+        val claimants = snapshot.home.claimants
+        val expected = setOf(
+            "com.google.android.apps.tv.launcherx",
+            "com.android.google.tungsten.setupwraith",
+            "com.tcl.factory.view",
+            "com.android.tv.settings",
+        )
+        return claimants.map { it.component.pkg.value }.toSet() == expected &&
+            claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") }""",
+    """        // Match device identity and the two essential HOME claimants, not the complete
+        // claimant set: Android/vendor updates can add harmless fallback claimants.
+        if (facts.sdk != 34 ||
+            !facts.device.equals("G13", true) ||
+            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||
+            wizardWifi == WizardWifi.NOT_OWNER ||
+            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
+            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
+        val claimants = snapshot.home.claimants
+        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") }""",
+)
+
+planner_api = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "Planner.kt"
+replace_once(
+    planner_api,
+    """    curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
+    wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
+    homeHelper: Boolean = false)""",
+    """    curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
+    wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
+    homeHelper: Boolean = false,
+    betaHomeTrial: Boolean = false)""",
+)
+
+planner = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "DefaultPlanner.kt"
+replace_once(
+    planner,
+    "            if (choices.takeover) takeover(req.launcher, profile, stockLaunchers, launcherSteps, choices.wizardWifi)",
+    "            if (choices.takeover) takeover(req.launcher, profile, stockLaunchers, launcherSteps, choices.wizardWifi, choices.betaHomeTrial)",
+)
+replace_once(
+    planner,
+    "        fun takeover(artifact: LauncherArtifact, profile: Profile?, stockLaunchers: List<Component>, launcherInstalledByPlan: Boolean, wizardWifi: WizardWifi) {",
+    "        fun takeover(artifact: LauncherArtifact, profile: Profile?, stockLaunchers: List<Component>, launcherInstalledByPlan: Boolean, wizardWifi: WizardWifi, betaHomeTrial: Boolean = false) {",
+)
+replace_once(
+    planner,
+    """            HomeSwitchRisk.of(snapshot.facts, profile, snapshot, wizardWifi, journals = journals, patchWallGoesOff = patchWallGoesOffInPlan)?.let { refuse(it.reason); return }""",
+    """            if (!betaHomeTrial) {
+                HomeSwitchRisk.of(snapshot.facts, profile, snapshot, wizardWifi, journals = journals, patchWallGoesOff = patchWallGoesOffInPlan)?.let { refuse(it.reason); return }
+            }""",
+)
+replace_once(
+    planner,
+    """            if (StockHome.unknownAboveOurs(snapshot, stockLaunchers)) { refuse(REASON_UNKNOWN_HOME_ABOVE); return }""",
+    """            if (!betaHomeTrial && StockHome.unknownAboveOurs(snapshot, stockLaunchers)) { refuse(REASON_UNKNOWN_HOME_ABOVE); return }""",
+)
+replace_once(
+    planner,
+    """            val wizard = profile?.setupWraith?.takeIf {
+                Denylist.isWizardAllowed(it, profile) && installed(it) && mayGoOff(it) && wizardWifi == WizardWifi.NOT_OWNER
+            }""",
+    """            // Beta HOME trial never disables the setup wizard, even when the TV says it does
+            // not own Wi-Fi. This isolates the experiment to HOME preference assignment.
+            val wizard = if (betaHomeTrial) null else profile?.setupWraith?.takeIf {
+                Denylist.isWizardAllowed(it, profile) && installed(it) && mayGoOff(it) && wizardWifi == WizardWifi.NOT_OWNER
+            }""",
+)
+replace_once(
+    planner,
+    """            val keepStockEnabled = (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+                !mayGoOff(stock.pkg) || deferYandexDisable""",
+    """            val keepStockEnabled = betaHomeTrial || (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+                !mayGoOff(stock.pkg) || deferYandexDisable""",
+)
+replace_once(
+    planner,
+    """            val factoryHomes = claimants.map { it.pkg }.distinct().filter {
+                it in HomePlaceholder.FACTORY_HOMES_OFF && it != stock.pkg && !isOff(it) && !planned(Op.Disable(it)) && mayGoOff(it)
+            }""",
+    """            val factoryHomes = if (betaHomeTrial) emptyList() else claimants.map { it.pkg }.distinct().filter {
+                it in HomePlaceholder.FACTORY_HOMES_OFF && it != stock.pkg && !isOff(it) && !planned(Op.Disable(it)) && mayGoOff(it)
+            }""",
+)
+
+flows = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "Flows.kt"
+replace_once(
+    flows,
+    "    data object MakeItClean : SetupIntent; data class CredentialPassed(val pass: GatePass) : SetupIntent;",
+    "    data object MakeItClean : SetupIntent; data object BetaTry : SetupIntent; data class CredentialPassed(val pass: GatePass) : SetupIntent;",
+)
+
+setup = upstream / "core" / "flows" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachine.kt"
+replace_once(
+    setup,
+    "    private suspend fun replan(record: Tv, fresh: Boolean = false) {",
+    "    private suspend fun replan(record: Tv, fresh: Boolean = false, betaHomeTrial: Boolean = false) {",
+)
+replace_once(
+    setup,
+    """        val helperStock = helperStock(snap, block)
+        val helper = helperStock != null && draft.homeHelper
+        val possible = block == HomeBlock.NONE && !helper
+        val choices = Choices(
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
+            theme = theme,
+            installLauncher = possible || helper, takeover = possible, homeHelper = helper,
+            replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
+            keepDebuggingOn = draft.keepDebuggingOn,
+            wizardWifi = wifi,
+        )""",
+    """        val helperStock = helperStock(snap, block)
+        val helper = helperStock != null && draft.homeHelper
+        val betaStockLaunchers = when (val r = resolution) {
+            is ProfileResolution.Exact -> r.profile.stockLaunchers
+            is ProfileResolution.BrandSureSet -> r.stockLaunchers
+            is ProfileResolution.None -> r.stockLaunchers
+            null -> emptyList()
+        }
+        // The opt-in beta path is narrower than "ignore every safety rule": only Wi-Fi wizard /
+        // unknown HOME ownership blockers can be tried, and only with a known stock HOME for rollback.
+        val betaBlockAllowed = block in setOf(
+            HomeBlock.UNKNOWN_HOME, HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN,
+            HomeBlock.WIZARD_STAYS_ON, HomeBlock.OTHER_HOME,
+        )
+        val betaFacts = deviceFacts
+        val betaEligible = betaHomeTrial && !helper && betaBlockAllowed && betaFacts != null &&
+            !betaFacts.installRefusal && betaFacts.sdk >= DefaultPlanner.TV_MIN_SDK &&
+            !FireOs.isFireOs(betaFacts, snap) &&
+            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
+            StockHome.of(snap, betaStockLaunchers) != null
+        val possible = (block == HomeBlock.NONE && !helper) || betaEligible
+        if (betaHomeTrial) deps.log.line("setup: beta HOME trial eligibility " + if (betaEligible) "yes" else "no")
+        val choices = Choices(
+            kept = draft.kept, extraOff = draft.extraOff, dock = dock,
+            theme = theme,
+            installLauncher = possible || helper, takeover = possible, homeHelper = helper,
+            replaceLauncherSigner = installed?.signer?.let { it != launcher.signer } ?: false,
+            keepDebuggingOn = draft.keepDebuggingOn,
+            wizardWifi = wifi,
+            betaHomeTrial = betaEligible,
+        )""",
+)
+replace_once(
+    setup,
+    """            SetupIntent.MakeItClean -> if (after is SetupState.Found && !mutableExtras.value.starting) {
+                mutableExtras.update { it.copy(starting = true) }
+                scope.launch {
+                    // A Keep, dock or theme change just before the tap replans in the background; the
+                    // run must be the plan with that change, never the one before it.
+                    draftJob?.join()
+                    makeItClean((state.value as? SetupState.Found)?.plan ?: after.plan, null)
+                }
+            }""",
+    """            SetupIntent.MakeItClean -> if (after is SetupState.Found && !mutableExtras.value.starting) {
+                mutableExtras.update { it.copy(starting = true) }
+                scope.launch {
+                    // A Keep, dock or theme change just before the tap replans in the background; the
+                    // run must be the plan with that change, never the one before it.
+                    draftJob?.join()
+                    makeItClean((state.value as? SetupState.Found)?.plan ?: after.plan, null)
+                }
+            }
+            SetupIntent.BetaTry -> if (after is SetupState.Found && !mutableExtras.value.starting) {
+                mutableExtras.update { it.copy(starting = true) }
+                deps.log.line("setup: beta HOME trial requested")
+                scope.launch {
+                    draftJob?.join()
+                    val record = tv
+                    if (record == null) {
+                        mutableExtras.update { it.copy(starting = false) }
+                        return@launch
+                    }
+                    replan(record, fresh = true, betaHomeTrial = true)
+                    val trial = state.value as? SetupState.Found
+                    if (trial?.tvId == record.id && trial.plan.summary.homeScreenPossible) {
+                        deps.log.line("setup: beta HOME trial plan ready")
+                        makeItClean(trial.plan, null)
+                    } else {
+                        deps.log.line("setup: beta HOME trial unavailable; known stock HOME not verified")
+                        mutableExtras.update { it.copy(starting = false) }
+                    }
+                }
+            }""",
+)
+replace_once(
+    setup,
+    """        val tclG13HomeTrial = !ours && HomeSwitchRisk.isTclG13WizardHomeTrial(f, p, snap, wifi)
+        val stockUnknown = !ours && !leranHomeTrial && !tclG13HomeTrial &&""",
+    """        val tclG13HomeTrial = !ours && HomeSwitchRisk.isTclG13WizardHomeTrial(f, p, snap, wifi)
+        if (f.device.equals("G13", true)) deps.log.line("setup: TCL G13 guarded HOME match " + if (tclG13HomeTrial) "yes" else "no")
+        val stockUnknown = !ours && !leranHomeTrial && !tclG13HomeTrial &&""",
+)
+
+screens = upstream / "feature" / "setup" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "feature" / "setup" / "SetupScreens.kt"
+replace_once(
+    screens,
+    """                }
+            }
+        },
+    ) {
+        Overline(stringResource(R.string.found_overline), Modifier.padding(top = 8.dp))""",
+    """                }
+                if (kept != null && !extras.starting) {
+                    TertiaryButton(stringResource(R.string.found_beta_home_trial), { actions.intent(SetupIntent.BetaTry) })
+                }
+            }
+        },
+    ) {
+        Overline(stringResource(R.string.found_overline), Modifier.padding(top = 8.dp))""",
+)
+strings = upstream / "feature" / "setup" / "src" / "main" / "res" / "values" / "strings.xml"
+replace_once(
+    strings,
+    "</resources>",
+    """    <string name="found_beta_home_trial">Бета-проба: установить лаунчер и переключить HOME</string>
+</resources>""",
+)
+
+print("0.9.206 guarded TCL G13 + opt-in beta HOME trial patches applied.")
