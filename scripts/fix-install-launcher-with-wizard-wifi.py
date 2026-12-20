@@ -52,6 +52,11 @@ replace_once(
                     } == true
             } == true""",
 )
+replace_once(
+    setup,
+    "            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier),",
+    "            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier || installOnlyForTclG13),",
+)
 
 
 # Launcher install eligibility is patched above, alongside the wizard ownership guard.
