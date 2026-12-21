@@ -8366,7 +8366,7 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                         if ((dataStorageUsedPercent ?: 0) >= 90) {
                             Text("Хранилище заполнено на ${dataStorageUsedPercent}%. Можно безопасно попросить Android освободить только кэш приложений.", color = Color(0xFFFFD98A), fontSize = 11.sp)
                             OutlinedButton(
-                                enabled = !busy,
+                                enabled = canStartMaintenance,
                                 onClick = { pendingCacheTrim = true },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Очистить кэш приложений") }
@@ -8422,7 +8422,7 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                             Text("Android выполнит штатную команду Package Manager и попробует обеспечить не менее 512 МБ свободного места. Приложения не удаляются, личные данные и настройки не очищаются. Временные файлы кэша могут быть созданы приложениями заново. Продолжить?")
                         },
                         confirmButton = {
-                            TextButton(enabled = !busy, onClick = {
+                            TextButton(enabled = canStartMaintenance, onClick = {
                                 pendingCacheTrim = false
                                 val host = ip.trim()
                                 val adbPort = port.toIntOrNull()
