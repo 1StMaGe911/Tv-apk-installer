@@ -3704,7 +3704,22 @@ private fun undoBackupDate(file: File): String {
         .format(java.util.Date(timestamp))
 }
 
+private fun readPackageUninstallCapability(adb: Dadb): Boolean {
+    val help = try { readOnlyShellText(adb, "pm help") } catch (_: Exception) { return false }
+    val commandAdvertised = Regex("""(?m)^.*\\buninstall\\b.*$""").containsMatchIn(help)
+    if (!commandAdvertised) return false
+    return try {
+        readAllPackages(adb)
+        true
+    } catch (_: Exception) {
+        false
+    }
+}
+
 private fun uninstallUserApp(adb: Dadb, packageName: String, context: Context): String {
+    require(readPackageUninstallCapability(adb)) {
+        "Package Manager не подтвердил поддержку удаления пакетов. Удаление отменено без изменений."
+    }
     require(packageName.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))) { "Некорректное имя пакета" }
     require(packageName in readUserPackages(adb)) { "Разрешено удалять только пользовательские приложения" }
 
@@ -7621,10 +7636,18 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                     if (host.isBlank() || p == null || p !in 1..65535) {
                                         status = "Сначала укажи IP и порт ADB"
                                     } else runTask({ connectWithRetry(context, host, p) { adb ->
+                                        require(readPackageUninstallCapability(adb)) {
+                                            "Package Manager не подтвердил поддержку удаления пакетов. Модули Clean Your TV не удалены."
+                                        }
+                                        val modulePackages = listOf("tv.cleanyour.curtain", "com.gathin.tvhome")
+                                        val installedModules = modulePackages.filter { pkg ->
+                                            readOnlyShellText(adb, "pm path $pkg").contains("package:")
+                                        }
+                                        require(installedModules.isNotEmpty()) { "Модули Clean Your TV на телевизоре не найдены." }
                                         val removed = mutableListOf<String>()
                                         val errors = mutableListOf<String>()
-                                        listOf("tv.cleanyour.curtain", "com.gathin.tvhome").forEach { pkg ->
-                                            val installed = try { shellText(adb, "pm path $pkg").contains("package:") } catch (_: Exception) { false }
+                                        installedModules.forEach { pkg ->
+                                            val installed = try { readOnlyShellText(adb, "pm path $pkg").contains("package:") } catch (_: Exception) { false }
                                             if (installed) {
                                                 try {
                                                     val result = shellText(adb, "pm uninstall --user 0 $pkg")
