@@ -394,11 +394,13 @@ replace_once(
     planner_api,
     """    val curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
     val wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
-    val homeHelper: Boolean = false)""",
+    val homeHelper: Boolean = false,   // RFC-HELPER-1: the Home button helper instead of the home screen switch
+    val inputKeyService: Boolean = false)""",
     """    val curtain: Boolean = true,   // RFC-CURTAIN-1: show the progress on the TV
     val wizardWifi: WizardWifi = WizardWifi.UNKNOWN,   // RFC-LAUNCHER-1 (D3): may the takeover switch the setup wizard off
     val homeHelper: Boolean = false,
-    val betaHomeTrial: Boolean = false)""",
+    val betaHomeTrial: Boolean = false,
+    val inputKeyService: Boolean = false)""",
 )
 
 planner = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "DefaultPlanner.kt"
