@@ -332,3 +332,14 @@ replace_once(
 """,
 )
 print("Remote-button opt-in now also removes only its own previously enabled accessibility service when switched off.")
+
+# Keep the G13 regression test aligned with the verified GUIDE keycode used by
+# the production profile. The G08 profile deliberately remains on vendor code 4001.
+remote_test = root / "vendor/cleanyourtv-app/core/flows/src/test/kotlin/tv/cleanyour/core/flows/Tcl55C6KRemoteKeysTest.kt"
+replace_once(
+    remote_test,
+    'assertEquals(listOf("4001:com.mediatek.wwtv.tvcenter"), result.appKeys)',
+    'assertEquals(listOf("172:com.mediatek.wwtv.tvcenter"), result.appKeys)',
+)
+print("TCL G13 regression test now expects KEYCODE_GUIDE (172); G08 remains 4001.")
+
