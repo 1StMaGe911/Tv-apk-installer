@@ -332,7 +332,7 @@ replace_once(
                 device = "G13", brand = "TCL", manufacturer = "TCL",
                 fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"
             )
-            add(Case("TCL G13 Android 14 guarded HOME trial", "tcl-43s5k", tclG13, owns, HomeBlock.NONE))
+            add(Case("TCL G13 Android 14 guarded HOME trial", "tcl-43s5k", tclG13, owns, HomeBlock.WIZARD_WIFI))
             // 0.4.5: the remote's app buttons need launcherx on the BRAVIA VU3.""",
 )
 replace_once(
