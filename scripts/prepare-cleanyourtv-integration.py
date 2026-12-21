@@ -2435,7 +2435,7 @@ print("Clean-only setup mode patch applied.")
 replace_once(
     setup_screens,
     'if (extras.googleTvSettingsKey && !extras.helperOn) Banner(stringResource(R.string.found_google_tv_settings_key), BannerTone.INFO, Modifier.padding(top = 12.dp))',
-    'if (extras.googleTvSettingsKey && !extras.helperOn) Banner(stringResource(R.string.found_google_tv_settings_key), BannerTone.INFO, Modifier.padding(top = 12.dp))\\n            HomeHelperGroup(extras, actions)',
+    'if (extras.googleTvSettingsKey && !extras.helperOn) Banner(stringResource(R.string.found_google_tv_settings_key), BannerTone.INFO, Modifier.padding(top = 12.dp))\n            HomeHelperGroup(extras, actions)',
 )
 replace_once(
     setup_screens,
