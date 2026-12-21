@@ -2322,7 +2322,7 @@ replace_once(
         val choices = Choices(
             kept = draft.kept, extraOff = draft.extraOff, dock = dock,
             theme = theme,
-            installLauncher = possible || helper, takeover = possible, homeHelper = helper,""",
+            installLauncher = possible || helper || draft.inputKeyService, takeover = possible, homeHelper = helper,""",
     """        val possible = block == HomeBlock.NONE && !helper
         val installOnlyForHaier = block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN) &&
             deviceFacts?.let { facts ->
@@ -2333,7 +2333,7 @@ replace_once(
         val choices = Choices(
             kept = draft.kept, extraOff = draft.extraOff, dock = dock,
             theme = theme,
-            installLauncher = !cleanOnly && (possible || helper || installOnlyForHaier),
+            installLauncher = !cleanOnly && (possible || helper || draft.inputKeyService || installOnlyForHaier),
             takeover = !cleanOnly && possible, homeHelper = !cleanOnly && helper,""",
 )
 replace_once(
