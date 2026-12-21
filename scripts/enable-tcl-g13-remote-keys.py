@@ -266,3 +266,69 @@ replace_once(
     "val tclG13RemoteKeys = choices.inputKeyService && snapshot.facts.let { facts ->",
 )
 print("Remote-button option is now opt-in and available on recognized Android TV / Google TV devices, including unprofiled models.")
+
+# Turning the switch off removes only a service this app previously added; other accessibility
+# services remain untouched, and accessibility is turned off only if this app originally turned it on.
+replace_once(
+    planner,
+    """        // The Home button helper (RFC-HELPER-1, test build).
+""",
+    """        fun remoteKeysOff(service: Component) {
+            val list = HomeHelper.list(snapshot) ?: return
+            if (!HelperLines.listed(list, service)) return
+            val addedByUs = journals.any { (it.op as? Op.AccessibilityAdd)?.component == service }
+            if (!addedByUs) return
+            if (!SettingKey.ENABLED_ACCESSIBILITY.valueShape.matches(list)) {
+                refuse("the TV's accessibility list is not in a form the app can change safely")
+                return
+            }
+            step(Op.AccessibilityRemove(list, service), Prior(settingValue = list), GROUP_HELPER,
+                "Switching off the remote buttons helper", FailurePolicy.STOP_AND_ROLLBACK)
+            accList = HelperLines.without(list, service)
+            val accessibilityEnabledByUs = journals.any {
+                it.op == Op.SettingsPut(SettingKey.ACCESSIBILITY_ENABLED, "1") && it.prior?.settingValue != "1"
+            } && addedByUs
+            if (HelperLines.entries(accList).isEmpty() && accOn == "1" && accessibilityEnabledByUs) {
+                step(Op.SettingsPut(SettingKey.ACCESSIBILITY_ENABLED, "0"), Prior(settingValue = "1"), GROUP_HELPER,
+                    "Switching accessibility back off", FailurePolicy.STOP_AND_ROLLBACK)
+                accOn = "0"
+            }
+        }
+
+        // The Home button helper (RFC-HELPER-1, test build).
+""",
+)
+replace_once(
+    planner,
+    """            val tclG13RemoteKeys = choices.inputKeyService && snapshot.facts.let { facts ->
+""",
+    """            val tclG13RemoteKeysTarget = snapshot.facts.let { facts ->
+""",
+)
+replace_once(
+    planner,
+    """            if ((choices.takeover || choices.homeHelper || choices.inputKeyService || tclG13RemoteKeys) &&
+""",
+    """            val tclG13RemoteKeys = choices.inputKeyService && tclG13RemoteKeysTarget
+            if (!choices.inputKeyService) {
+                remoteKeysOff(InputKeyHelper.SERVICE)
+                if (tclG13RemoteKeysTarget) remoteKeysOff(HomeHelper.SERVICE)
+            }
+            if ((choices.takeover || choices.homeHelper || choices.inputKeyService || tclG13RemoteKeys) &&
+""",
+)
+replace_once(
+    planner,
+    """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(req.launcher, launcherSteps, inputKeySupported)
+            if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config)
+""",
+    """            if (choices.inputKeyService && !tclG13RemoteKeys) {
+                inputKey(req.launcher, launcherSteps, inputKeySupported)
+            }
+            if (tclG13RemoteKeys) {
+                remoteKeysOff(InputKeyHelper.SERVICE)
+                enableTclG13RemoteKeys(req.launcher, launcherSteps, config)
+            }
+""",
+)
+print("Remote-button opt-in now also removes only its own previously enabled accessibility service when switched off.")
