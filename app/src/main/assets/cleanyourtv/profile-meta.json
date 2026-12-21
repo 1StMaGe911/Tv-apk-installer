@@ -10158,7 +10158,7 @@
       "liveTv": "com.mediatek.wwtv.tvcenter",
       "remoteKeyMappings": [
         "83:settings",
-        "4001:com.mediatek.wwtv.tvcenter"
+        "172:com.mediatek.wwtv.tvcenter"
       ],
       "setupWraith": "com.google.android.tungsten.setupwraith",
       "quirks": [
