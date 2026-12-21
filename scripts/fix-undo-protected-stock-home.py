@@ -33,7 +33,8 @@ replace_once(
                             // this very app disabled the original stock HOME. Restore that HOME
                             // explicitly with Enable; it is safer than leaving the TV without it.
                             val restoreStockHome = originalHome?.pkg == t.pkg &&
-                                candidate is Op.DefaultState && isOff(t.pkg)
+                                candidate is Op.DefaultState && isOff(t.pkg) &&
+                                t.pkg in managedProfile?.neverDisable.orEmpty()
                             protectedInverse(t.pkg, if (restoreStockHome) Op.Enable(t.pkg) else candidate)
                         } ?: continue
                         // Restoring the package that will receive HOME is a prerequisite, not a
@@ -66,7 +67,7 @@ new_test = """
         val ops = plan.steps.map { it.op }
         assertTrue(Op.Enable(stock.pkg) in ops, "protected stock HOME must be enabled: $ops")
         assertTrue(ops.none { it == Op.DefaultState(stock.pkg) }, "must not request protected DefaultState: $ops")
-        val restore = plan.steps.first { it == Op.Enable(stock.pkg) }
+        val restore = plan.steps.first { it.op == Op.Enable(stock.pkg) }
         assertEquals(FailurePolicy.STOP_AND_ROLLBACK, restore.onFailure)
         assertTrue(Op.SetHome(stock) in ops, "stock HOME is assigned only after it is enabled: $ops")
     }
