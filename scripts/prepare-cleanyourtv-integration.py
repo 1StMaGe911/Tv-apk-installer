@@ -2600,7 +2600,7 @@ replace_once(
                     if (index > 0) ListDivider()
                     ListRow(
                         app.label?.takeIf { it.isNotBlank() } ?: app.packageName,
-                        subtitle = "${app.packageName}\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
+                        subtitle = "${app.packageName}\\n${if (app.system) "Системное" else "Пользовательское"} · ${app.enabled} · versionCode ${app.versionCode}",
                     )
                 }
             }
@@ -2713,3 +2713,13 @@ class TclLiveTvProtectionTest {
     }
 }
 """, encoding="utf-8")
+
+
+# 0.9.173 changed the report to prefer the TV's observed HOME state over an older Setup decision; a listed helper is reported as active.
+# Keep the Home Helper report regression aligned with that rule: the sample resolves to our launcher.
+home_helper_report_test = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "HomeHelperFlowsTest.kt"
+replace_once(
+    home_helper_report_test,
+    'assertTrue("Home switch: redirect" in text)',
+    'assertTrue("Home switch: active through the Home button helper" in text, text)',
+)

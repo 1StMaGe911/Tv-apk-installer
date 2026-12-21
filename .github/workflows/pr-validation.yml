@@ -33,6 +33,8 @@ jobs:
           cache-disabled: false
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
+      - name: Применить профиль кнопок TCL G13
+        run: python3 scripts/enable-tcl-g13-remote-keys.py
       - name: Добавить установку APK в Clean Your TV
         run: python3 scripts/enable-apk-install.py
       - name: Добавить управление приложениями телевизора
@@ -43,7 +45,7 @@ jobs:
           python3 scripts/enable-floating-remote.py
           python3 scripts/enable-wireless-pairing.py
       - name: Выполнить модульные тесты
-        run: gradle :app:testFullDebugUnitTest --no-daemon
+        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :core:flows:test :app:testFullDebugUnitTest --no-daemon
 
   build:
     name: Сборка именно TV APK Installer
@@ -71,6 +73,8 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
+      - name: Применить профиль кнопок TCL G13
+        run: python3 scripts/enable-tcl-g13-remote-keys.py
       - name: Добавить установку APK в Clean Your TV
         run: python3 scripts/enable-apk-install.py
       - name: Добавить управление приложениями телевизора
