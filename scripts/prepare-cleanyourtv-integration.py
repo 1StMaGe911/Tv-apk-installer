@@ -2305,8 +2305,8 @@ setup_screens = upstream / "feature" / "setup" / "src" / "main" / "kotlin" / "tv
 
 replace_once(
     flows_source,
-    "data class HomeHelper(val on: Boolean) : SetupIntent   // RFC-HELPER-1 (test build): the Customise switch \"Home button helper\", on only after its consent",
-    "data class HomeHelper(val on: Boolean) : SetupIntent   // RFC-HELPER-1 (test build): the Customise switch \"Home button helper\", on only after its consent\n    data class CleanOnly(val on: Boolean) : SetupIntent   // 0.9.35: explicitly opt out of launcher and HOME changes",
+    "data class HomeHelper(val on: Boolean) : SetupIntent   // RFC-HELPER-1: the Customise switch \"Home button helper\", on only after its consent",
+    "data class HomeHelper(val on: Boolean) : SetupIntent   // RFC-HELPER-1: the Customise switch \"Home button helper\", on only after its consent\n    data class CleanOnly(val on: Boolean) : SetupIntent   // 0.9.35: explicitly opt out of launcher and HOME changes",
 )
 replace_once(setup_machine, "    val helperOn: Boolean = false,", "    val helperOn: Boolean = false,\n    val cleanOnly: Boolean = false,")
 replace_once(setup_machine, "    private var tv: Tv? = null", "    private var tv: Tv? = null\n    private var cleanOnly = false")
