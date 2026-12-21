@@ -3298,6 +3298,21 @@ private fun readTvPlatformSignals(adb: Dadb): TvPlatformSignals {
     fun prop(name: String): String = runCatching {
         readOnlyShellText(adb, "getprop $name").trim()
     }.getOrDefault("")
+    // Some OEM firmware leaves generic values in the system partition and
+    // publishes the real identity only through vendor/odm/product properties.
+    fun identityProperty(key: String, preferFireModel: Boolean = false): String {
+        val values = (listOf("ro.product.$key") +
+            listOf("vendor", "odm", "product", "system").map { "ro.product.$it.$key" })
+            .map(::prop)
+            .filter { it.isNotBlank() && !it.equals("unknown", true) }
+            .distinct()
+        if (preferFireModel) {
+            values.firstOrNull { it.startsWith("AFT", true) }?.let { return it }
+        }
+        val generic = setOf("generic", "smart tv", "android tv", "tv", "unknown")
+        return values.firstOrNull { it.lowercase(java.util.Locale.ROOT) !in generic }
+            ?: values.firstOrNull().orEmpty()
+    }
     val packages = readAllPackages(adb).toSet()
     val features = runCatching {
         readOnlyShellText(adb, "pm list features").lineSequence()
@@ -3308,9 +3323,9 @@ private fun readTvPlatformSignals(adb: Dadb): TvPlatformSignals {
             .toSet()
     }.getOrDefault(emptySet())
     return TvPlatformSignals(
-        manufacturer = prop("ro.product.manufacturer"),
-        brand = prop("ro.product.brand"),
-        model = prop("ro.product.model"),
+        manufacturer = identityProperty("manufacturer"),
+        brand = identityProperty("brand"),
+        model = identityProperty("model", preferFireModel = true),
         buildCharacteristics = prop("ro.build.characteristics"),
         installedPackages = packages,
         systemFeatures = features
