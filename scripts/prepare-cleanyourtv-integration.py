@@ -2721,5 +2721,5 @@ home_helper_report_test = upstream / "core" / "flows" / "src" / "test" / "kotlin
 replace_once(
     home_helper_report_test,
     'assertTrue("Home switch: redirect" in text)',
-    'assertTrue("Home switch: switched and active" in text, text)',
+    'assertTrue("Home switch: active through the Home button helper" in text, text)',
 )
