@@ -26,7 +26,7 @@ jobs:
       - name: Проверить закреплённую версию Clean Your TV
         run: |
           set -euo pipefail
-          test "$(git -C vendor/cleanyourtv-app rev-parse HEAD)" = "a6ff7911c1498187629000e6f79136114f66c89d"
+          test "$(git -C vendor/cleanyourtv-app rev-parse HEAD)" = "351d3438dad5915b1c94ae95eb0e5948a8af58db"
 
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
