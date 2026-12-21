@@ -99,7 +99,7 @@ jobs:
       - name: Исправить автопереподключение и многострочный ADB-терминал
         run: python3 scripts/enable-tls-reconnect-multiline-terminal.py
 
-      - name: Включить кнопки Settings и TV на TCL G13 в автоматической настройке
+      - name: Добавить общую опцию кнопок пульта для Android TV и Google TV
         run: python3 scripts/enable-tcl-g13-remote-keys.py
 
       - name: Определить версию Clean Your TV
