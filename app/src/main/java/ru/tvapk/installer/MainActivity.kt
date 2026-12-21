@@ -3256,6 +3256,14 @@ private fun readTvDetails(adb: Dadb): String {
         appendLine("Бренд: ${prop("ro.product.brand")}")
         appendLine("Модель: ${prop("ro.product.model")}")
         appendLine("Устройство: ${prop("ro.product.device")}")
+        // OEMs often keep the real TV identity in vendor/odm properties while
+        // the generic system product reports only "Smart TV" or "Android TV".
+        listOf("vendor", "odm", "product", "system").forEach { partition ->
+            appendLine("Доп. производитель: ${prop("ro.product.${partition}.manufacturer")}")
+            appendLine("Доп. бренд: ${prop("ro.product.${partition}.brand")}")
+            appendLine("Доп. модель: ${prop("ro.product.${partition}.model")}")
+            appendLine("Доп. устройство: ${prop("ro.product.${partition}.device")}")
+        }
         appendLine("Android: ${prop("ro.build.version.release")} (SDK ${prop("ro.build.version.sdk")})")
         appendLine("Тип: ${prop("ro.build.characteristics")}")
         appendLine("Сборка: ${prop("ro.build.display.id")}")
@@ -4625,31 +4633,41 @@ private fun matchTvModelProfile(
     profiles: List<TvModelProfile>,
     facts: Map<String, PackageFact> = emptyMap()
 ): TvProfileMatch? {
-    fun field(label: String) = details.lineSequence()
-        .firstOrNull { it.trim().startsWith("$label:", ignoreCase = true) }
-        ?.substringAfter(":")?.trim().orEmpty()
+    fun fields(label: String): List<String> = details.lineSequence()
+        .filter { it.trim().startsWith("$label:", ignoreCase = true) }
+        .map { it.substringAfter(":").trim() }
+        .filter { it.isNotBlank() && !it.equals("неизвестно", ignoreCase = true) }
+        .distinct()
+        .toList()
+    fun field(label: String) = fields(label).firstOrNull().orEmpty()
 
-    val manufacturer = field("Производитель")
-    val productBrand = field("Бренд")
-    val model = field("Модель")
-    val device = field("Устройство")
+    val manufacturers = fields("Производитель") + fields("Доп. производитель")
+    val brands = fields("Бренд") + fields("Доп. бренд")
+    val models = fields("Модель") + fields("Доп. модель")
+    val devices = fields("Устройство") + fields("Доп. устройство")
+    val manufacturer = manufacturers.firstOrNull().orEmpty()
+    val productBrand = brands.firstOrNull().orEmpty()
     val sdk = Regex("SDK\\s+(\\d+)", RegexOption.IGNORE_CASE)
         .find(field("Android"))?.groupValues?.getOrNull(1)?.toIntOrNull()
     val fingerprint = field("Отпечаток")
-    val reportedBrands = listOf(manufacturer, productBrand)
+    val reportedBrands = (manufacturers + brands)
         .map(TvAutomationEngine::normalizeProfileBrandIdentifier)
         .filter { it.length >= 3 }
     fun matchesReportedBrand(candidate: String): Boolean =
         TvAutomationEngine.matchesReportedProfileBrand(candidate, reportedBrands)
 
     val exactCandidates = profiles.mapNotNull { profile ->
-        val modelHit = profile.models.any { TvAutomationEngine.isSameHardwareIdentifier(it, model) }
-        val deviceHit = profile.devices.any { TvAutomationEngine.isSameHardwareIdentifier(it, device) }
+        val modelHit = profile.models.any { expected ->
+            models.any { actual -> TvAutomationEngine.isSameHardwareIdentifier(expected, actual) }
+        }
+        val deviceHit = profile.devices.any { expected ->
+            devices.any { actual -> TvAutomationEngine.isSameHardwareIdentifier(expected, actual) }
+        }
         val fingerprintHit = profile.fingerprintPrefix?.let { fingerprint.startsWith(it, ignoreCase = true) } == true
         val hasIdentityRule = profile.models.isNotEmpty() || profile.devices.isNotEmpty() || profile.fingerprintPrefix != null
         if (!hasIdentityRule || !(modelHit || deviceHit || fingerprintHit)) return@mapNotNull null
         if (!TvAutomationEngine.isProfileSdkCompatible(sdk, profile.sdkMin, profile.sdkMax)) return@mapNotNull null
-        if (!TvAutomationEngine.isProfileBrandCompatible(profile.brand, listOf(manufacturer, productBrand))) {
+        if (!TvAutomationEngine.isProfileBrandCompatible(profile.brand, manufacturers + brands)) {
             return@mapNotNull null
         }
 
