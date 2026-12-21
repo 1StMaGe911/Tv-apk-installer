@@ -45,7 +45,7 @@ jobs:
           python3 scripts/enable-floating-remote.py
           python3 scripts/enable-wireless-pairing.py
       - name: Выполнить модульные тесты
-        run: gradle :core:flows:test :app:testFullDebugUnitTest --no-daemon
+        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :core:flows:test :app:testFullDebugUnitTest --no-daemon
 
   build:
     name: Сборка именно TV APK Installer
