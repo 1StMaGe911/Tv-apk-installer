@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 419
-        versionName = "0.9.230" // TV device identification fallback
+        versionCode = 420
+        versionName = "0.9.231" // Exact stock Home rollback verification
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
