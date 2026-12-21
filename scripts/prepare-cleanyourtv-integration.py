@@ -2713,3 +2713,13 @@ class TclLiveTvProtectionTest {
     }
 }
 """, encoding="utf-8")
+
+
+# 0.9.173 changed the report to prefer the TV's observed HOME state over an older Setup decision.
+# Keep the Home Helper report regression aligned with that rule: the sample resolves to our launcher.
+home_helper_report_test = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "HomeHelperFlowsTest.kt"
+replace_once(
+    home_helper_report_test,
+    'assertTrue("Home switch: redirect" in text)',
+    'assertTrue("Home switch: switched and active" in text, text)',
+)
