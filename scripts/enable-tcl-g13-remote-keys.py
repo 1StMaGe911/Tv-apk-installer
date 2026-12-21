@@ -184,7 +184,7 @@ print("TCL G13 remote mappings now run in the real Setup planner and enable Home
 platform_facts = planner.parent / "PlatformFacts.kt"
 replace_once(
     platform_facts,
-    "// TCL Google TV sets (issue #275): the firmware sends the remote's Settings (gear), Netflix and YouTube buttons only to Google TV's own home screen, so with the new home screen they do nothing.\n",
+    "// TCL Google TV sets (issue #275): the firmware sends the remote's Settings (gear), Netflix and\n",
     """// Remote buttons are available on known Android TV / Google TV profiles and on unprofiled
 // Android TV sets whose installed system packages identify the TV platform. Fire OS is excluded.
 object AndroidTvRemoteSupport {
