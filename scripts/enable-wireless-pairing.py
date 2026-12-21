@@ -89,13 +89,18 @@ if "onPairing = { showManualPairing = true }" not in connect_text:
     connect.write_text(connect_text[:match.start()] + branch + connect_text[match.end():], encoding="utf-8")
 # Match the pinned upstream declaration literally. Its signature includes the
 # modifier parameter before onCopyError; the previous regex failed on this line.
-door_signature = "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {"
-if "onPairing: () -> Unit = {}" not in connect.read_text(encoding="utf-8"):
-    replace_once(
-        connect,
-        door_signature,
-        "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onBack: () -> Unit = { actions.back() }, onPairing: () -> Unit = {}) {",
-    )
+# Earlier integration patches may already add onBack. Preserve the actual signature.
+door_text = connect.read_text(encoding="utf-8")
+door_matches = list(re.finditer(r"(?m)^fun DoorScreen\([^\n]*\) \{", door_text))
+if len(door_matches) != 1:
+    raise SystemExit(f"Expected one DoorScreen declaration, found {len(door_matches)}")
+door_match = door_matches[0]
+door_decl = door_match.group(0)
+if "onPairing:" not in door_decl:
+    if "onBack:" not in door_decl:
+        door_decl = door_decl[:-3] + ", onBack: () -> Unit = { actions.back() }) {"
+    door_decl = door_decl[:-3] + ", onPairing: () -> Unit = {}) {"
+    connect.write_text(door_text[:door_match.start()] + door_decl + door_text[door_match.end():], encoding="utf-8")
 
 replace_once(connect,
     "StepsContent(state, actions, name?.takeUnless { it == state.tv.host }, brandsOpen, onBrands = { brandsOpen = !brandsOpen })",
