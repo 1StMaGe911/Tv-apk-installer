@@ -2004,13 +2004,19 @@ private fun parseLauncherRemoteMappings(raw: String): List<String> {
     return entries.distinct()
 }
 
-private fun configureInputKeyService(context: Context, adb: Dadb, enabled: Boolean): String {
+private fun configureRemoteKeyService(
+    context: Context,
+    adb: Dadb,
+    enabled: Boolean,
+    serviceClass: String
+): String {
+    require(serviceClass in setOf("HomeKeyService", "InputKeyService")) { "Недопустимый сервис обработки кнопок." }
     val packageName = "com.gathin.tvhome"
-    val component = "$packageName/.InputKeyService"
+    val component = "$packageName/.$serviceClass"
     require(shellText(adb, "pm path $packageName").contains("package:")) { "Clean Your TV Launcher не установлен." }
     if (enabled) {
-        val declared = try { shellText(adb, "dumpsys package $packageName | grep -F 'InputKeyService'") } catch (_: Exception) { "" }
-        require(declared.contains("InputKeyService")) { "В установленной версии Launcher нет InputKeyService. Обнови модуль Clean Your TV." }
+        val declared = try { shellText(adb, "dumpsys package $packageName | grep -F '$serviceClass'") } catch (_: Exception) { "" }
+        require(declared.contains(serviceClass)) { "В установленной версии Launcher нет $serviceClass. Обнови модуль Clean Your TV." }
     }
     val current = readTrackedSystemSetting(adb, "enabled_accessibility_services").orEmpty()
     val services = current.split(":").filter { it.isNotBlank() }
@@ -2030,15 +2036,15 @@ private fun configureInputKeyService(context: Context, adb: Dadb, enabled: Boole
         val verify = readTrackedSystemSetting(adb, "enabled_accessibility_services").orEmpty().split(":").filter { it.isNotBlank() }
         require(verify.count { it == component } == 1 && verify.filterNot { it == component } == base &&
             readTrackedSystemSetting(adb, "accessibility_enabled") == "1") {
-            "Телевизор не подтвердил включение InputKeyService или изменился список других служб."
+            "Телевизор не подтвердил включение сервис обработки кнопок или изменился список других служб."
         }
-        return "Сервис обработки кнопок включён. Сохранённые назначения готовы к работе."
+        return "Сервис $serviceClass включён. Сохранённые назначения готовы к работе."
     } else {
         val next = services.filterNot { it == component }
         setTrackedSystemSetting(context, adb, "enabled_accessibility_services", next.joinToString(":"))
         val verify = readTrackedSystemSetting(adb, "enabled_accessibility_services").orEmpty().split(":").filter { it.isNotBlank() }
-        require(component !in verify && verify == next) { "Телевизор не подтвердил отключение InputKeyService." }
-        return "Сервис обработки кнопок отключён. Остальные службы специальных возможностей сохранены."
+        require(component !in verify && verify == next) { "Телевизор не подтвердил отключение $serviceClass." }
+        return "Сервис $serviceClass отключён. Остальные службы специальных возможностей сохранены."
     }
 }
 
@@ -2046,13 +2052,12 @@ private fun applyLauncherRemoteMappings(context: Context, adb: Dadb, raw: String
     val entries = parseLauncherRemoteMappings(raw)
     val config = readCurrentLauncherConfig(adb)
 
-    // Settings is a dedicated Launcher setting, not an app_keys action. The launcher
-    // opens Android Settings from settings_key_keycodes even when HomeKeyService is off.
+    // Both Settings and app_keys are dispatched by HomeKeyService. Writing config alone is
+    // insufficient: the accessibility service must be explicitly bound on the TV.
     fun keyCode(rawKey: String): Int? = rawKey.toIntOrNull() ?: when (rawKey) {
         "KEYCODE_NOTIFICATION" -> 83
-        // The TCL G13 remote profile uses the vendor TV/Guide code understood by
-        // the bundled launcher's app-key dispatcher.
-        "KEYCODE_GUIDE" -> 4001
+        // Android reports this physical TCL G13 TV key as KEYCODE_GUIDE (172).
+        "KEYCODE_GUIDE" -> 172
         else -> null
     }
     val settingsCodes = entries.mapNotNull { entry ->
@@ -2090,8 +2095,9 @@ private fun applyLauncherRemoteMappings(context: Context, adb: Dadb, raw: String
     if (appEntries.isEmpty()) config.remove("app_keys") else config.put("app_keys", JSONArray(appEntries))
     config.put("key_filter", true)
     val restart = writeLauncherConfig(adb, config)
-    val service = if (appEntries.isNotEmpty()) configureInputKeyService(context, adb, true)
-        else "Для кнопки настроек отдельный InputKeyService не требуется."
+    val service = if (settingsCodes.isNotEmpty() || appEntries.isNotEmpty()) {
+        configureRemoteKeyService(context, adb, true, "HomeKeyService")
+    } else "Назначений для системного обработчика кнопок нет."
     return "Назначения кнопок сохранены: ${settingsCodes.size + appEntries.size}. $service $restart"
 }
 
