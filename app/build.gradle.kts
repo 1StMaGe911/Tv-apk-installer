@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 411
-        versionName = "0.9.222" // Gate all verified package state changes on capability detection
+        versionCode = 412
+        versionName = "0.9.223" // Guard auto-start and launcher rollback state changes
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
