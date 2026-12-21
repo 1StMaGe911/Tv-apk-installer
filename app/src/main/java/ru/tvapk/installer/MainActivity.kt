@@ -6136,7 +6136,7 @@ fun TvInstallerApp() {
                             val installedBefore = previousStates.count { it.backupApk != null }
                             "Оба модуля Clean Your TV проверены и установлены. " +
                                 verification.joinToString("; ") +
-                                (remoteKeySetup?.let { ". $D{it}" } ?: "") +
+                                (remoteKeySetup?.let { ". ${it}" } ?: "") +
                                 ". " + storageStatus +
                                 ". Android TV SDK: $deviceSdk; ABI: ${deviceAbis.joinToString().ifBlank { "не определена" }}. " +
                                 if (installedBefore == 2) "Обе прежние версии сохранены до успешной проверки." else
