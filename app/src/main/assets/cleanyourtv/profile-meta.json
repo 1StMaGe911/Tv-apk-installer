@@ -10156,6 +10156,10 @@
         "com.google.android.apps.tv.launcherx"
       ],
       "liveTv": "com.mediatek.wwtv.tvcenter",
+      "remoteKeyMappings": [
+        "KEYCODE_NOTIFICATION:settings",
+        "KEYCODE_GUIDE:guide:com.mediatek.wwtv.tvcenter"
+      ],
       "setupWraith": "com.google.android.tungsten.setupwraith",
       "quirks": [
         "HOME_TAKEOVER_SETUPWRAITH"
