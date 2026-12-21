@@ -9996,6 +9996,9 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                         require(currentFingerprint == savedFingerprint) {
                                             "Точка создана для другого телевизора или другой сборки прошивки. Восстановление остановлено; создай новую точку на этом устройстве."
                                         }
+                                        require(readPackageDisableCapability(adb)) {
+                                            "Package Manager не подтвердил поддержку изменения состояния пакетов. Точка восстановления не применена."
+                                        }
                                         // Do not start a second state-changing operation while an earlier
                                         // manual recovery is pending on this same TV. Strict journal loaders
                                         // also fail closed and preserve malformed source data.
@@ -10664,6 +10667,9 @@ val actualAfterRestore = readDisabledPackages(adb)
                                             status = "Сначала укажи IP и порт ADB"
                                         } else runTask({
                                             connectWithRetry(context, host, p) { adb ->
+                                                require(readPackageDisableCapability(adb)) {
+                                                    "Package Manager не подтвердил поддержку изменения состояния пакетов. Восстановление системных компонентов остановлено."
+                                                }
                                                 val installed = readAllPackages(adb).toSet()
                                                 val restoredSystems = mutableSetOf<String>()
                                                 val restoredComponents = mutableSetOf<String>()
@@ -10711,6 +10717,9 @@ val actualAfterRestore = readDisabledPackages(adb)
                                 val restoreList = disabledPackages.toList()
                                 runTask({
                                     connectWithRetry(context, host, p) { adb ->
+                                        require(readPackageDisableCapability(adb)) {
+                                            "Package Manager не подтвердил поддержку изменения состояния пакетов. Восстановление остановлено."
+                                        }
                                         val failed = mutableListOf<String>()
                                         restoreList.forEach { pkg -> try { changePackageStateTracked(context, adb, pkg, true) } catch (_: Exception) { failed.add(pkg) } }
                                         if (failed.isEmpty()) "Все приложения восстановлены" else "Не удалось восстановить: ${failed.joinToString()}"
