@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 407
-        versionName = "0.9.218" // TCL G13 Settings and TV keys use the real Setup accessibility plan
+        versionCode = 408
+        versionName = "0.9.219" // Remote buttons are an opt-in across Android TV and Google TV families
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
