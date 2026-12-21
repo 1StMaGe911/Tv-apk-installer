@@ -4448,6 +4448,7 @@ private data class TvModelProfile(
     val fingerprintPrefix: String?,
     val neverDisable: Set<String>,
     val packages: Map<String, TvProfilePackage>,
+    val remoteKeyMappings: List<String>,
     val testedBy: String,
     val testedFirmware: String,
     val rebootTested: Boolean,
@@ -4529,6 +4530,12 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                     listOf(item.optString("liveTv", ""), item.optString("setupWraith", ""))
                         .filter { it.isNotBlank() && it != "null" }.toSet(),
                 packages = packageMap,
+                remoteKeyMappings = if (isBundledProfile) {
+                    val mappings = item.optJSONArray("remoteKeyMappings") ?: JSONArray()
+                    (0 until mappings.length()).mapNotNull { index ->
+                        mappings.optString(index).takeIf { it.isNotBlank() }
+                    }
+                } else emptyList(),
                 testedBy = tested.optString("by", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указано",
                 testedFirmware = tested.optString("firmware", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указана",
                 rebootTested = tested.optBoolean("rebootTested", false),
@@ -7944,6 +7951,17 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                             Text("Перед восстановлением можно экспортировать текущую конфигурацию. Импорт заменит config.json на телевизоре и перезапустит Launcher.", color = Color(0xFFFFD98A), fontSize = 11.sp)
                             Text("КНОПКИ ПУЛЬТА", color = GoldLight, style = MaterialTheme.typography.titleSmall)
                             Text("Одна запись на строку. Можно назначить кнопку на приложение, действие или вход телевизора. Список текущих назначений загружается вместе с настройками Launcher.", color = TextMuted, fontSize = 11.sp)
+                            matchedTvProfile?.profile?.takeIf { it.remoteKeyMappings.isNotEmpty() }?.let { profile ->
+                                OutlinedButton(
+                                    enabled = !busy,
+                                    onClick = {
+                                        launcherRemoteKeyMappings = profile.remoteKeyMappings.joinToString("\n")
+                                        settings.edit().putString("launcher_remote_key_mappings", launcherRemoteKeyMappings).apply()
+                                        status = "Загружены назначения кнопок из профиля ${profile.id}. Нажми «Сохранить и включить обработку кнопок» для применения."
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Загрузить назначения кнопок профиля ${profile.id}") }
+                            }
                             OutlinedTextField(
                                 value = launcherRemoteKeyMappings,
                                 onValueChange = { launcherRemoteKeyMappings = it },
