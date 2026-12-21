@@ -2052,6 +2052,29 @@ private fun applyLauncherRemoteMappings(context: Context, adb: Dadb, raw: String
     return "Назначения кнопок сохранены: ${entries.size}. $service $restart"
 }
 
+/**
+ * Applies the matched TV profile's remote-key rules as part of automatic setup.
+ * The mapping must not depend on a hidden/manual Launcher settings screen.
+ */
+private fun applyProfileRemoteKeyMappingsIfAvailable(
+    context: Context,
+    adb: Dadb,
+    profile: TvModelProfile?
+): String? {
+    val mappings = profile?.remoteKeyMappings.orEmpty()
+    if (mappings.isEmpty()) return null
+    val launcherInstalled = runCatching {
+        readOnlyShellText(adb, "pm path com.gathin.tvhome").contains("package:")
+    }.getOrDefault(false)
+    if (!launcherInstalled) return null
+    return runCatching {
+        "Пульт (${profile!!.id}): " +
+            applyLauncherRemoteMappings(context, adb, mappings.joinToString("\n"))
+    }.getOrElse { error ->
+        "⚠ Автонастройка кнопок профиля ${profile!!.id} не выполнена: ${errorText(error)}"
+    }
+}
+
 private fun disableLauncherRemoteMappings(adb: Dadb): String {
     val config = readCurrentLauncherConfig(adb)
     config.remove("app_keys")
@@ -5291,6 +5314,8 @@ fun TvInstallerApp() {
                 val disabled = readDisabledPackages(adb)
                 val profileMatch = matchTvModelProfile(details, tvModelProfiles, packageFacts)
                 val profile = profileMatch?.profile
+                // Automatically apply this exact TV profile's key rules when Launcher is installed.
+                val remoteKeySetup = applyProfileRemoteKeyMappingsIfAvailable(context, adb, profile)
                 val candidates = findCleanupCandidates(installed, packageFacts, profile).toSet()
                 val bundledAdAndTrackingPackages = packageFacts.values.asSequence()
                     .filter { it.category.equals("ads", ignoreCase = true) || it.category.equals("tracking", ignoreCase = true) }
@@ -5349,6 +5374,7 @@ fun TvInstallerApp() {
                         }
                     }
                     appendLine("Модель/профиль: ${profile?.id ?: "точный профиль не найден"}")
+                    remoteKeySetup?.let { appendLine(it) }
                     appendLine("Установлено пакетов: ${installed.size}; пользовательских: ${users.size}")
                     appendLine()
                     appendLine("ДИАГНОСТИКА СОСТОЯНИЯ ТВ")
@@ -6102,9 +6128,15 @@ fun TvInstallerApp() {
                                 ensurePackageInstalledForMainUser(adb, module.packageName)
                                 "${module.packageName}: ${module.versionName} (код ${module.versionCode}), подпись и user 0 проверены"
                             }
+                            val keyProfile = matchTvModelProfile(
+                                readTvDetails(adb), tvModelProfiles, packageFacts
+                            )?.profile
+                            // Apply profile-specific remote keys immediately after installing Launcher.
+                            val remoteKeySetup = applyProfileRemoteKeyMappingsIfAvailable(context, adb, keyProfile)
                             val installedBefore = previousStates.count { it.backupApk != null }
                             "Оба модуля Clean Your TV проверены и установлены. " +
                                 verification.joinToString("; ") +
+                                (remoteKeySetup?.let { ". $D{it}" } ?: "") +
                                 ". " + storageStatus +
                                 ". Android TV SDK: $deviceSdk; ABI: ${deviceAbis.joinToString().ifBlank { "не определена" }}. " +
                                 if (installedBefore == 2) "Обе прежние версии сохранены до успешной проверки." else
