@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 418
-        versionName = "0.9.229" // Gate alternate maintenance buttons during recovery
+        versionCode = 419
+        versionName = "0.9.230" // TV device identification fallback
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
