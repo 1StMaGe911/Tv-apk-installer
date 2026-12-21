@@ -89,7 +89,7 @@ if "onPairing = { showManualPairing = true }" not in connect_text:
     connect.write_text(connect_text[:match.start()] + branch + connect_text[match.end():], encoding="utf-8")
 # Match the pinned upstream declaration literally. Its signature includes the
 # modifier parameter before onCopyError; the previous regex failed on this line.
-door_signature = "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}, onBack: () -> Unit = { actions.back() }) {"
+door_signature = "fun DoorScreen(state: SetupState.OpenDoor, extras: SetupExtras, actions: SetupActions, modifier: Modifier = Modifier, onCopyError: (String) -> Unit = {}) {"
 if "onPairing: () -> Unit = {}" not in connect.read_text(encoding="utf-8"):
     replace_once(
         connect,
