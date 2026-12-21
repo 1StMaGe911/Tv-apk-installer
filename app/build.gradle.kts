@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 404
-        versionName = "0.9.215" // Preserve known TCL Live TV packages
+        versionCode = 405
+        versionName = "0.9.216" // Preserve known TCL Live TV packages
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
