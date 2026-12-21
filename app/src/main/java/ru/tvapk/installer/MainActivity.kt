@@ -4723,6 +4723,7 @@ private fun matchTvModelProfile(
         sdkMin = null,
         sdkMax = null,
         fingerprintPrefix = null,
+        remoteKeyMappings = emptyList(),
         neverDisable = reviewedProfiles.flatMap { it.neverDisable }.toSet(),
         packages = surePackages,
         testedBy = if (brandProfiles.size < 3) "Осторожный набор по правилам Clean Your TV; профилей бренда: ${brandProfiles.size}"
