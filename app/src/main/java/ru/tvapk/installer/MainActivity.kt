@@ -4207,6 +4207,9 @@ private fun readDisabledPackages(adb: Dadb): Set<String> =
  * A successful shell exit alone is not treated as proof that Android applied the change.
  */
 private fun changePackageStateVerified(adb: Dadb, packageName: String, enabled: Boolean): String {
+    require(readPackageDisableCapability(adb)) {
+        "Package Manager не подтвердил поддержку изменения состояния пакетов. Операция заблокирована без изменений на ТВ."
+    }
     val result = changePackageState(adb, packageName, enabled)
     val disabled = packageName in readDisabledPackages(adb)
     val expected = if (enabled) !disabled else disabled
