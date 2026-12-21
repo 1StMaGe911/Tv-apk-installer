@@ -143,6 +143,15 @@ method = """        // Exact TCL G13 remote mapping. This is separate from the H
 replace_once(planner, anchor, method + anchor)
 replace_once(
     planner,
+    """                look(config, req.wallpaper, overlayGone, FailurePolicy.CONTINUE, themeRoute(version))
+""",
+    """                look(config, req.wallpaper, overlayGone,
+                    if (tclG13RemoteKeys) FailurePolicy.STOP_AND_ROLLBACK else FailurePolicy.CONTINUE,
+                    themeRoute(version))
+""",
+)
+replace_once(
+    planner,
     """            if ((choices.takeover || choices.homeHelper || choices.inputKeyService) && config != null && (launcherSteps || installed(launcher.pkg))) {
 """,
     """            val tclG13RemoteKeys = snapshot.facts.let { facts ->
