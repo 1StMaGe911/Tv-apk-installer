@@ -171,6 +171,7 @@ jobs:
           JAVA_TOOL_OPTIONS: "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED"
         shell: bash
         run: |
+          set -o pipefail
           for attempt in 1 2 3; do
             log_file="$(mktemp)"
             if gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :core:planner:test :core:flows:test :app:testFullDebugUnitTest --no-daemon 2>&1 | tee "$log_file"; then
