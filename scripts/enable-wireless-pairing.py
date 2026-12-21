@@ -45,8 +45,8 @@ replace_once(app_graph,
 # Setup knows whether this phone has already paired with the discovered TV.
 setup = upstream / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/SetupMachine.kt"
 replace_once(setup,
-    "    val restarts: Restarts? = documents?.let { Restarts(it) },\n)",
-    "    val restarts: Restarts? = documents?.let { Restarts(it) },\n    val endpointForTv: (FoundTv) -> Endpoint? = { null },\n)")
+    "    val inputKeyService: Boolean = true,\n)",
+    "    val inputKeyService: Boolean = true,\n    val endpointForTv: (FoundTv) -> Endpoint? = { null },\n)")
 replace_once(setup,
     "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n",
     "        is SetupIntent.ChangeFamily -> if (state is SetupState.OpenDoor) {\n            val f = if (event.family in Families.all) event.family else Families.ofBrand(event.family)\n            state.copy(family = f, banner = bannerFor(f, state.tv))\n        } else state\n        SetupIntent.PairingCompleted -> when (state) { is SetupState.PairingNeeded -> door(state.tv); is SetupState.OpenDoor -> door(state.tv); else -> state }\n")
