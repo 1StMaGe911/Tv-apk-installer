@@ -433,6 +433,9 @@ private fun rollbackTrackedPackageChanges(context: Context, adb: Dadb): String {
         return if (all.isEmpty()) "Журнал пуст: ручных изменений для отката нет."
         else "Для этого телевизора записей нет. Сохранены записи других устройств: $otherDevices."
     }
+    require(readPackageDisableCapability(adb)) {
+        "Package Manager не подтвердил поддержку изменения состояния пакетов. Откат ручных изменений остановлен без изменений."
+    }
     val installed = readAllPackages(adb).toSet()
     var disabled = readDisabledPackages(adb)
     val remaining = all.toMutableList()
