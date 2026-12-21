@@ -3876,6 +3876,16 @@ private val KNOWN_STOCK_HOME_PACKAGES = setOf(
     "com.mitv.tvhome"
 )
 
+// Android may return either package/.Activity or package/package.Activity.
+private fun sameHomeComponent(first: String, second: String): Boolean {
+    fun canonical(component: String): String {
+        val pkg = component.substringBefore("/")
+        val activity = component.substringAfter("/", "")
+        return "$pkg/" + if (activity.startsWith(".")) pkg + activity else activity
+    }
+    return canonical(first) == canonical(second)
+}
+
 private fun resolveHomeComponent(adb: Dadb, packageFilter: String? = null): String? {
     val base = "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"
     val output = try {
@@ -4188,7 +4198,7 @@ private fun restoreStockHomeAfterHandover(context: Context, adb: Dadb): String {
     }
     shellText(adb, "cmd package set-home-activity --user 0 $stockComponent")
     val restored = resolveHomeComponent(adb)
-    require(restored?.startsWith("$stockPackage/") == true) {
+    require(restored != null && sameHomeComponent(restored, stockComponent)) {
         "Не удалось подтвердить возврат штатного Home. Получено: ${restored ?: "нет ответа"}. Запись отката сохранена."
     }
     store.edit()
