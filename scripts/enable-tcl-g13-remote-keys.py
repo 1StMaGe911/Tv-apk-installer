@@ -178,3 +178,91 @@ replace_once(
 """,
 )
 print("TCL G13 remote mappings now run in the real Setup planner and enable HomeKeyService safely.")
+
+# The opt-in switch is shared by every supported Android TV / Google TV family.
+# Exact profiles remain supported; unprofiled sets are recognized from their TV home/system packages.
+platform_facts = flows / "PlatformFacts.kt"
+replace_once(
+    platform_facts,
+    "// TCL Google TV sets (issue #275): the firmware sends the remote's Settings (gear), Netflix and YouTube buttons only to Google TV's own home screen, so with the new home screen they do nothing.\n",
+    """// Remote buttons are available on known Android TV / Google TV profiles and on unprofiled
+// Android TV sets whose installed system packages identify the TV platform. Fire OS is excluded.
+object AndroidTvRemoteSupport {
+    private val TV_PACKAGES = setOf(
+        PackageName("com.google.android.apps.tv.launcherx"),
+        PackageName("com.google.android.tvlauncher"),
+        PackageName("com.google.android.tvrecommendations"),
+        PackageName("com.android.tv.settings"),
+        PackageName("com.android.tv"),
+    )
+
+    fun supports(facts: DeviceFacts, snapshot: Snapshot, exactAndroidTv: Boolean): Boolean {
+        if (exactAndroidTv) return true
+        if (FireOs.isFireOs(facts, snapshot)) return false
+        return TV_PACKAGES.any { it in snapshot.packages } ||
+            snapshot.home.resolved?.pkg in TV_PACKAGES ||
+            snapshot.home.claimants.any { it.component.pkg in TV_PACKAGES }
+    }
+}
+
+// TCL Google TV sets (issue #275): the firmware sends the remote's Settings (gear), Netflix and YouTube buttons only to Google TV's own home screen, so with the new home screen they do nothing.
+""",
+)
+
+replace_once(
+    setup,
+    "import tv.cleanyour.core.planner.InputKeyHelper\n",
+    "import tv.cleanyour.core.planner.InputKeyHelper\nimport tv.cleanyour.core.planner.AndroidTvRemoteSupport\n",
+)
+replace_once(
+    setup,
+    """        val inputKeySupported = when (res) {
+            is ProfileResolution.Exact -> res.profile.platform == Platform.ANDROID_TV
+            is ProfileResolution.BrandSureSet -> false
+            is ProfileResolution.None -> false
+        }
+""",
+    """        val exactAndroidTv = (res as? ProfileResolution.Exact)?.profile?.platform?.let {
+            it == Platform.ANDROID_TV || it == Platform.GOOGLE_TV
+        } == true
+        val inputKeySupported = AndroidTvRemoteSupport.supports(snap.facts, snap, exactAndroidTv)
+""",
+)
+replace_once(
+    setup,
+    "val tclRemoteKeys = Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
+    "val tclRemoteKeys = draft.inputKeyService && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
+)
+replace_once(
+    setup,
+    """Look.encode(deps.encoder, deps.blobs, Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv), w)""",
+    """Look.encode(deps.encoder, deps.blobs, run {
+                val baseLook = LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv)
+                if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook
+            }, w)""",
+)
+replace_once(
+    setup,
+    "inputKeyOffer = deps.inputKeyService && inputKeySupported && !helper && !HomeHelper.listed(snap) && !snap.facts.installRefusal && snap.facts.sdk >= DefaultPlanner.TV_MIN_SDK, inputKeyOn = draft.inputKeyService,",
+    "inputKeyOffer = deps.inputKeyService && inputKeySupported && !helper && (!HomeHelper.listed(snap) || Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)) && !snap.facts.installRefusal && snap.facts.sdk >= DefaultPlanner.TV_MIN_SDK, inputKeyOn = draft.inputKeyService,",
+)
+replace_once(
+    planner,
+    """            val inputKeySupported = when (val r = req.resolution) {
+                is ProfileResolution.Exact -> r.profile.platform == Platform.ANDROID_TV
+                is ProfileResolution.BrandSureSet -> false
+                is ProfileResolution.None -> false
+            }
+""",
+    """            val exactAndroidTv = (req.resolution as? ProfileResolution.Exact)?.profile?.platform?.let {
+                it == Platform.ANDROID_TV || it == Platform.GOOGLE_TV
+            } == true
+            val inputKeySupported = AndroidTvRemoteSupport.supports(snapshot.facts, snapshot, exactAndroidTv)
+""",
+)
+replace_once(
+    planner,
+    "val tclG13RemoteKeys = snapshot.facts.let { facts ->",
+    "val tclG13RemoteKeys = choices.inputKeyService && snapshot.facts.let { facts ->",
+)
+print("Remote-button option is now opt-in and available on recognized Android TV / Google TV devices, including unprofiled models.")
