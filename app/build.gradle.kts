@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 414
-        versionName = "0.9.225" // Preflight portable restore capability before package changes
+        versionCode = 415
+        versionName = "0.9.226" // Preflight package removal capability
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
