@@ -2644,3 +2644,52 @@ replace_once(
     'appendLine("Точный профиль-кандидат LERAN: ${if (exactLeranProfile) "ДА" else "НЕТ"}")',
     'appendLine("Точный профиль LERAN: ${when { !exactLeranProfile -> "НЕТ"; profile?.isCandidate == true -> "КАНДИДАТ"; else -> "ПОДТВЕРЖДЁН" }}")'
 )
+
+
+# TCL: preserve the TV's known Live TV applications on every platform, including
+# unlisted models. Do not guess remote key codes or change the Home helper.
+# The shared rule is used by both planning and the executor's live check.
+switch_off_rule = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "SwitchOffRule.kt"
+replace_once(
+    switch_off_rule,
+    "        if (FireOs.isHome(pkg)) return DefaultPlanner.REASON_FIRE_OS_HOME",
+    """        if (FireOs.isHome(pkg)) return DefaultPlanner.REASON_FIRE_OS_HOME
+        if (snapshot != null &&
+            (snapshot.facts.brand.equals("TCL", ignoreCase = true) ||
+                snapshot.facts.manufacturer.equals("TCL", ignoreCase = true)) &&
+            pkg in tv.cleanyour.core.spec.LiveTvKeys.KNOWN
+        ) return "TCL Live TV is kept for the TV button" """.rstrip(),
+)
+
+# Regression: an unlisted TCL must retain known Live TV packages, even in a
+# home-switch plan. Other brands and unrelated packages keep their existing rules.
+switch_off_test = upstream / "core" / "planner" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "TclLiveTvProtectionTest.kt"
+switch_off_test.write_text("""package tv.cleanyour.core.planner
+
+import tv.cleanyour.core.model.PackageName
+import tv.cleanyour.testing.fixtures.Samples
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class TclLiveTvProtectionTest {
+    @Test fun knownLiveTvIsKeptOnUnlistedTcl() {
+        val base = Samples.miTvSnapshot()
+        val snap = base.copy(facts = base.facts.copy(brand = "TCL", manufacturer = "TCL", model = "unknown"))
+        for (pkg in listOf("com.tcl.tv", "com.mediatek.wwtv.tvcenter", "com.tcl.tvinput")) {
+            for (homeSwitch in listOf(false, true)) {
+                assertEquals("TCL Live TV is kept for the TV button",
+                    SwitchOffRule.reason(PackageName(pkg), null, null, snap, emptyList(), inHomeSwitch = homeSwitch))
+            }
+        }
+    }
+
+    @Test fun otherBrandsAndUnrelatedPackagesAreUnchanged() {
+        val base = Samples.miTvSnapshot()
+        val tcl = base.copy(facts = base.facts.copy(brand = "TCL", manufacturer = "TCL"))
+        assertNull(SwitchOffRule.reason(PackageName("com.example.unrelated"), null, null, tcl, emptyList()))
+        val other = base.copy(facts = base.facts.copy(brand = "Other", manufacturer = "Other"))
+        assertNull(SwitchOffRule.reason(PackageName("com.tcl.tv"), null, null, other, emptyList()))
+    }
+}
+""", encoding="utf-8")
