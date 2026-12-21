@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 417
-        versionName = "0.9.228" // Restore universal Home helper switch
+        versionCode = 418
+        versionName = "0.9.229" // Gate alternate maintenance buttons during recovery
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
