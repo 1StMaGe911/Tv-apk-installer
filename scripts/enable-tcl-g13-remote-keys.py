@@ -181,7 +181,7 @@ print("TCL G13 remote mappings now run in the real Setup planner and enable Home
 
 # The opt-in switch is shared by every supported Android TV / Google TV family.
 # Exact profiles remain supported; unprofiled sets are recognized from their TV home/system packages.
-platform_facts = flows / "PlatformFacts.kt"
+platform_facts = planner.parent / "PlatformFacts.kt"
 replace_once(
     platform_facts,
     "// TCL Google TV sets (issue #275): the firmware sends the remote's Settings (gear), Netflix and YouTube buttons only to Google TV's own home screen, so with the new home screen they do nothing.\n",
@@ -200,7 +200,7 @@ object AndroidTvRemoteSupport {
         if (exactAndroidTv) return true
         if (FireOs.isFireOs(facts, snapshot)) return false
         return TV_PACKAGES.any { it in snapshot.packages } ||
-            snapshot.home.resolved?.pkg in TV_PACKAGES ||
+            snapshot.home.resolved?.pkg?.let { it in TV_PACKAGES } == true ||
             snapshot.home.claimants.any { it.component.pkg in TV_PACKAGES }
     }
 }
