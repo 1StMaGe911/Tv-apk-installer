@@ -2429,6 +2429,26 @@ _ET.ElementTree(_default_root).write(_default_file, encoding="utf-8", xml_declar
 print("Clean-only setup mode patch applied.")
 
 
+# Restore the Home button helper as a visible switch beside the remote Settings/TV guidance.
+# It is offered by SetupMachine on any model whose live HOME target and safety checks qualify,
+# including unprofiled Android TV / Google TV devices. Vendor HOME targets are never guessed.
+replace_once(
+    setup_screens,
+    'if (extras.googleTvSettingsKey && !extras.helperOn) Banner(stringResource(R.string.found_google_tv_settings_key), BannerTone.INFO, Modifier.padding(top = 12.dp))',
+    'if (extras.googleTvSettingsKey && !extras.helperOn) Banner(stringResource(R.string.found_google_tv_settings_key), BannerTone.INFO, Modifier.padding(top = 12.dp))\\n            HomeHelperGroup(extras, actions)',
+)
+replace_once(
+    setup_screens,
+    '    HomeHelperGroup(extras, actions)   // RFC-HELPER-1 (test build)',
+    '',
+)
+helper_row = upstream / "feature" / "setup" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "feature" / "setup" / "HomeHelperRow.kt"
+replace_once(
+    helper_row,
+    '// RFC-HELPER-1 (test build): Customise\'s "Home button helper". Only where SetupMachine offers it',
+    '// Home button helper: shown beside remote Settings/TV guidance wherever the live HOME target qualifies.',
+)
+
 # Enable online refresh of the signed add-on catalog. The bundled index remains the
 # offline seed; every downloaded generation still passes the compiled minisign root,
 # active-key signature, expiry and anti-rollback checks in :core:trust/:core:registry.
