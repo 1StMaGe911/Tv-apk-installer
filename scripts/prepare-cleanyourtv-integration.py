@@ -2312,8 +2312,8 @@ replace_once(setup_machine, "    val helperOn: Boolean = false,", "    val helpe
 replace_once(setup_machine, "    private var tv: Tv? = null", "    private var tv: Tv? = null\n    private var cleanOnly = false")
 replace_once(
     setup_machine,
-    "            is SetupIntent.HomeHelper -> if (deps.homeHelper) editDraft { it.copy(homeHelper = event.on) }",
-    "            is SetupIntent.HomeHelper -> if (deps.homeHelper) editDraft { it.copy(homeHelper = event.on) }\n            is SetupIntent.CleanOnly -> if (after is SetupState.Found && !mutableExtras.value.starting && cleanOnly != event.on) {\n                cleanOnly = event.on\n                mutableExtras.update { it.copy(cleanOnly = cleanOnly, helperOn = false, helperOffer = false) }\n                scope.launch { tv?.let { replan(it) } }\n            }",
+    "            is SetupIntent.HomeHelper -> if (deps.homeHelper) editDraft { it.copy(homeHelper = event.on, inputKeyService = if (event.on) false else it.inputKeyService) }",
+    "            is SetupIntent.HomeHelper -> if (deps.homeHelper) editDraft { it.copy(homeHelper = event.on, inputKeyService = if (event.on) false else it.inputKeyService) }\n            is SetupIntent.CleanOnly -> if (after is SetupState.Found && !mutableExtras.value.starting && cleanOnly != event.on) {\n                cleanOnly = event.on\n                mutableExtras.update { it.copy(cleanOnly = cleanOnly, helperOn = false, helperOffer = false) }\n                scope.launch { tv?.let { replan(it) } }\n            }",
 )
 replace_once(setup_machine, "        val helper = helperStock != null && draft.homeHelper", "        val helper = helperStock != null && draft.homeHelper && !cleanOnly")
 replace_once(
