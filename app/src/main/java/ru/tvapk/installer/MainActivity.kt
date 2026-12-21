@@ -9170,11 +9170,19 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                                                                     } catch (_: Exception) {
                                                                         // ADB may report an error after the device applied the change.
                                                                     }
-                                                                    val verifiedDisabled = try { readDisabledPackages(adb) } catch (_: Exception) { null }
-                                                                    if (verifiedDisabled != null && pkg !in verifiedDisabled) {
+                                                                    val verifiedDisabled = try {
+                                                                        readDisabledPackages(adb)
+                                                                    } catch (error: Exception) {
+                                                                        throw IllegalStateException(
+                                                                            "Связь с ТВ потеряна или состояние пакетов недоступно. " +
+                                                                                "Журнал сохранён. Подключись повторно и запусти восстановление: $pkg",
+                                                                            error
+                                                                        )
+                                                                    }
+                                                                    if (pkg !in verifiedDisabled) {
                                                                         restored.add(pkg)
                                                                     } else {
-                                                                        failures.add(pkg + if (verifiedDisabled == null) " (не удалось проверить состояние)" else " (остался отключён)")
+                                                                        failures.add("$pkg (остался отключён)")
                                                                     }
                                                                 }
                                                                 val stillPending = rollbackPackages - restored.toSet()
