@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 406
-        versionName = "0.9.217" // Preserve known TCL Live TV packages
+        versionCode = 407
+        versionName = "0.9.218" // TCL G13 Settings and TV keys use the real Setup accessibility plan
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
