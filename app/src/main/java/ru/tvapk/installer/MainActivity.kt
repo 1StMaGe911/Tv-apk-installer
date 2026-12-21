@@ -4701,7 +4701,18 @@ private fun matchTvModelProfile(
     val manufacturers = fields("Производитель") + fields("Доп. производитель")
     val brands = fields("Бренд") + fields("Доп. бренд")
     val models = fields("Модель") + fields("Доп. модель")
-    val devices = fields("Устройство") + fields("Доп. устройство")
+    // Android fingerprints use brand/product/device:release/build/... .
+    // Some TVs omit ro.product.device in the report; use only the device
+    // segment of a well-formed fingerprint as a fallback, never the product name.
+    val reportedDevices = fields("Устройство") + fields("Доп. устройство")
+    val fingerprintDevice = field("Отпечаток").let { value ->
+        val parts = value.substringBefore(':').split('/')
+        if (':' in value && parts.size == 3 && parts.all { it.isNotBlank() })
+            parts[2].trim() else ""
+    }
+    val devices = reportedDevices.ifEmpty {
+        listOfNotNull(fingerprintDevice.takeIf { it.isNotBlank() })
+    }
     val manufacturer = manufacturers.firstOrNull().orEmpty()
     val productBrand = brands.firstOrNull().orEmpty()
     val sdk = Regex("SDK\\s+(\\d+)", RegexOption.IGNORE_CASE)
