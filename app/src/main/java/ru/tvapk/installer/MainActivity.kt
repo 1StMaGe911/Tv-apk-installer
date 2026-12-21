@@ -622,6 +622,9 @@ private fun setAutoStartReceiverEnabledTracked(
 }
 
 private fun rollbackTrackedAutoStartChanges(context: Context, adb: Dadb): String {
+    require(readPackageDisableCapability(adb)) {
+        "Package Manager не подтвердил поддержку изменения состояния компонентов. Откат автозапуска заблокирован без изменений на ТВ."
+    }
     val identity = readTvIdentity(adb)
     val all = loadTrackedAutoStartChanges(context)
     val candidates = all.filter { it.deviceIdentity == identity }
@@ -3788,6 +3791,11 @@ private fun armHomeWatchdog(
     stockComponent: String,
     enableStockPackageOnRollback: Boolean = true
 ): HomeWatchdog {
+    if (enableStockPackageOnRollback) {
+        require(readPackageDisableCapability(adb)) {
+            "Package Manager не подтвердил поддержку изменения состояния пакетов. Защитный откат не может быть безопасно настроен."
+        }
+    }
     require(stockPackage.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")))
     require(stockComponent.startsWith("$stockPackage/") &&
         stockComponent.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+/[A-Za-z0-9_.$]+")))
@@ -4185,6 +4193,9 @@ private fun findAutoStartReceivers(adb: Dadb): List<AutoStartReceiver> {
 }
 
 private fun setAutoStartReceiverEnabled(adb: Dadb, component: String, enabled: Boolean): String {
+    require(readPackageDisableCapability(adb)) {
+        "Package Manager не подтвердил поддержку изменения состояния компонентов. Операция заблокирована без изменений на ТВ."
+    }
     require(component.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+/[A-Za-z0-9_.$]+"))) {
         "Некорректный компонент автозапуска"
     }
