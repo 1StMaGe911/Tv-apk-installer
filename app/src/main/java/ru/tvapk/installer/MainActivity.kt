@@ -2045,11 +2045,54 @@ private fun configureInputKeyService(context: Context, adb: Dadb, enabled: Boole
 private fun applyLauncherRemoteMappings(context: Context, adb: Dadb, raw: String): String {
     val entries = parseLauncherRemoteMappings(raw)
     val config = readCurrentLauncherConfig(adb)
-    if (entries.isEmpty()) config.remove("app_keys") else config.put("app_keys", JSONArray(entries))
+
+    // Settings is a dedicated Launcher setting, not an app_keys action. The launcher
+    // opens Android Settings from settings_key_keycodes even when HomeKeyService is off.
+    fun keyCode(rawKey: String): Int? = rawKey.toIntOrNull() ?: when (rawKey) {
+        "KEYCODE_NOTIFICATION" -> 83
+        // The TCL G13 remote profile uses the vendor TV/Guide code understood by
+        // the bundled launcher's app-key dispatcher.
+        "KEYCODE_GUIDE" -> 4001
+        else -> null
+    }
+    val settingsCodes = entries.mapNotNull { entry ->
+        val value = entry.removePrefix("hold:").removePrefix("front:")
+        if (value.startsWith("scan:")) return@mapNotNull null
+        val parts = value.split(":", limit = 2)
+        if (parts.size == 2 && parts[1] == "settings") keyCode(parts[0]) else null
+    }
+    if (settingsCodes.isNotEmpty()) {
+        val existing = config.optJSONArray("settings_key_keycodes") ?: JSONArray()
+        val merged = (0 until existing.length()).mapNotNull { existing.optInt(it).takeIf { code -> code > 0 } }
+            .plus(settingsCodes).distinct()
+        config.put("settings_key_keycodes", JSONArray(merged))
+    }
+
+    val appEntries = entries.filterNot { entry ->
+        val value = entry.removePrefix("hold:").removePrefix("front:")
+        !value.startsWith("scan:") && value.split(":", limit = 2).getOrNull(1) == "settings"
+    }.map { entry ->
+        val prefix = when {
+            entry.startsWith("hold:") -> "hold:"
+            entry.startsWith("front:") -> "front:"
+            else -> ""
+        }
+        val value = entry.removePrefix(prefix)
+        if (value.startsWith("scan:")) entry else {
+            val parts = value.split(":", limit = 2)
+            if (parts.size != 2) entry else {
+                val code = keyCode(parts[0])?.toString() ?: parts[0]
+                val target = parts[1].removePrefix("guide:")
+                prefix + code + ":" + target
+            }
+        }
+    }
+    if (appEntries.isEmpty()) config.remove("app_keys") else config.put("app_keys", JSONArray(appEntries))
     config.put("key_filter", true)
     val restart = writeLauncherConfig(adb, config)
-    val service = configureInputKeyService(context, adb, true)
-    return "Назначения кнопок сохранены: ${entries.size}. $service $restart"
+    val service = if (appEntries.isNotEmpty()) configureInputKeyService(context, adb, true)
+        else "Для кнопки настроек отдельный InputKeyService не требуется."
+    return "Назначения кнопок сохранены: ${settingsCodes.size + appEntries.size}. $service $restart"
 }
 
 /**
