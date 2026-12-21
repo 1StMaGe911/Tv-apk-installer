@@ -166,7 +166,7 @@ jobs:
       - name: Проверить логику автоматизации
         env:
           JAVA_TOOL_OPTIONS: "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED"
-        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :app:testFullDebugUnitTest --no-daemon
+        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :core:planner:test :app:testFullDebugUnitTest --no-daemon
 
       - name: Проверить и подготовить постоянный ключ подписи
         env:
