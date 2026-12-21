@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 416
-        versionName = "0.9.227" // Block cache trim while recovery is pending
+        versionCode = 417
+        versionName = "0.9.228" // Restore universal Home helper switch
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
