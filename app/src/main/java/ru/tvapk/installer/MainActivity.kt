@@ -9877,7 +9877,11 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                             })
                         }) { Text("Определить устройство и найти приложения") }
                         Button(
-                            enabled = !busy,
+                            enabled = MaintenanceDashboardPolicy.canStartMaintenance(
+                                busy = busy,
+                                cleanupJournalCorrupt = cleanupJournalCorrupt,
+                                hasPendingCleanupJournal = cleanupJournal != null
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 installLauncherAfterMaintenance = false
@@ -9885,7 +9889,11 @@ Text("МОДУЛИ CLEAN YOUR TV", color = GoldLight, style = MaterialTheme.typo
                             }
                         ) { Text("⚡ ОПТИМИЗИРОВАТЬ ТВ") }
                         Button(
-                            enabled = !busy,
+                            enabled = MaintenanceDashboardPolicy.canStartMaintenance(
+                                busy = busy,
+                                cleanupJournalCorrupt = cleanupJournalCorrupt,
+                                hasPendingCleanupJournal = cleanupJournal != null
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 installLauncherAfterMaintenance = true
