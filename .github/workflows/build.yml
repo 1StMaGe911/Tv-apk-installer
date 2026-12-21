@@ -169,7 +169,23 @@ jobs:
       - name: Проверить логику автоматизации
         env:
           JAVA_TOOL_OPTIONS: "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED"
-        run: gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :core:planner:test :core:flows:test :app:testFullDebugUnitTest --no-daemon
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            log_file="$(mktemp)"
+            if gradle -Pcyt.candidates=true -Pcyt.homeHelper=true :core:planner:test :core:flows:test :app:testFullDebugUnitTest --no-daemon 2>&1 | tee "$log_file"; then
+              rm -f "$log_file"
+              exit 0
+            fi
+            status=${PIPESTATUS[0]}
+            if ! grep -Eq 'HTTP response code: 429|status code: 429|Too Many Requests' "$log_file" || [ "$attempt" -eq 3 ]; then
+              rm -f "$log_file"
+              exit "$status"
+            fi
+            echo "Maven Central rate-limited Robolectric; retrying Gradle tests (attempt $((attempt + 1))/3)."
+            rm -f "$log_file"
+            sleep $((attempt * 15))
+          done
 
       - name: Проверить и подготовить постоянный ключ подписи
         env:
