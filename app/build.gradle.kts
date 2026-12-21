@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 409
-        versionName = "0.9.220" // Match TV identity across vendor and ODM product properties
+        versionCode = 410
+        versionName = "0.9.221" // Detect platform using vendor and ODM identity properties
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
