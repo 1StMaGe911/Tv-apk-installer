@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 408
-        versionName = "0.9.219" // Remote buttons are an opt-in across Android TV and Google TV families
+        versionCode = 409
+        versionName = "0.9.220" // Match TV identity across vendor and ODM product properties
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
