@@ -3706,7 +3706,7 @@ private fun undoBackupDate(file: File): String {
 
 private fun readPackageUninstallCapability(adb: Dadb): Boolean {
     val help = try { readOnlyShellText(adb, "pm help") } catch (_: Exception) { return false }
-    val commandAdvertised = Regex("""(?m)^.*\\buninstall\\b.*$""").containsMatchIn(help)
+    val commandAdvertised = Regex("""(?m)^.*\buninstall\b.*$""").containsMatchIn(help)
     if (!commandAdvertised) return false
     return try {
         readAllPackages(adb)
