@@ -114,12 +114,9 @@ replace_once(
 # operations must be STOP_AND_ROLLBACK, before SetHome/VerifyHome/PressHome.
 test_data = test.read_text(encoding="utf-8")
 if "fun undoStopsWhenStockHomeOrWizardCannotBeRestored()" not in test_data:
-    test_data = test_data.replace(
-        "import tv.cleanyour.core.model.Snapshot\n",
-        "import tv.cleanyour.core.model.Snapshot\nimport tv.cleanyour.core.ops.FailurePolicy\n"
-    )
     block = """
     @Test fun undoStopsWhenStockHomeOrWizardCannotBeRestored() {
+        val wizard = PackageName("com.google.android.tungsten.setupwraith")
         val changes = listOf(
             change(0, Op.Disable(stock.pkg), Prior(packageState = EnabledState.ENABLED)),
             change(1, Op.Disable(wizard), Prior(packageState = EnabledState.ENABLED)),
