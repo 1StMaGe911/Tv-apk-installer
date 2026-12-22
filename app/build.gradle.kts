@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 425
-        versionName = "0.9.236" // Fix false SetupWraith HOME block on verified TCL builds
+        versionCode = 426
+        versionName = "0.9.237" // Restore normal guarded HOME cleanup on verified TCL builds
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
