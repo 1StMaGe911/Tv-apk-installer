@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 428
-        versionName = "0.9.239" // Align TCL HOME regression checks
+        versionCode = 429
+        versionName = "0.9.240" // Correct TCL HOME regression fixtures
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
