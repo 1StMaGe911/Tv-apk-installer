@@ -491,8 +491,7 @@ replace_once(
             snap.home.claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
                 it.component.cls.endsWith(".RecoveryActivity") } &&
             !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
-            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
-            StockHome.of(snap, betaStockLaunchers) != null
+            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile())
         val betaEligible = betaHomeTrial && !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             !betaFacts.installRefusal && betaFacts.sdk >= DefaultPlanner.TV_MIN_SDK &&
             !FireOs.isFireOs(betaFacts, snap) &&
