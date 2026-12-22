@@ -83,10 +83,12 @@ replace_once(
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
-    """            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
+    """            assertEquals(c.block == HomeBlock.NONE, setup.choices.takeover, c.name)
+            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
     """            val tclG13Trial = c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
                 c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
                 c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)
+            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
             assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
             assertEquals(c.block == HomeBlock.NONE || tclG13Trial,
                 setup.choices.installLauncher, c.name)""",
