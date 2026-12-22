@@ -589,12 +589,27 @@ replace_once(
 # missing/unknown stock launcher on the exact, owner-verified TCL G08/G13 builds.
 # Require both known HOME claimants instead; the planner still keeps stock HOME and
 # SetupWraith enabled and uses the ordinary SetHome/VerifyHome/rollback section.
-replace_once(
-    risk,
-    '''            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
-            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false''',
-    '''            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false) return false''',
+risk_source = risk.read_text(encoding="utf-8")
+guard_start = risk_source.index("fun isTclG13WizardHomeTrial")
+guard_end = risk_source.index("\n    }", guard_start)
+guard = risk_source[guard_start:guard_end]
+# Earlier integration patches may already have rewritten the HOME-resolved check.
+# Normalize this exact guard instead of requiring one historical formatting variant.
+guard = guard.replace(
+    '            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false',
+    '            ) return false',
 )
+guard = guard.replace(
+    '            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx" ||\n',
+    '',
+)
+if 'profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false' not in guard:
+    guard = guard.replace(
+        '            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||',
+        '            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||\n'
+        '            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||',
+    )
+risk.write_text(risk_source[:guard_start] + guard + risk_source[guard_end:], encoding="utf-8")
 replace_once(
     risk,
     '''        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
