@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 433
-        versionName = "0.9.244" // Restore stock HOME and setup wizard before undo removal
+        versionCode = 434
+        versionName = "0.9.245" // Recover stock HOME when the saved SetHome prior is missing
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
