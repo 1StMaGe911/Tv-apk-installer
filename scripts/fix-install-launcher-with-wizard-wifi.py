@@ -591,24 +591,25 @@ replace_once(
 # SetupWraith enabled and uses the ordinary SetHome/VerifyHome/rollback section.
 risk_source = risk.read_text(encoding="utf-8")
 guard_start = risk_source.index("fun isTclG13WizardHomeTrial")
-guard_end = risk_source.index("\n    }", guard_start)
-guard = risk_source[guard_start:guard_end]
-# Earlier integration patches may already have rewritten the HOME-resolved check.
-# Normalize this exact guard instead of requiring one historical formatting variant.
-guard = guard.replace(
-    '            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false',
-    '            ) return false',
-)
-guard = guard.replace(
-    '            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx" ||\n',
-    '',
-)
-if 'profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false' not in guard:
-    guard = guard.replace(
-        '            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||',
-        '            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||\n'
-        '            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||',
-    )
+guard_end = risk_source.index("\n    }", guard_start) + len("\n    }")
+# Replace the complete function with a canonical Kotlin implementation. This avoids
+# fragile partial edits that could leave a dangling || or unmatched parenthesis.
+guard = """fun isTclG13WizardHomeTrial(facts: DeviceFacts, profile: Profile?, snapshot: Snapshot,
+                                wizardWifi: WizardWifi): Boolean {
+        val knownTclBuild =
+            (facts.device.equals("G13", true) && facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true)) ||
+            (facts.device.equals("G08", true) && facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001/", true))
+        if (facts.sdk != 34 ||
+            !knownTclBuild ||
+            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
+            wizardWifi == WizardWifi.NOT_OWNER ||
+            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
+            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith") return false
+        val claimants = snapshot.home.claimants
+        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") }
+    }"""
 risk.write_text(risk_source[:guard_start] + guard + risk_source[guard_end:], encoding="utf-8")
 replace_once(
     risk,
