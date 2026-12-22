@@ -108,10 +108,12 @@ wizard_test = """
             "must explicitly enable the disabled setup wizard: $steps")
     }
 """
-if "fun undoExplicitlyEnablesSetupWizardFromDefaultState()" not in s:
-    marker = 'test.write_text(test_data[:-2] + new_test + "}\\n", encoding="utf-8")\n\n\n'
-    if marker not in s: raise SystemExit("test insertion anchor not found")
-    s = s.replace(marker, marker + wizard_test + '\n')
+wizard_test_data = test.read_text(encoding="utf-8")
+if "fun undoExplicitlyEnablesSetupWizardFromDefaultState()" not in wizard_test_data:
+    if not wizard_test_data.endswith("}\\n"):
+        raise SystemExit("Unexpected end of UndoSafetyTest.kt")
+    test.write_text(wizard_test_data[:-2] + wizard_test + "}\\n", encoding="utf-8")
+
 
 # A failed restoration of either the original HOME package or its setup wizard must
 # stop Undo. CONTINUE let the plan proceed to SetHome while LauncherX/SetupWraith
