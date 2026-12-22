@@ -672,3 +672,45 @@ replace_once(
             profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile())''',
 )
 print("TCL G08/G13 SetupWraith HOME detection now uses verified HOME claimants, not the ambiguous resolved-HOME field.")
+
+
+# 0.9.237: on the exact verified TCL G08/G13 Android 14 builds, remove the
+# Wi-Fi-owner deferral from the ordinary HOME takeover. Keep the existing guarded
+# HOME sequence and rollback; after the normal HOME operation, the planner can
+# disable the stock launcher and SetupWraith as it does on other supported TVs.
+# This is not a beta path and does not ask the user to reconnect Wi-Fi.
+planner = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "DefaultPlanner.kt"
+replace_once(
+    planner,
+    """            // Beta HOME trial never disables the setup wizard, even when the TV says it does
+            // not own Wi-Fi. This isolates the experiment to HOME preference assignment.
+            val wizard = if (betaHomeTrial || tclNormalHome) null else profile?.setupWraith?.takeIf {
+                Denylist.isWizardAllowed(it, profile) && installed(it) && mayGoOff(it) && wizardWifi == WizardWifi.NOT_OWNER
+            }""",
+    """            // On the exact verified TCL G08/G13 builds, SetupWraith's Wi-Fi-owner
+            // flag is a false blocker for the ordinary guarded HOME takeover. It is
+            // disabled only as part of this normal HOME section, never as a separate step.
+            val wizard = profile?.setupWraith?.takeIf {
+                Denylist.isWizardAllowed(it, profile) && installed(it) && mayGoOff(it) &&
+                    (wizardWifi == WizardWifi.NOT_OWNER || tclNormalHome)
+            }""",
+)
+replace_once(
+    planner,
+    """            val keepStockEnabled = betaHomeTrial || HomeSwitchRisk.isTclG13WizardHomeTrial(snapshot.facts, profile, snapshot, wizardWifi) ||
+                (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+                !mayGoOff(stock.pkg) || deferYandexDisable""",
+    """            val keepStockEnabled = betaHomeTrial ||
+                (profile != null && Quirk.STOCK_LAUNCHER_KEEP_ENABLED in profile.quirks) ||
+                !mayGoOff(stock.pkg) || deferYandexDisable""",
+)
+replace_once(
+    planner,
+    """            val factoryHomes = if (betaHomeTrial || tclNormalHome) emptyList() else claimants.map { it.pkg }.distinct().filter {
+                it in HomePlaceholder.FACTORY_HOMES_OFF && it != stock.pkg && !isOff(it) && !planned(Op.Disable(it)) && mayGoOff(it)
+            }""",
+    """            val factoryHomes = if (betaHomeTrial) emptyList() else claimants.map { it.pkg }.distinct().filter {
+                it in HomePlaceholder.FACTORY_HOMES_OFF && it != stock.pkg && !isOff(it) && !planned(Op.Disable(it)) && mayGoOff(it)
+            }""",
+)
+print("TCL G08/G13 now use the ordinary guarded HOME cleanup path, including stock launcher and SetupWraith disablement without Wi-Fi reconnection.")
