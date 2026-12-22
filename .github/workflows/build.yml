@@ -30,6 +30,8 @@ jobs:
 
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
+      - name: Включить Home Helper для всех профилей с проверкой безопасности
+        run: python3 scripts/enable-universal-home-helper.py
       - name: Проверить, что основное приложение предназначено только для телефона
         run: python3 scripts/verify-phone-only-manifest.py
 
