@@ -44,7 +44,7 @@ replace_once(
                 facts.sdk == 34 &&
                     facts.device.equals("G13", ignoreCase = true) &&
                     (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", ignoreCase = true) &&
                     profile()?.let { p ->
                         p.id == "tcl-43s5k" &&
                             p.stockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
@@ -92,10 +92,10 @@ replace_once(
             add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
     """            val acme = base.copy(brand = "Acme", manufacturer = "Acme")
             add(Case("TCL 32S4K / G13 AU07, wizard owns Wi-Fi: install only", "tcl-43s5k",
-                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU07:user/release-keys"),
+                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keysUKN2.241110.001/AU07:user/release-keys"),
                 owns, HomeBlock.WIZARD_WIFI))
             add(Case("TCL 43S5K / G13 AU10, wizard owns Wi-Fi: install only", "tcl-43s5k",
-                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"),
+                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keysUKN2.241110.001/AU10:user/release-keys"),
                 owns, HomeBlock.WIZARD_WIFI))
             add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
 )
@@ -169,7 +169,7 @@ replace_once(
             deviceFacts?.let { facts ->
                 facts.sdk == 34 && facts.device.equals("G13", true) &&
                     (facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true)
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true)
             } == true
         tclHomeRetryPending = deferTclHomeRetry
         val done = record.copy(
@@ -270,7 +270,7 @@ replace_once(
         if (profile?.id != "tcl-43s5k" || facts.sdk != 34 ||
             !facts.device.equals("G13", true) ||
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
-            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
             wizardWifi == WizardWifi.NOT_OWNER ||
             profile.setupWraith?.value != "com.android.google.tungsten.setupwraith" ||
             snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
@@ -320,7 +320,7 @@ replace_once(
     """            // Exact owner-reported TCL G13 / Android 14 claimant set: allow the guarded HOME trial.
             val tclG13 = base.copy(
                 device = "G13", brand = "TCL", manufacturer = "TCL",
-                fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"
+                fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keysUKN2.241110.001/AU10:user/release-keys"
             )
             add(Case("TCL G13 Android 14 guarded HOME trial", "tcl-43s5k", tclG13, owns, HomeBlock.WIZARD_WIFI))
             // 0.4.5: the remote's app buttons need launcherx on the BRAVIA VU3.""",
@@ -350,7 +350,7 @@ replace_once(
     """        if (profile?.id != "tcl-43s5k" || facts.sdk != 34 ||
             !facts.device.equals("G13", true) ||
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
-            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
             wizardWifi == WizardWifi.NOT_OWNER ||
             profile.setupWraith?.value != "com.android.google.tungsten.setupwraith" ||
             snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
@@ -369,7 +369,7 @@ replace_once(
         if (facts.sdk != 34 ||
             !facts.device.equals("G13", true) ||
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
-            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
             wizardWifi == WizardWifi.NOT_OWNER ||
             profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
             snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
@@ -485,7 +485,7 @@ replace_once(
         val tclG13NormalHome = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             betaFacts.sdk == 34 && betaFacts.device.equals("G13", true) &&
             (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&
-            betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
+            betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) &&
             betaStockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
             snap.home.resolved?.pkg?.value == "com.google.android.apps.tv.launcherx" &&
             !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
@@ -593,9 +593,9 @@ replace_once(
     '''        if (facts.sdk != 34 ||
             !facts.device.equals("G13", true) ||
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
-            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||''',
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||''',
     '''        val knownTclBuild =
-            (facts.device.equals("G13", true) && facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true)) ||
+            (facts.device.equals("G13", true) && facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true)) ||
             (facts.device.equals("G08", true) && facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001/", true))
         if (facts.sdk != 34 || !knownTclBuild ||
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||''',
@@ -607,10 +607,10 @@ replace_once(
     '''        val tclG13NormalHome = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             betaFacts.sdk == 34 && betaFacts.device.equals("G13", true) &&
             (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&
-            betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&''',
+            betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) &&''',
     '''        val tclG13NormalHome = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             betaFacts.sdk == 34 &&
-            ((betaFacts.device.equals("G13", true) && betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true)) ||
+            ((betaFacts.device.equals("G13", true) && betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true)) ||
              (betaFacts.device.equals("G08", true) && betaFacts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001/", true))) &&
             (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&''',
 )
@@ -748,7 +748,7 @@ replace_once(
             assertEquals(c.block, m.extras.value.homeBlock, c.name)""",
     """            val setup = h.planner.requests.filterIsInstance<PlanRequest.Setup>().last()
             val tclG13Trial = c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
-                c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
+                c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) &&
                 c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)
             assertEquals(if (tclG13Trial) HomeBlock.NONE else c.block, m.extras.value.homeBlock, c.name)""",
 )
@@ -762,7 +762,7 @@ replace_once(
 )
 
 # Keep the Home Helper negative test explicitly on a profile outside the support list.
-# Xiaomi profiles may themselves be supported, so use a synthetic unsupported profile.
+# Xiaomi profiles may themselves be supported, so use a no exact profile match.
 helper_tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "HomeHelperFlowsTest.kt"
 replace_once(
     helper_tests,
@@ -771,7 +771,7 @@ replace_once(
         h.sessions.allowPromptFor[HOST] = "AB:CD:7F:2A"''',
     '''    @Test fun setupDoesNotOfferTheHelperForAnUnsupportedProfile() = runTest(timeout = 30.seconds) {
         val h = Harness()
-        h.profiles.resolver = { _, all -> ProfileResolution.Exact(all.single().copy(id = "unsupported-test-profile")) }
+        h.profiles.resolver = { _, _ -> ProfileResolution.None(listOf(Samples.stockLauncher)) }
         h.sessions.allowPromptFor[HOST] = "AB:CD:7F:2A"''',
 )
-print("0.9.239 regression fixtures aligned with TCL G13 HOME eligibility and unsupported Xiaomi helper profile.")
+print("0.9.241 regression fixtures restrict TCL G13 to the reported AU10 firmware and force no exact profile for Home Helper.")
