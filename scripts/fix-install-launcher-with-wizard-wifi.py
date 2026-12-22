@@ -95,7 +95,7 @@ replace_once(
                 facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU07:user/release-keys"),
                 owns, HomeBlock.WIZARD_WIFI))
             add(Case("TCL 43S5K / G13 AU10, wizard owns Wi-Fi: install only", "tcl-43s5k",
-                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keysUKN2.241110.001/AU10:user/release-keys"),
+                facts("G13", "TCL", sdk = 34).copy(fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"),
                 owns, HomeBlock.WIZARD_WIFI))
             add(Case("unknown TV, wizard owns the Wi-Fi", null, acme, owns, HomeBlock.WIZARD_WIFI))""",
 )
@@ -775,3 +775,11 @@ replace_once(
         h.sessions.allowPromptFor[HOST] = "AB:CD:7F:2A"''',
 )
 print("0.9.241 regression fixtures restrict TCL G13 to the reported AU10 firmware and force no exact profile for Home Helper.")
+
+# 0.9.242: correct the stale SetupWraith package in the exact TCL G13 claimant set.
+replace_once(
+    risk,
+    '''            "com.android.google.tungsten.setupwraith",''',
+    '''            "com.google.android.tungsten.setupwraith",''',
+)
+print("TCL G13 expected HOME claimant corrected; AU10 regression fingerprint normalized.")
