@@ -324,7 +324,7 @@ replace_once(
     tests,
     """            val withStock = s.copy(packages = s.packages + (stock.pkg to tv.cleanyour.core.model.PackageState(tv.cleanyour.core.model.EnabledState.ENABLED, true, 1, null, false, false, null, false)),
                         home = tv.cleanyour.core.model.HomeResolution(stock, listOf(tv.cleanyour.core.model.HomeClaimant(stock, 2))))""",
-    """                    val tclTrial = c.name == "TCL G13 Android 14 guarded HOME trial"
+    """                    val tclTrial = c.name == "TCL 43S5K / G13 AU10, wizard owns Wi-Fi: install only"
                     val claimants = if (tclTrial) listOf(
                         tv.cleanyour.core.model.HomeClaimant(stock, 2),
                         tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(tv.cleanyour.core.model.PackageName("com.google.android.tungsten.setupwraith"), ".RecoveryActivity"), 0),
