@@ -635,3 +635,40 @@ replace_once(
     'claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&',
     'claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&',
 )
+
+
+# 0.9.236: SetupWraith can make Android's resolved HOME field temporarily ambiguous
+# while still appearing as a HOME claimant. Do not mistake that ambiguity for a
+# missing/unknown stock launcher on the exact, owner-verified TCL G08/G13 builds.
+# Require both known HOME claimants instead; the planner still keeps stock HOME and
+# SetupWraith enabled and uses the ordinary SetHome/VerifyHome/rollback section.
+replace_once(
+    risk,
+    '''            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
+            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false''',
+    '''            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false) return false''',
+)
+replace_once(
+    risk,
+    '''        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") }''',
+    '''        // Android may leave home.resolved unset or stale while SetupWraith is the
+        // competing claimant. The claimant list is the reliable evidence in this exact case.
+        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") }''',
+)
+replace_once(
+    setup,
+    '''            snap.home.resolved?.pkg?.value == "com.google.android.apps.tv.launcherx" &&
+            !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
+            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
+            StockHome.of(snap, betaStockLaunchers) != null''',
+    '''            snap.home.claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            snap.home.claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") } &&
+            !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
+            profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile())''',
+)
+print("TCL G08/G13 SetupWraith HOME detection now uses verified HOME claimants, not the ambiguous resolved-HOME field.")
