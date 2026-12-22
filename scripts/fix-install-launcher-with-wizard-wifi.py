@@ -335,44 +335,7 @@ replace_once(
 )
 
 
-# 0.9.206: reliable TCL G13 matching plus an explicit, guarded beta HOME trial.
-# The beta trial is opt-in. It keeps the stock launcher, SetupWraith and other HOME
-# claimants enabled; the existing watchdog/VerifyHome/PressHome path rolls back on failure.
-risk = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "HomeSwitchRisk.kt"
-replace_once(
-    risk,
-    """        if (profile?.id != "tcl-43s5k" || facts.sdk != 34 ||
-            !facts.device.equals("G13", true) ||
-            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
-            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
-            wizardWifi == WizardWifi.NOT_OWNER ||
-            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||
-            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
-        val claimants = snapshot.home.claimants
-        val expected = setOf(
-            "com.google.android.apps.tv.launcherx",
-            "com.google.android.tungsten.setupwraith",
-            "com.tcl.factory.view",
-            "com.android.tv.settings",
-        )
-        return claimants.map { it.component.pkg.value }.toSet() == expected &&
-            claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
-                it.component.cls.endsWith(".RecoveryActivity") }""",
-    """        // Match device identity and the two essential HOME claimants, not the complete
-        // claimant set: Android/vendor updates can add harmless fallback claimants.
-        if (facts.sdk != 34 ||
-            !facts.device.equals("G13", true) ||
-            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
-            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
-            wizardWifi == WizardWifi.NOT_OWNER ||
-            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
-            snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
-        val claimants = snapshot.home.claimants
-        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
-            claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&
-                it.component.cls.endsWith(".RecoveryActivity") }""",
-)
-
+# The earlier 0.9.206 block installs the TCL trial; 0.9.236 refines its claimant check.
 planner_api = upstream / "core" / "planner" / "src" / "main" / "kotlin" / "tv" / "cleanyour" / "core" / "planner" / "Planner.kt"
 replace_once(
     planner_api,
