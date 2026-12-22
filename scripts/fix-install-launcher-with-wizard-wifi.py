@@ -419,14 +419,15 @@ replace_once(
 replace_once(
     planner,
     """            HomeSwitchRisk.of(snapshot.facts, profile, snapshot, wizardWifi, journals = journals, patchWallGoesOff = patchWallGoesOffInPlan)?.let { refuse(it.reason); return }""",
-    """            if (!betaHomeTrial) {
+    """            val tclNormalHome = HomeSwitchRisk.isTclG13WizardHomeTrial(snapshot.facts, profile, snapshot, wizardWifi)
+            if (!betaHomeTrial && !tclNormalHome) {
                 HomeSwitchRisk.of(snapshot.facts, profile, snapshot, wizardWifi, journals = journals, patchWallGoesOff = patchWallGoesOffInPlan)?.let { refuse(it.reason); return }
             }""",
 )
 replace_once(
     planner,
     """            if (StockHome.unknownAboveOurs(snapshot, stockLaunchers)) { refuse(REASON_UNKNOWN_HOME_ABOVE); return }""",
-    """            if (!betaHomeTrial && StockHome.unknownAboveOurs(snapshot, stockLaunchers)) { refuse(REASON_UNKNOWN_HOME_ABOVE); return }""",
+    """            if (!betaHomeTrial && !tclNormalHome && StockHome.unknownAboveOurs(snapshot, stockLaunchers)) { refuse(REASON_UNKNOWN_HOME_ABOVE); return }""",
 )
 replace_once(
     planner,
@@ -435,7 +436,7 @@ replace_once(
             }""",
     """            // Beta HOME trial never disables the setup wizard, even when the TV says it does
             // not own Wi-Fi. This isolates the experiment to HOME preference assignment.
-            val wizard = if (betaHomeTrial) null else profile?.setupWraith?.takeIf {
+            val wizard = if (betaHomeTrial || tclNormalHome) null else profile?.setupWraith?.takeIf {
                 Denylist.isWizardAllowed(it, profile) && installed(it) && mayGoOff(it) && wizardWifi == WizardWifi.NOT_OWNER
             }""",
 )
@@ -453,7 +454,7 @@ replace_once(
     """            val factoryHomes = claimants.map { it.pkg }.distinct().filter {
                 it in HomePlaceholder.FACTORY_HOMES_OFF && it != stock.pkg && !isOff(it) && !planned(Op.Disable(it)) && mayGoOff(it)
             }""",
-    """            val factoryHomes = if (betaHomeTrial) emptyList() else claimants.map { it.pkg }.distinct().filter {
+    """            val factoryHomes = if (betaHomeTrial || tclNormalHome) emptyList() else claimants.map { it.pkg }.distinct().filter {
                 it in HomePlaceholder.FACTORY_HOMES_OFF && it != stock.pkg && !isOff(it) && !planned(Op.Disable(it)) && mayGoOff(it)
             }""",
 )
@@ -492,9 +493,8 @@ replace_once(
             HomeBlock.WIZARD_STAYS_ON, HomeBlock.OTHER_HOME,
         )
         val betaFacts = deviceFacts
-        // The verified TCL G13 / Android 14 Google TV family now uses the same guarded
-        // trial automatically. The opt-in beta remains available for other eligible TVs.
-        val tclG13AutoTrial = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
+        // Normal HOME setup for the verified TCL G13 family; the opt-in beta is separate.
+        val tclG13NormalHome = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             betaFacts.sdk == 34 && betaFacts.device.equals("G13", true) &&
             (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&
             betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
@@ -503,12 +503,12 @@ replace_once(
             !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
             profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
             StockHome.of(snap, betaStockLaunchers) != null
-        val betaEligible = (betaHomeTrial || tclG13AutoTrial) && !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
+        val betaEligible = betaHomeTrial && !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
             !betaFacts.installRefusal && betaFacts.sdk >= DefaultPlanner.TV_MIN_SDK &&
             !FireOs.isFireOs(betaFacts, snap) &&
             profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
             StockHome.of(snap, betaStockLaunchers) != null
-        val possible = standardPossible || betaEligible
+        val possible = standardPossible || betaEligible || tclG13NormalHome
         if (betaHomeTrial) deps.log.line("setup: beta HOME trial eligibility " + if (betaEligible) "yes" else "no")
         val choices = Choices(
             kept = draft.kept, extraOff = draft.extraOff, dock = dock,""",
