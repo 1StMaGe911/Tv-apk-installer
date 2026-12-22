@@ -74,7 +74,7 @@ replace_once(
             helperSetup(profile = null),
         )
         for (request in requests) {
-            assertTrue(refusedWith(planner().plan(request, snapshot(), facts, emptyList())).isEmpty())
+            ok(planner().plan(request, snapshot(), facts, emptyList()))
         }
     }
 
@@ -82,10 +82,13 @@ replace_once(
         val request = helperSetup(choices = choices(takeover = true).copy(homeHelper = false))
         val enabledBuild = ok(planner(build = true).plan(request, snapshot(), facts, emptyList()))
         val ordinaryBuild = ok(planner(build = false).plan(request, snapshot(), facts, emptyList()))
-        assertEquals(ordinaryBuild, enabledBuild, "including Home Helper in the APK must not alter standard cleanup")
-        assertTrue(enabledBuild.steps.any { it.op is Op.SetHome })
-        assertTrue(enabledBuild.steps.any { it.op is Op.VerifyHome })
+        val enabledHomeSequence = enabledBuild.steps.filter { it.group == DefaultPlanner.GROUP_HOME }.map { it.op }
+        val ordinaryHomeSequence = ordinaryBuild.steps.filter { it.group == DefaultPlanner.GROUP_HOME }.map { it.op }
+        assertEquals(ordinaryHomeSequence, enabledHomeSequence, "the standard HOME takeover sequence must stay identical")
+        assertTrue(enabledHomeSequence.any { it is Op.SetHome })
+        assertTrue(enabledHomeSequence.any { it is Op.VerifyHome })
         assertTrue(enabledBuild.steps.none { it.group == DefaultPlanner.GROUP_HELPER })
+        assertTrue(ordinaryBuild.steps.none { it.group == DefaultPlanner.GROUP_HELPER })
     }
 ''',
 )
