@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 430
-        versionName = "0.9.241" // Correct TCL HOME regression fixtures
+        versionCode = 431
+        versionName = "0.9.242" // Universal Home Helper with standard TCL HOME regression coverage
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
