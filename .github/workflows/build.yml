@@ -35,8 +35,6 @@ jobs:
 
       - name: Устанавливать лаунчер, не переключая HOME при защите Wi-Fi мастера настройки
         run: python3 scripts/fix-install-launcher-with-wizard-wifi.py
-      - name: Включить Home Helper для всех профилей с проверкой безопасности
-        run: python3 scripts/enable-universal-home-helper.py
 
       - name: Добавить универсальную совместимость Salute TV
         run: python3 scripts/extend-salute-tv-family.py
@@ -103,6 +101,8 @@ jobs:
 
       - name: Добавить общую опцию кнопок пульта для Android TV и Google TV
         run: python3 scripts/enable-tcl-g13-remote-keys.py
+      - name: Включить Home Helper для всех профилей с проверкой безопасности
+        run: python3 scripts/enable-universal-home-helper.py
 
       - name: Определить версию Clean Your TV
         id: version
