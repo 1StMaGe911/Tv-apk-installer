@@ -332,7 +332,7 @@ replace_once(
     """                    val tclTrial = c.name == "TCL G13 Android 14 guarded HOME trial"
                     val claimants = if (tclTrial) listOf(
                         tv.cleanyour.core.model.HomeClaimant(stock, 2),
-                        tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(wizard, ".RecoveryActivity"), 0),
+                        tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(tv.cleanyour.core.model.PackageName("com.google.android.tungsten.setupwraith"), ".RecoveryActivity"), 0),
                         tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(tv.cleanyour.core.model.PackageName("com.tcl.factory.view"), ".FactoryActivity"), 0),
                         tv.cleanyour.core.model.HomeClaimant(tv.cleanyour.core.model.Component(tv.cleanyour.core.model.PackageName("com.android.tv.settings"), ".system.FallbackHome"), -1000)
                     ) else listOf(tv.cleanyour.core.model.HomeClaimant(stock, 2))
