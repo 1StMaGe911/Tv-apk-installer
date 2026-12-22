@@ -753,8 +753,16 @@ replace_once(
             assertEquals(if (tclG13Trial) HomeBlock.NONE else c.block, m.extras.value.homeBlock, c.name)""",
 )
 
-# Keep the Home Helper negative test explicitly on an unsupported Xiaomi profile.
-# The shared harness profile catalog can change when candidate profiles are enabled in CI.
+replace_once(
+    tests,
+    """            assertEquals(c.block == HomeBlock.NONE, setup.choices.takeover, c.name)
+            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
+    """            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
+            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.installLauncher, c.name)""",
+)
+
+# Keep the Home Helper negative test explicitly on a profile outside the support list.
+# Xiaomi profiles may themselves be supported, so use a synthetic unsupported profile.
 helper_tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "HomeHelperFlowsTest.kt"
 replace_once(
     helper_tests,
@@ -763,7 +771,7 @@ replace_once(
         h.sessions.allowPromptFor[HOST] = "AB:CD:7F:2A"''',
     '''    @Test fun setupDoesNotOfferTheHelperForAnUnsupportedProfile() = runTest(timeout = 30.seconds) {
         val h = Harness()
-        h.profiles.resolver = { _, all -> ProfileResolution.Exact(all.single().copy(id = "xiaomi-mitv-axso0")) }
+        h.profiles.resolver = { _, all -> ProfileResolution.Exact(all.single().copy(id = "unsupported-test-profile")) }
         h.sessions.allowPromptFor[HOST] = "AB:CD:7F:2A"''',
 )
 print("0.9.239 regression fixtures aligned with TCL G13 HOME eligibility and unsupported Xiaomi helper profile.")
