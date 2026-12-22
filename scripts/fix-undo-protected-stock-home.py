@@ -212,3 +212,66 @@ for filename, old, new in [
      'assertEquals(listOf(Op.RemoveFile(OverlayTransport.CONFIG), Op.RestartHome(stock)), undo.takeLast(2))'),
 ]:
     replace_once(upstream / "core/planner/src/test/kotlin/tv/cleanyour/core/planner" / filename, old, new)
+
+
+# A missing SetHome prior is not proof that the TV had no stock HOME. Older journals and
+# interrupted handovers can contain a null prior while the fresh TV snapshot still has the
+# exact profile and our Disable record identifies its stock launcher. Resolve that case using
+# the same trusted evidence as the placeholder path; never fall back to generic launchers.
+replace_once(
+    planner,
+    """        fun homeToRestore(recorded: Component?, records: List<ChangeRecord>): Component? {
+            if (recorded == null || !StockHome.isPlaceholder(recorded)) return recorded
+            val all = journals + records
+            fun claims(pkg: PackageName) = snapshot.home.claimants.any { it.component.pkg == pkg }
+            fun ourDisable(pkg: PackageName) = all.any { (it.op as? Op.Disable)?.pkg == pkg }
+            return HomePlaceholder.stockFromRecords(records) ?: StockHome.of(snapshot, managedStockLaunchers)
+                ?: managedProfile?.stockLaunchers.orEmpty().firstOrNull { installed(it.pkg) && (claims(it.pkg) || ourDisable(it.pkg)) }
+        }""",
+    """        fun homeToRestore(recorded: Component?, records: List<ChangeRecord>): Component? {
+            // A real recorded component is authoritative. A null prior, like a legacy placeholder,
+            // needs recovery from the watchdog, the fresh HOME snapshot, or this exact TV profile.
+            if (recorded != null && !StockHome.isPlaceholder(recorded)) return recorded
+            val all = journals + records
+            fun claims(pkg: PackageName) = snapshot.home.claimants.any { it.component.pkg == pkg }
+            fun ourDisable(pkg: PackageName) = all.any { (it.op as? Op.Disable)?.pkg == pkg }
+            return (if (recorded != null) HomePlaceholder.stockFromRecords(records) else null)
+                ?: StockHome.of(snapshot, managedStockLaunchers)
+                ?: managedProfile?.stockLaunchers.orEmpty().firstOrNull { installed(it.pkg) && (claims(it.pkg) || ourDisable(it.pkg)) }
+        }"""
+)
+
+# Regression: a null SetHome prior must still restore the exact profile stock launcher
+# when the journal proves that this app disabled it. The stock package is enabled before HOME.
+test = upstream / "core/planner/src/test/kotlin/tv/cleanyour/core/planner/UndoSafetyTest.kt"
+test_data = test.read_text(encoding="utf-8")
+if "fun aNullHomePriorFallsBackToTheExactProfileStockLauncher()" not in test_data:
+    block = """
+    @Test fun aNullHomePriorFallsBackToTheExactProfileStockLauncher() {
+        val changes = listOf(
+            change(0, Op.Disable(stock.pkg), Prior(packageState = EnabledState.ENABLED)),
+            change(1, Op.SetHome(launcher), Prior(home = null)),
+        )
+        val ours = snapshot(
+            disabled = setOf(stock.pkg.value),
+            home = launcher,
+            claimants = listOf(launcher),
+            extra = mapOf(installedLauncher()),
+        )
+        val source = object : ProfileSource {
+            override suspend fun all() = listOf(PlannerFixtures.profile())
+            override suspend fun resolve(facts: DeviceFacts) = ProfileResolution.Exact(PlannerFixtures.profile())
+        }
+        val plan = undo(ours, changes, PlannerFixtures.planner(profiles = source))
+        val ops = plan.steps.map { it.op }
+        assertTrue(Op.Enable(stock.pkg) in ops, "the journal proves this app disabled the profile stock HOME: $ops")
+        assertTrue(Op.SetHome(stock) in ops, "a null SetHome prior must recover the exact profile stock HOME: $ops")
+        val enable = plan.steps.first { it.op == Op.Enable(stock.pkg) }
+        assertEquals(FailurePolicy.STOP_AND_ROLLBACK, enable.onFailure)
+        assertTrue(ops.indexOf(Op.Enable(stock.pkg)) < ops.indexOf(Op.SetHome(stock)),
+            "stock HOME must be enabled before it receives HOME: $ops")
+    }
+"""
+    if not test_data.endswith("}\n"):
+        raise SystemExit("Unexpected end of UndoSafetyTest.kt")
+    test.write_text(test_data[:-2] + block + "}\n", encoding="utf-8")
