@@ -487,7 +487,9 @@ replace_once(
             (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&
             betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) &&
             betaStockLaunchers.any { it.pkg.value == "com.google.android.apps.tv.launcherx" } &&
-            snap.home.resolved?.pkg?.value == "com.google.android.apps.tv.launcherx" &&
+            snap.home.claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
+            snap.home.claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
+                it.component.cls.endsWith(".RecoveryActivity") } &&
             !betaFacts.installRefusal && !FireOs.isFireOs(betaFacts, snap) &&
             profile()?.platform != Platform.TCL_CN && !TclChina.applies(betaFacts, profile()) &&
             StockHome.of(snap, betaStockLaunchers) != null
