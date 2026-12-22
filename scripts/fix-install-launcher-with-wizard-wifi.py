@@ -267,7 +267,7 @@ replace_once(
     // any wrong focus triggers the existing rollback to stock HOME.
     fun isTclG13WizardHomeTrial(facts: DeviceFacts, profile: Profile?, snapshot: Snapshot,
                                 wizardWifi: WizardWifi): Boolean {
-        if (profile?.id != "tcl-43s5k" || facts.sdk != 34 ||
+        if (facts.sdk != 34 ||
             !facts.device.equals("G13", true) ||
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
             !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
