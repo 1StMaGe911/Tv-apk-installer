@@ -272,6 +272,7 @@ replace_once(
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
             !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
             wizardWifi == WizardWifi.NOT_OWNER ||
+            profile?.stockLaunchers?.none { it.pkg.value == "com.google.android.apps.tv.launcherx" } != false ||
             profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||
             snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
         val claimants = snapshot.home.claimants
