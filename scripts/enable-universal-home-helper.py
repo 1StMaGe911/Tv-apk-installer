@@ -97,6 +97,7 @@ replace_once(
     flow_test,
     '''    @Test fun setupDoesNotOfferTheHelperForAnUnsupportedProfile() = runTest(timeout = 30.seconds) {
         val h = Harness()
+        h.profiles.resolver = { _, _ -> ProfileResolution.None(listOf(Samples.stockLauncher)) }
         h.sessions.allowPromptFor[HOST] = "AB:CD:7F:2A"
         val m = SetupMachine(h.setupDeps(homeHelper = true), backgroundScope, SetupStart.Fresh)
         toFound(h, m)
