@@ -776,15 +776,6 @@ replace_once(
 )
 print("0.9.241 regression fixtures restrict TCL G13 to the reported AU10 firmware and force no exact profile for Home Helper.")
 
-# 0.9.242: correct the stale SetupWraith package in the exact TCL G13 claimant set.
-# Do not use replace_once here: the new package already occurs in the claimant
-# predicate above, so its global idempotence check would skip this separate set entry.
-risk_source = risk.read_text(encoding="utf-8")
-old_expected = '            "com.android.google.tungsten.setupwraith",'
-new_expected = '            "com.google.android.tungsten.setupwraith",'
-if old_expected in risk_source:
-    risk_source = risk_source.replace(old_expected, new_expected, 1)
-elif new_expected not in risk_source:
-    raise SystemExit("TCL G13 expected SetupWraith claimant entry is missing")
-risk.write_text(risk_source, encoding="utf-8")
-print("TCL G13 expected HOME claimant set verified with the observed SetupWraith package.")
+# 0.9.242: no additional claimant patch is needed. The 0.9.236
+# rewrite above already replaced the exact claimant-set check with explicit
+# Google TV HOME and SetupWraith claimant predicates.
