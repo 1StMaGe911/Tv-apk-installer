@@ -343,3 +343,39 @@ replace_once(
 )
 print("TCL G13 regression test now expects KEYCODE_GUIDE (172); G08 remains 4001.")
 
+
+
+# Offer Home helper across profiles; retain the existing runtime safety checks
+# (known stock HOME, accessibility list, Android version and install support).
+planner_dir = root / "vendor/cleanyourtv-app/core/planner/src"
+home_helper = planner_dir / "main/kotlin/tv/cleanyour/core/planner/HomeHelper.kt"
+replace_once(home_helper,
+    'fun supportsProfile(profileId: String?): Boolean = profileId == SUPPORTED_PROFILE_ID',
+    'fun supportsProfile(profileId: String?): Boolean = true',
+)
+home_test = planner_dir / "test/kotlin/tv/cleanyour/core/planner/HomeHelperPlanTest.kt"
+replace_once(home_test,
+    """    @Test fun helperProfileGateIsSharedWithSetupEligibility() {
+        assertTrue(HomeHelper.supportsProfile("aqua-matrixtv-ee-50"))
+        assertTrue(!HomeHelper.supportsProfile(PlannerFixtures.profile().id))
+        assertTrue(!HomeHelper.supportsProfile(null))
+    }
+
+    @Test fun anotherProfileCannotUseTheHaierHomeHelper() {
+        val reasons = refusedWith(planner().plan(helperSetup(profile = PlannerFixtures.profile()), snapshot(), facts, emptyList()))
+        assertEquals(
+            listOf("the Home button helper is currently supported only by the Haier MatrixTV EE Android 14 profile"),
+            reasons,
+        )
+    }""",
+    """    @Test fun helperProfileGateIsSharedWithSetupEligibility() {
+        assertTrue(HomeHelper.supportsProfile("aqua-matrixtv-ee-50"))
+        assertTrue(HomeHelper.supportsProfile(PlannerFixtures.profile().id))
+        assertTrue(HomeHelper.supportsProfile(null))
+    }
+
+    @Test fun anotherProfileCanUseTheHomeHelper() {
+        assertTrue(HomeHelper.supportsProfile(PlannerFixtures.profile().id))
+    }""",
+)
+print("Home helper profile gate removed; runtime safety checks remain.")
