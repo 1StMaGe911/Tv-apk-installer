@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 427
-        versionName = "0.9.238" // Verify TCL HOME before disabling stock launcher and SetupWraith
+        versionCode = 428
+        versionName = "0.9.239" // Align TCL HOME regression checks
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
