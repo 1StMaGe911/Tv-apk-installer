@@ -235,7 +235,7 @@ replace_once(
             val all = journals + records
             fun claims(pkg: PackageName) = snapshot.home.claimants.any { it.component.pkg == pkg }
             fun ourDisable(pkg: PackageName) = all.any { (it.op as? Op.Disable)?.pkg == pkg }
-            return (if (recorded != null) HomePlaceholder.stockFromRecords(records) else null)
+            return HomePlaceholder.stockFromRecords(records)
                 ?: StockHome.of(snapshot, managedStockLaunchers)
                 ?: managedProfile?.stockLaunchers.orEmpty().firstOrNull { installed(it.pkg) && (claims(it.pkg) || ourDisable(it.pkg)) }
         }"""
