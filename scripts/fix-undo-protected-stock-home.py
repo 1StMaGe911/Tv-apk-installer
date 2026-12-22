@@ -29,13 +29,13 @@ replace_once(
                         // only produce the misleading later error "Failed to set default home".
                         val restorePolicy = if (originalHome?.pkg == t.pkg) FailurePolicy.STOP_AND_ROLLBACK else FailurePolicy.CONTINUE""",
     """                        val inverse = renderer.inverse(c.op, prior)?.let { candidate ->
-                            // A profile's never-disable rule can refuse DefaultState even though
-                            // this very app disabled the original stock HOME. Restore that HOME
-                            // explicitly with Enable; it is safer than leaving the TV without it.
+                            // Restore a HOME package and a setup wizard explicitly with Enable.
+                            // DefaultState may leave a disabled wizard unavailable on some TVs.
                             val restoreStockHome = originalHome?.pkg == t.pkg &&
                                 candidate is Op.DefaultState && isOff(t.pkg) &&
                                 t.pkg in managedProfile?.neverDisable.orEmpty()
-                            protectedInverse(t.pkg, if (restoreStockHome) Op.Enable(t.pkg) else candidate)
+                            val restoreSetupWizard = t.pkg.value in Denylist.setupWizards && isOff(t.pkg)
+                            protectedInverse(t.pkg, if (restoreStockHome || restoreSetupWizard) Op.Enable(t.pkg) else candidate)
                         } ?: continue
                         // Restoring the package that will receive HOME is a prerequisite, not a
                         // best-effort cleanup. Continuing after a failed Enable would only produce
@@ -78,6 +78,40 @@ if "fun undoEnablesProfileProtectedOriginalHome()" not in test_data:
         raise SystemExit("Unexpected end of UndoSafetyTest.kt")
     test.write_text(test_data[:-2] + new_test + "}\n", encoding="utf-8")
 
+
+# Setup wizard restoration is an explicit Enable even when its recorded prior state
+# was DEFAULT; it is a prerequisite and must stop Undo if it cannot be restored.
+wizard_test = """
+    @Test fun undoExplicitlyEnablesSetupWizardFromDefaultState() {
+        val wizard = PackageName("com.google.android.tungsten.setupwraith")
+        val changes = listOf(
+            change(0, Op.Disable(stock.pkg), Prior(packageState = EnabledState.ENABLED)),
+            change(1, Op.Disable(wizard), Prior(packageState = EnabledState.DEFAULT)),
+            change(2, Op.SetHome(launcher), Prior(home = stock)),
+        )
+        val ours = snapshot(
+            disabled = setOf(stock.pkg.value, wizard.value),
+            home = launcher,
+            claimants = listOf(launcher),
+            extra = mapOf(
+                installedLauncher(),
+                wizard to PackageState(EnabledState.DISABLED_USER, true, 1, null, false, false, null, false),
+            ),
+        )
+        val plan = undo(ours, changes)
+        val steps = plan.steps
+        val restore = steps.first { it.op == Op.Enable(wizard) }
+        assertEquals(FailurePolicy.STOP_AND_ROLLBACK, restore.onFailure)
+        assertTrue(steps.indexOf(restore) < steps.indexOfFirst { it.op == Op.SetHome(stock) },
+            "setup wizard must be enabled before stock HOME is assigned: $steps")
+        assertTrue(steps.none { it.op == Op.DefaultState(wizard) },
+            "must explicitly enable the disabled setup wizard: $steps")
+    }
+"""
+if "fun undoExplicitlyEnablesSetupWizardFromDefaultState()" not in s:
+    marker = 'test.write_text(test_data[:-2] + new_test + "}\\n", encoding="utf-8")\n\n\n'
+    if marker not in s: raise SystemExit("test insertion anchor not found")
+    s = s.replace(marker, marker + wizard_test + '\n')
 
 # A failed restoration of either the original HOME package or its setup wizard must
 # stop Undo. CONTINUE let the plan proceed to SetHome while LauncherX/SetupWraith
