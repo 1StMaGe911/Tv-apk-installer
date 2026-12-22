@@ -24,7 +24,7 @@ replace_once(
 )
 replace_once(
     planner_home,
-    '    const val SUPPORTED_PROFILE_ID = "aqua-matrixtv-ee-50"\n\n    fun supportsProfile(profileId: String?): Boolean = profileId == SUPPORTED_PROFILE_ID\n',
+    '    const val SUPPORTED_PROFILE_ID = "aqua-matrixtv-ee-50"\n\n    fun supportsProfile(profileId: String?): Boolean = true\n',
     "",
 )
 
@@ -59,16 +59,12 @@ replace_once(
     planner_test,
     '''    @Test fun helperProfileGateIsSharedWithSetupEligibility() {
         assertTrue(HomeHelper.supportsProfile("aqua-matrixtv-ee-50"))
-        assertTrue(!HomeHelper.supportsProfile(PlannerFixtures.profile().id))
-        assertTrue(!HomeHelper.supportsProfile(null))
+        assertTrue(HomeHelper.supportsProfile(PlannerFixtures.profile().id))
+        assertTrue(HomeHelper.supportsProfile(null))
     }
 
-    @Test fun anotherProfileCannotUseTheHaierHomeHelper() {
-        val reasons = refusedWith(planner().plan(helperSetup(profile = PlannerFixtures.profile()), snapshot(), facts, emptyList()))
-        assertEquals(
-            listOf("the Home button helper is currently supported only by the Haier MatrixTV EE Android 14 profile"),
-            reasons,
-        )
+    @Test fun anotherProfileCanUseTheHomeHelper() {
+        assertTrue(HomeHelper.supportsProfile(PlannerFixtures.profile().id))
     }
 ''',
     '''    @Test fun profileResolutionDoesNotGateHomeHelperPlanning() {
