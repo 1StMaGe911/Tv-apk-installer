@@ -78,4 +78,93 @@ if "fun undoEnablesProfileProtectedOriginalHome()" not in test_data:
         raise SystemExit("Unexpected end of UndoSafetyTest.kt")
     test.write_text(test_data[:-2] + new_test + "}\n", encoding="utf-8")
 
-print("Undo restores a profile-protected stock HOME with Enable; regression test added.")
+
+# A failed restoration of either the original HOME package or its setup wizard must
+# stop Undo. CONTINUE let the plan proceed to SetHome while LauncherX/SetupWraith
+# were still disabled, then allowed a second Undo to see an incomplete journal.
+replace_once(
+    planner,
+    """                        val restorePolicy = if (originalHome?.pkg == t.pkg) FailurePolicy.STOP_AND_ROLLBACK else FailurePolicy.CONTINUE""",
+    """                        val setupWizardsToRestore = (changes + journals).mapNotNull { record ->
+                            (record.op as? Op.Disable)?.pkg?.takeIf { it.value in Denylist.setupWizards }
+                        }.toSet()
+                        val isRequiredForHome = originalHome?.pkg == t.pkg || t.pkg in setupWizardsToRestore
+                        val restorePolicy = if (isRequiredForHome) FailurePolicy.STOP_AND_ROLLBACK else FailurePolicy.CONTINUE"""
+)
+
+# Restart the HOME that was restored, not our launcher. In remove mode our launcher
+# may already be uninstalled; in keep mode force-stopping it leaves the stock HOME
+# without the explicit restart that the undo progress claims to perform.
+replace_once(
+    planner,
+    """            if (clearedLook) {
+                step(Op.RestartHome(launcher), null, GROUP_UNDO, "Restarting the home screen", FailurePolicy.CONTINUE)
+                restoreAccessibility(GROUP_UNDO)
+            }""",
+    """            if (clearedLook) {
+                val homeToRestart = originalHome?.takeIf { it != launcher }
+                    ?: snapshot.home.resolved?.takeIf { it != launcher }
+                    ?: launcher
+                step(Op.RestartHome(homeToRestart), null, GROUP_UNDO, "Restarting the home screen", FailurePolicy.CONTINUE)
+                restoreAccessibility(GROUP_UNDO)
+            }"""
+)
+
+# Regression: the stock HOME and SetupWraith are prerequisites. Both inverse package
+# operations must be STOP_AND_ROLLBACK, before SetHome/VerifyHome/PressHome.
+test_data = test.read_text(encoding="utf-8")
+if "fun undoStopsWhenStockHomeOrWizardCannotBeRestored()" not in test_data:
+    test_data = test_data.replace(
+        "import tv.cleanyour.core.model.Snapshot\\n",
+        "import tv.cleanyour.core.model.Snapshot\\nimport tv.cleanyour.core.ops.FailurePolicy\\n"
+    )
+    block = """
+    @Test fun undoStopsWhenStockHomeOrWizardCannotBeRestored() {
+        val changes = listOf(
+            change(0, Op.Disable(stock.pkg), Prior(packageState = EnabledState.ENABLED)),
+            change(1, Op.Disable(wizard), Prior(packageState = EnabledState.ENABLED)),
+            change(2, Op.SetHome(launcher), Prior(home = stock)),
+        )
+        val ours = snapshot(
+            disabled = setOf(stock.pkg.value, wizard.value),
+            home = launcher,
+            claimants = listOf(launcher),
+            extra = mapOf(installedLauncher(), wizard to PackageState(EnabledState.DISABLED_USER, true, 1, null, false, false, null, false)),
+        )
+        val plan = undo(ours, changes)
+        val steps = plan.steps
+        val stockEnable = steps.first { it.op == Op.Enable(stock.pkg) }
+        val wizardEnable = steps.first { it.op == Op.Enable(wizard) }
+        assertEquals(FailurePolicy.STOP_AND_ROLLBACK, stockEnable.onFailure)
+        assertEquals(FailurePolicy.STOP_AND_ROLLBACK, wizardEnable.onFailure)
+        val setHome = steps.indexOfFirst { it.op == Op.SetHome(stock) }
+        assertTrue(setHome > steps.indexOf(stockEnable), "stock HOME must be enabled before SetHome: $steps")
+        assertTrue(setHome > steps.indexOf(wizardEnable), "SetupWraith must be enabled before SetHome: $steps")
+        assertEquals(Op.VerifyHome(stock), steps[setHome + 1].op)
+    }
+"""
+    if not test_data.endswith("}\\n"):
+        raise SystemExit("Unexpected end of UndoSafetyTest.kt")
+    test_data = test_data[:-2] + block + "}\\n"
+    test.write_text(test_data, encoding="utf-8")
+
+# Regression: when the look is cleared, restart the original stock HOME, not
+# Clean Your TV Home (which may already have been uninstalled).
+tidy_test = upstream / "core/planner/src/test/kotlin/tv/cleanyour/core/planner/UndoTidyTest.kt"
+tidy_data = tidy_test.read_text(encoding="utf-8")
+if "fun undoRestartsTheRestoredStockHome()" not in tidy_data:
+    block = """
+    @Test fun undoRestartsTheRestoredStockHome() {
+        val changes = setup()
+        val p = plan(PlanRequest.UndoEverything(changes, removeLauncher = false), ours, changes)
+        val restarts = ops(p).filterIsInstance<Op.RestartHome>()
+        assertEquals(listOf(Op.RestartHome(stock)), restarts)
+    }
+"""
+    if not tidy_data.endswith("}\\n"):
+        raise SystemExit("Unexpected end of UndoTidyTest.kt")
+    tidy_data = tidy_data[:-2] + block + "}\\n"
+    tidy_test.write_text(tidy_data, encoding="utf-8")
+
+print("Undo restores HOME prerequisites with STOP_AND_ROLLBACK and restarts the restored stock HOME; regression tests added.")
+
