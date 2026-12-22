@@ -275,13 +275,7 @@ replace_once(
             profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||
             snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
         val claimants = snapshot.home.claimants
-        val expected = setOf(
-            "com.google.android.apps.tv.launcherx",
-            "com.google.android.tungsten.setupwraith",
-            "com.tcl.factory.view",
-            "com.android.tv.settings",
-        )
-        return claimants.map { it.component.pkg.value }.toSet() == expected &&
+        return claimants.any { it.component.pkg.value == "com.google.android.apps.tv.launcherx" } &&
             claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
                 it.component.cls.endsWith(".RecoveryActivity") }
     }
@@ -320,7 +314,7 @@ replace_once(
     """            // Exact owner-reported TCL G13 / Android 14 claimant set: allow the guarded HOME trial.
             val tclG13 = base.copy(
                 device = "G13", brand = "TCL", manufacturer = "TCL",
-                fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keysUKN2.241110.001/AU10:user/release-keys"
+                fingerprint = "TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys"
             )
             add(Case("TCL G13 Android 14 guarded HOME trial", "tcl-43s5k", tclG13, owns, HomeBlock.WIZARD_WIFI))
             // 0.4.5: the remote's app buttons need launcherx on the BRAVIA VU3.""",
