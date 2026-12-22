@@ -714,3 +714,40 @@ replace_once(
             }""",
 )
 print("TCL G08/G13 now use the ordinary guarded HOME cleanup path, including stock launcher and SetupWraith disablement without Wi-Fi reconnection.")
+
+
+# 0.9.238: for the verified TCL normal path, assign and verify HOME first.
+# Only then switch off the old HOME, factory HOME claimants and SetupWraith, followed
+# by a second verification. The existing guarded section covers all these operations
+# and restores the original components/HOME automatically if the takeover fails.
+replace_once(
+    planner,
+    """            for (pkg in factoryHomes) disable(pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off ${name(pkg)}, which also answers the Home button")
+            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+            if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+            // WP4 (B5): the prior is the home screen the TV goes back to; never the chooser or a placeholder.""",
+    """            if (!tclNormalHome) {
+                for (pkg in factoryHomes) disable(pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off ${name(pkg)}, which also answers the Home button")
+                if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+            }
+            // WP4 (B5): the prior is the home screen the TV goes back to; never the chooser or a placeholder.""",
+)
+replace_once(
+    planner,
+    """            val to = if (deferYandexDisable && !isOff(stock.pkg)) {
+                disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Yandex Home after checking the new home screen")
+                step(Op.VerifyHome(launcher), null, GROUP_HOME, "Checking the new home screen after switching off Yandex", FailurePolicy.STOP_AND_ROLLBACK)
+            } else verifiedBeforeYandexDisable""",
+    """            val to = if (tclNormalHome) {
+                // TCL: the new HOME must be confirmed before disabling the old launcher or SetupWraith.
+                for (pkg in factoryHomes) disable(pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off ${name(pkg)}, which also answers the Home button")
+                if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+                step(Op.VerifyHome(launcher), null, GROUP_HOME, "Checking the new home screen after switching off the TV's own launcher and setup wizard", FailurePolicy.STOP_AND_ROLLBACK)
+            } else if (deferYandexDisable && !isOff(stock.pkg)) {
+                disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Yandex Home after checking the new home screen")
+                step(Op.VerifyHome(launcher), null, GROUP_HOME, "Checking the new home screen after switching off Yandex", FailurePolicy.STOP_AND_ROLLBACK)
+            } else verifiedBeforeYandexDisable""",
+)
+print("TCL normal HOME takeover now verifies our HOME before disabling stock HOME/SetupWraith, then verifies again under the same rollback guard.")
