@@ -165,3 +165,14 @@ if "fun undoRestartsTheRestoredStockHome()" not in tidy_data:
 
 print("Undo restores HOME prerequisites with STOP_AND_ROLLBACK and restarts the restored stock HOME; regression tests added.")
 
+
+# Update the two existing expectations for the corrected stock HOME restart.
+for filename, old, new in [
+    ("PlannerTest.kt",
+     'Op.RemoveFile(RemotePath(RemoteDir.OVERLAY, listOf("config.json"))), Op.RestartHome(launcher),',
+     'Op.RemoveFile(RemotePath(RemoteDir.OVERLAY, listOf("config.json"))), Op.RestartHome(stock),'),
+    ("SetupLookTest.kt",
+     'assertEquals(listOf(Op.RemoveFile(OverlayTransport.CONFIG), Op.RestartHome(launcher)), undo.takeLast(2))',
+     'assertEquals(listOf(Op.RemoveFile(OverlayTransport.CONFIG), Op.RestartHome(stock)), undo.takeLast(2))'),
+]:
+    replace_once(upstream / "core/planner/src/test/kotlin/tv/cleanyour/core/planner" / filename, old, new)
