@@ -83,15 +83,10 @@ replace_once(
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
-    """            assertEquals(c.block == HomeBlock.NONE, setup.choices.takeover, c.name)
-            assertEquals(c.block == HomeBlock.NONE, setup.choices.installLauncher, c.name)""",
-    """            val tclG13Trial = c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
-                c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
-                c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)
-            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
-            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
-            assertEquals(c.block == HomeBlock.NONE || tclG13Trial,
-                setup.choices.installLauncher, c.name)""",
+    """            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
+            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.installLauncher, c.name)""",
+    """            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
+            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.installLauncher, c.name)""",
 )
 replace_once(
     tests,
@@ -756,8 +751,13 @@ print("TCL normal HOME takeover now verifies our HOME before disabling stock HOM
 # 0.9.239: align regression fixtures with the verified TCL G13 normal HOME path.
 replace_once(
     tests,
-    """            assertEquals(c.block, m.extras.value.homeBlock, c.name)""",
-    """            assertEquals(if (tclG13Trial) HomeBlock.NONE else c.block, m.extras.value.homeBlock, c.name)""",
+    """            val setup = h.planner.requests.filterIsInstance<PlanRequest.Setup>().last()
+            assertEquals(c.block, m.extras.value.homeBlock, c.name)""",
+    """            val setup = h.planner.requests.filterIsInstance<PlanRequest.Setup>().last()
+            val tclG13Trial = c.profile == "tcl-43s5k" && c.facts.device.equals("G13", true) &&
+                c.facts.sdk == 34 && c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&
+                c.block in setOf(HomeBlock.WIZARD_WIFI, HomeBlock.WIZARD_WIFI_UNKNOWN)
+            assertEquals(if (tclG13Trial) HomeBlock.NONE else c.block, m.extras.value.homeBlock, c.name)""",
 )
 
 # Keep the Home Helper negative test explicitly on an unsupported Xiaomi profile.
