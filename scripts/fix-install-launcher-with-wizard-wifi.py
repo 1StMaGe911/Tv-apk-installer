@@ -352,17 +352,17 @@ replace_once(
             !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
             !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true) ||
             wizardWifi == WizardWifi.NOT_OWNER ||
-            profile.setupWraith?.value != "com.android.google.tungsten.setupwraith" ||
+            profile.setupWraith?.value != "com.google.android.tungsten.setupwraith" ||
             snapshot.home.resolved?.pkg?.value != "com.google.android.apps.tv.launcherx") return false
         val claimants = snapshot.home.claimants
         val expected = setOf(
             "com.google.android.apps.tv.launcherx",
-            "com.android.google.tungsten.setupwraith",
+            "com.google.android.tungsten.setupwraith",
             "com.tcl.factory.view",
             "com.android.tv.settings",
         )
         return claimants.map { it.component.pkg.value }.toSet() == expected &&
-            claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&
+            claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&
                 it.component.cls.endsWith(".RecoveryActivity") }""",
     """        // Match device identity and the two essential HOME claimants, not the complete
         // claimant set: Android/vendor updates can add harmless fallback claimants.
