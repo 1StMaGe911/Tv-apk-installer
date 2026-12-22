@@ -83,13 +83,6 @@ replace_once(
 tests = upstream / "core" / "flows" / "src" / "test" / "kotlin" / "tv" / "cleanyour" / "core" / "flows" / "SetupMachineTest.kt"
 replace_once(
     tests,
-    """            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
-            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.installLauncher, c.name)""",
-    """            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.takeover, c.name)
-            assertEquals(c.block == HomeBlock.NONE || tclG13Trial, setup.choices.installLauncher, c.name)""",
-)
-replace_once(
-    tests,
     """            if (c.block != HomeBlock.NONE) assertNull(setup.config, "${c.name}: no look without the new home screen")""",
     """            if (c.block != HomeBlock.NONE && !tclG13Trial) assertNull(setup.config, "${c.name}: no look without the new home screen")""",
 )
