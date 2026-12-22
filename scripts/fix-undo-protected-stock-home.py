@@ -115,8 +115,8 @@ replace_once(
 test_data = test.read_text(encoding="utf-8")
 if "fun undoStopsWhenStockHomeOrWizardCannotBeRestored()" not in test_data:
     test_data = test_data.replace(
-        "import tv.cleanyour.core.model.Snapshot\\n",
-        "import tv.cleanyour.core.model.Snapshot\\nimport tv.cleanyour.core.ops.FailurePolicy\\n"
+        "import tv.cleanyour.core.model.Snapshot\n",
+        "import tv.cleanyour.core.model.Snapshot\nimport tv.cleanyour.core.ops.FailurePolicy\n"
     )
     block = """
     @Test fun undoStopsWhenStockHomeOrWizardCannotBeRestored() {
@@ -143,9 +143,9 @@ if "fun undoStopsWhenStockHomeOrWizardCannotBeRestored()" not in test_data:
         assertEquals(Op.VerifyHome(stock), steps[setHome + 1].op)
     }
 """
-    if not test_data.endswith("}\\n"):
+    if not test_data.endswith("}\n"):
         raise SystemExit("Unexpected end of UndoSafetyTest.kt")
-    test_data = test_data[:-2] + block + "}\\n"
+    test_data = test_data[:-2] + block + "}\n"
     test.write_text(test_data, encoding="utf-8")
 
 # Regression: when the look is cleared, restart the original stock HOME, not
@@ -161,9 +161,9 @@ if "fun undoRestartsTheRestoredStockHome()" not in tidy_data:
         assertEquals(listOf(Op.RestartHome(stock)), restarts)
     }
 """
-    if not tidy_data.endswith("}\\n"):
+    if not tidy_data.endswith("}\n"):
         raise SystemExit("Unexpected end of UndoTidyTest.kt")
-    tidy_data = tidy_data[:-2] + block + "}\\n"
+    tidy_data = tidy_data[:-2] + block + "}\n"
     tidy_test.write_text(tidy_data, encoding="utf-8")
 
 print("Undo restores HOME prerequisites with STOP_AND_ROLLBACK and restarts the restored stock HOME; regression tests added.")
