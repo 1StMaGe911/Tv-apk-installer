@@ -596,3 +596,34 @@ replace_once(
 )
 
 print("0.9.206 guarded TCL G13 + opt-in beta HOME trial patches applied.")
+
+# 0.9.235: include the reported C755 / G08 firmware in the same guarded HOME
+# path. Do not treat all TCL devices as equivalent. Preserve stock HOME and wizard.
+risk = upstream / "core/planner/src/main/kotlin/tv/cleanyour/core/planner/HomeSwitchRisk.kt"
+replace_once(
+    risk,
+    '''        if (facts.sdk != 34 ||
+            !facts.device.equals("G13", true) ||
+            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||
+            !facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) ||''',
+    '''        val knownTclBuild =
+            (facts.device.equals("G13", true) && facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true)) ||
+            (facts.device.equals("G08", true) && facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001/", true))
+        if (facts.sdk != 34 || !knownTclBuild ||
+            !(facts.brand.equals("TCL", true) || facts.manufacturer.equals("TCL", true)) ||''',
+)
+# The G08 profile may have a different stock HOME activity; keep the existing
+# Google HOME and SetupWraith checks in isTclG13WizardHomeTrial.
+replace_once(
+    setup,
+    '''        val tclG13NormalHome = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
+            betaFacts.sdk == 34 && betaFacts.device.equals("G13", true) &&
+            (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&
+            betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true) &&''',
+    '''        val tclG13NormalHome = !cleanOnly && !helper && betaBlockAllowed && betaFacts != null &&
+            betaFacts.sdk == 34 &&
+            ((betaFacts.device.equals("G13", true) && betaFacts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", true)) ||
+             (betaFacts.device.equals("G08", true) && betaFacts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001/", true))) &&
+            (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&''',
+)
+print("TCL C755 G08 reported firmware added to guarded HOME eligibility.")
