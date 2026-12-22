@@ -322,8 +322,14 @@ replace_once(
 )
 replace_once(
     tests,
-    """                    val withStock = s.copy(packages = s.packages + (stock.pkg to tv.cleanyour.core.model.PackageState(tv.cleanyour.core.model.EnabledState.ENABLED, true, 1, null, false, false, null, false)),
-                        home = tv.cleanyour.core.model.HomeResolution(stock, listOf(tv.cleanyour.core.model.HomeClaimant(stock, 2))))""",
+    """                    val tclG13TrialFixture = c.facts.device.equals("G13", true) &&
+                c.facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/UKN2.241110.001/AU10:user/release-keys", true)
+            val homeClaimants = listOf(tv.cleanyour.core.model.HomeClaimant(stock, 2)) +
+                if (tclG13TrialFixture) listOf(tv.cleanyour.core.model.HomeClaimant(
+                    tv.cleanyour.core.model.Component(wizard, ".RecoveryActivity"), 1
+                )) else emptyList()
+            val withStock = s.copy(packages = s.packages + (stock.pkg to tv.cleanyour.core.model.PackageState(tv.cleanyour.core.model.EnabledState.ENABLED, true, 1, null, false, false, null, false)),
+                        home = tv.cleanyour.core.model.HomeResolution(stock, homeClaimants))""",
     """                    val tclTrial = c.name == "TCL G13 Android 14 guarded HOME trial"
                     val claimants = if (tclTrial) listOf(
                         tv.cleanyour.core.model.HomeClaimant(stock, 2),
