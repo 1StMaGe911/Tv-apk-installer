@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 424
-        versionName = "0.9.235" // Stop rollback when TV state cannot be verified
+        versionCode = 425
+        versionName = "0.9.236" // Fix false SetupWraith HOME block on verified TCL builds
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
