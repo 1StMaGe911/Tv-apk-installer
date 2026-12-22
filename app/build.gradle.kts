@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 423
-        versionName = "0.9.234" // Stop rollback when TV state cannot be verified
+        versionCode = 424
+        versionName = "0.9.235" // Stop rollback when TV state cannot be verified
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
