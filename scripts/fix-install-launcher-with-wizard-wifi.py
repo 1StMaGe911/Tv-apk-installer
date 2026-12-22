@@ -627,3 +627,11 @@ replace_once(
             (betaFacts.brand.equals("TCL", true) || betaFacts.manufacturer.equals("TCL", true)) &&''',
 )
 print("TCL C755 G08 reported firmware added to guarded HOME eligibility.")
+
+# The observed SetupWraith package is com.google.android.tungsten, not com.android.google.
+# Correct the generated runtime guard only (do not change earlier patch anchors).
+replace_once(
+    risk,
+    'claimants.any { it.component.pkg.value == "com.android.google.tungsten.setupwraith" &&',
+    'claimants.any { it.component.pkg.value == "com.google.android.tungsten.setupwraith" &&',
+)
