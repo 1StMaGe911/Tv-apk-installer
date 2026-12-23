@@ -42,15 +42,17 @@ jobs:
           curl --fail --location --silent --show-error "$LAUNCHER_URL" -o "$APK"
           echo "$EXPECTED_SHA256  $APK" | sha256sum --check
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          APKANALYZER=$(find "$ANDROID_HOME" -type f -name apkanalyzer | head -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
           test -x "$APKSIGNER"
-          test -x "$APKANALYZER"
+          test -x "$AAPT"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/launcher-signing.txt"
           ACTUAL_SIGNER=$(awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}' "$RUNNER_TEMP/launcher-signing.txt")
           test "$ACTUAL_SIGNER" = "$EXPECTED_SIGNER"
-          ACTUAL_APP_ID=$("$APKANALYZER" manifest application-id "$APK")
-          ACTUAL_VERSION_CODE=$("$APKANALYZER" manifest version-code "$APK")
-          ACTUAL_VERSION_NAME=$("$APKANALYZER" manifest version-name "$APK")
+          BADGING=$("$AAPT" dump badging "$APK")
+          PACKAGE_LINE=$(printf '%s\n' "$BADGING" | grep -m1 "^package:")
+          ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
+          ACTUAL_VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           echo "Launcher metadata: applicationId=$ACTUAL_APP_ID versionCode=$ACTUAL_VERSION_CODE versionName=$ACTUAL_VERSION_NAME"
           test "$ACTUAL_APP_ID" = "com.gathin.tvhome"
           test "$ACTUAL_VERSION_CODE" = "9"
