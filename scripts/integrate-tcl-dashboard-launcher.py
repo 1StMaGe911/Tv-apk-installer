@@ -7,10 +7,10 @@ import sys
 root = Path(__file__).resolve().parents[1]
 upstream = root / "vendor" / "cleanyourtv-app"
 apk = Path(sys.argv[1]).resolve()
-expected_sha = "e93dff2215374ae13229488d1021b7224f7aea39b555c250878a9ff500cc4c71"
+expected_sha = "7ed774a5a7a181f7b04278578ab9efd93f0d6e2158685de1d43786d0738d5f1c"
 launcher_signer = "c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01"
 curtain_signer = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"
-launcher_commit = "61a61c8d1ca95f4994782da778dfa01d742dd450"
+launcher_commit = "df1881db8d0613b1b188e0e175f905a8eb0de83a"
 
 import hashlib
 actual_sha = hashlib.sha256(apk.read_bytes()).hexdigest()
@@ -26,7 +26,7 @@ def replace_once(path: Path, old: str, new: str) -> None:
 
 pins = upstream / "core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt"
 replace_once(pins, 'const val UPSTREAM_COMMIT = "b06ab21105c49900cb1ed76b24414dba1e21d0db"', f'const val UPSTREAM_COMMIT = "{launcher_commit}"')
-replace_once(pins, "const val SIZE = 540_541L", "const val SIZE = 536_445L")
+replace_once(pins, "const val SIZE = 540_541L", "const val SIZE = 639_017L")
 replace_once(pins, 'const val SHA256 = "9fcc21c0eb81548c2432b3bf89c1d9c6b6ad17dcf7f7fc2e8d90d7ccbea7d60e"', f'const val SHA256 = "{expected_sha}"')
 replace_once(pins, 'const val SIGNER_SHA256 = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"', f'const val SIGNER_SHA256 = "{launcher_signer}"')
 replace_once(pins, "const val SIGNER_SHA256 = PinnedLauncher.SIGNER_SHA256", f'const val SIGNER_SHA256 = "{curtain_signer}"')
