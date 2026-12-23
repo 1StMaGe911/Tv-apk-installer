@@ -48,8 +48,17 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/launcher-signing.txt"
           ACTUAL_SIGNER=$(awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}' "$RUNNER_TEMP/launcher-signing.txt")
           test "$ACTUAL_SIGNER" = "$EXPECTED_SIGNER"
-          BADGING=$("$AAPT" dump badging "$APK")
-          PACKAGE_LINE=$(printf '%s\n' "$BADGING" | grep -m1 "^package:")
+          echo "Inspecting launcher manifest with $AAPT"
+          set +e
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/launcher-badging.txt" 2>&1
+          AAPT_STATUS=$?
+          set -e
+          cat "$RUNNER_TEMP/launcher-badging.txt"
+          if [ "$AAPT_STATUS" -ne 0 ]; then
+            echo "::error::aapt failed to inspect launcher manifest (exit $AAPT_STATUS)."
+            exit "$AAPT_STATUS"
+          fi
+          PACKAGE_LINE=$(grep -m1 "^package:" "$RUNNER_TEMP/launcher-badging.txt")
           ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
           ACTUAL_VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
           ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
@@ -327,7 +336,6 @@ jobs:
           LOCAL_SHA=$(sha256sum "$LOCAL_APK" | cut -d' ' -f1)
           PUBLISHED_SHA=""
           for attempt in 1 2 3 4 5; do
-            # GitHub's release API can update before the asset CDN finishes propagating an overwritten file.
             if curl --fail --location --silent --show-error \
               "${APK_URL}?verify=${GITHUB_RUN_ID}-${attempt}" -o published.apk; then
               PUBLISHED_SHA=$(sha256sum published.apk | cut -d' ' -f1)
