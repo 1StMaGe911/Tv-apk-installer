@@ -2057,6 +2057,15 @@ private fun configureRemoteKeyService(
             readTrackedSystemSetting(adb, "accessibility_enabled") == "1") {
             "Телевизор не подтвердил включение сервис обработки кнопок или изменился список других служб."
         }
+        if (serviceClass == "TclRemoteKeyService") {
+            // A setting entry alone is not proof: TCL firmware can leave an Accessibility helper unbound.
+            Thread.sleep(2000)
+            val accessibilityDump = readOnlyShellText(adb, "dumpsys accessibility")
+            require(accessibilityDump.contains("TclRemoteKeyService")) {
+                "TCL Remote helper записан в настройки, но Android не подтвердил его привязку. " +
+                    "Кнопки не считаются настроенными; проверь службу в специальных возможностях."
+            }
+        }
         return "Сервис $serviceClass включён. Сохранённые назначения готовы к работе."
     } else {
         val next = services.filterNot { it == component }
