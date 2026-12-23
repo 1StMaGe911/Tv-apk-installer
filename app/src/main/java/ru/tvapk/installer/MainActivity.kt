@@ -2023,6 +2023,9 @@ private fun configureRemoteKeyService(
     if (enabled) {
         val declared = try { shellText(adb, "dumpsys package $packageName | grep -F '$serviceClass'") } catch (_: Exception) { "" }
         require(declared.contains(serviceClass)) { "В установленной версии Launcher нет $serviceClass. Обнови модуль Clean Your TV." }
+        // TCL G10 can drop the secure-setting entry if Accessibility is enabled before PackageManager
+        // has registered the freshly installed service. Wait after confirming the declaration.
+        if (serviceClass == "TclRemoteKeyService") Thread.sleep(3000)
     }
     val current = readTrackedSystemSetting(adb, "enabled_accessibility_services").orEmpty()
     val services = current.split(":").filter { it.isNotBlank() }
