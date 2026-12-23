@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 434
-        versionName = "0.9.245" // Recover stock HOME when the saved SetHome prior is missing
+        versionCode = 435
+        versionName = "0.9.246" // Recover stock HOME when the saved SetHome prior is missing
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
