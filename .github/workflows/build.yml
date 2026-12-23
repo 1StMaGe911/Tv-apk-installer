@@ -1,5 +1,5 @@
 name: Собрать APK
-# v0.9.246: verifies and bundles the pinned TCL Dashboard launcher before signing.
+# v0.9.247: verifies and bundles the G10-compatible TCL Dashboard launcher before signing.
 
 on:
   workflow_dispatch:
