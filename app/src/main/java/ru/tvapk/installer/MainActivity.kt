@@ -2016,20 +2016,45 @@ private fun configureRemoteKeyService(
     enabled: Boolean,
     serviceClass: String
 ): String {
-    require(serviceClass in setOf("HomeKeyService", "InputKeyService")) { "Недопустимый сервис обработки кнопок." }
+    require(serviceClass in setOf("HomeKeyService", "InputKeyService", "TclRemoteKeyService")) { "Недопустимый сервис обработки кнопок." }
     val packageName = "com.gathin.tvhome"
     val component = "$packageName/.$serviceClass"
     require(shellText(adb, "pm path $packageName").contains("package:")) { "Clean Your TV Launcher не установлен." }
     if (enabled) {
         val declared = try { shellText(adb, "dumpsys package $packageName | grep -F '$serviceClass'") } catch (_: Exception) { "" }
         require(declared.contains(serviceClass)) { "В установленной версии Launcher нет $serviceClass. Обнови модуль Clean Your TV." }
+        // TCL G10 can drop the secure-setting entry if Accessibility is enabled before PackageManager
+        // has registered the freshly installed service. Wait after confirming the declaration.
+        if (serviceClass == "TclRemoteKeyService") Thread.sleep(3000)
     }
     val current = readTrackedSystemSetting(adb, "enabled_accessibility_services").orEmpty()
-    val services = current.split(":").filter { it.isNotBlank() }
-    require(services.all { it.matches(Regex("[A-Za-z0-9_.$/]+")) }) { "Неизвестный формат списка служб специальных возможностей; изменение отменено" }
-    val wasEnabled = component in services
+    val currentServices = current.split(":").filter { it.isNotBlank() }
+    require(currentServices.all { it.matches(Regex("[A-Za-z0-9_.$/]+")) }) { "Неизвестный формат списка служб специальных возможностей; изменение отменено" }
+    // G10's WindowManager-log reader must be the only Clean Your TV key helper: the existing
+    // HomeKeyService/InputKeyService filter steals held-volume repeats on this firmware.
+    val g10FilterHelpers = setOf(
+        "$packageName/.HomeKeyService", "$packageName/$packageName.HomeKeyService",
+        "$packageName/.InputKeyService", "$packageName/$packageName.InputKeyService"
+    )
+    val services = currentServices.filterNot {
+        enabled && serviceClass == "TclRemoteKeyService" && it in g10FilterHelpers
+    }
+    val wasEnabled = component in currentServices
+    val accessibilityAlreadyOn = readTrackedSystemSetting(adb, "accessibility_enabled") == "1"
+    if (enabled && serviceClass == "TclRemoteKeyService" && !accessibilityAlreadyOn &&
+        services.any { it != component }) {
+        throw IllegalStateException(
+            "Специальные возможности выключены, но в списке уже есть другие службы. " +
+                "Чтобы не включать их без разрешения, сначала включи службу кнопок TCL вручную."
+        )
+    }
     if (enabled) {
         try { shellText(adb, "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS") } catch (_: Exception) { }
+        if (serviceClass == "TclRemoteKeyService") {
+            // G10 adapter: log access plus the two TCL app-ops needed to bind after boot and launch from background.
+            shellText(adb, "pm grant $packageName android.permission.READ_LOGS")
+            shellText(adb, "cmd appops set $packageName SYSTEM_ALERT_WINDOW allow 2>/dev/null || true")
+        }
         try { shellText(adb, "cmd appops set $packageName AUTO_START allow 2>/dev/null || true; cmd appops set $packageName APP_AUTO_START allow 2>/dev/null || true; appops write-settings 2>/dev/null || true") } catch (_: Exception) { }
         val base = services.filterNot { it == component }
         val next = (base + component).distinct().joinToString(":")
@@ -2043,6 +2068,15 @@ private fun configureRemoteKeyService(
         require(verify.count { it == component } == 1 && verify.filterNot { it == component } == base &&
             readTrackedSystemSetting(adb, "accessibility_enabled") == "1") {
             "Телевизор не подтвердил включение сервис обработки кнопок или изменился список других служб."
+        }
+        if (serviceClass == "TclRemoteKeyService") {
+            // A setting entry alone is not proof: TCL firmware can leave an Accessibility helper unbound.
+            Thread.sleep(2000)
+            val accessibilityDump = readOnlyShellText(adb, "dumpsys accessibility")
+            require(accessibilityDump.contains("TclRemoteKeyService")) {
+                "TCL Remote helper записан в настройки, но Android не подтвердил его привязку. " +
+                    "Кнопки не считаются настроенными; проверь службу в специальных возможностях."
+            }
         }
         return "Сервис $serviceClass включён. Сохранённые назначения готовы к работе."
     } else {
@@ -2117,16 +2151,30 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     profile: TvModelProfile?
 ): String? {
     val mappings = profile?.remoteKeyMappings.orEmpty()
-    if (mappings.isEmpty()) return null
+    val manufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
+    val device = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
+    val product = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
+    val brand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
+    val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
+        (device.equals("G10", true) || product.startsWith("G10_4K", true))
+    if (mappings.isEmpty() && !isTclG10) return null
     val launcherInstalled = runCatching {
         readOnlyShellText(adb, "pm path com.gathin.tvhome").contains("package:")
     }.getOrDefault(false)
     if (!launcherInstalled) return null
     return runCatching {
-        "Пульт (${profile!!.id}): " +
-            applyLauncherRemoteMappings(context, adb, mappings.joinToString("\n"))
+        buildList {
+            if (mappings.isNotEmpty()) {
+                add("Пульт (${profile?.id ?: "модель"}): " +
+                    applyLauncherRemoteMappings(context, adb, mappings.joinToString("\n")))
+            }
+            if (isTclG10) {
+                add("TCL G10: " + configureRemoteKeyService(context, adb, true, "TclRemoteKeyService") +
+                    " Разрешение READ_LOGS выдано только этому адаптеру; клавиши не фильтруются.")
+            }
+        }.joinToString(" ")
     }.getOrElse { error ->
-        "⚠ Автонастройка кнопок профиля ${profile!!.id} не выполнена: ${errorText(error)}"
+        "⚠ Автонастройка кнопок ${profile?.id?.let { "профиля $it" } ?: "TCL G10"} не выполнена: ${errorText(error)}"
     }
 }
 
@@ -4003,6 +4051,21 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         } else ""
         return listOf("Clean Your TV Launcher уже назначен домашним экраном.", storeResult)
             .filter { it.isNotBlank() }.joinToString(" ")
+    }
+    val tclManufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
+    val tclBrand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
+    val tclDevice = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
+    val tclProduct = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
+    val isTclG10 = (tclManufacturer.equals("TCL", true) || tclBrand.equals("TCL", true)) &&
+        (tclDevice.equals("G10", true) || tclProduct.startsWith("G10_4K", true))
+    if (isTclG10 && currentPackage == "com.google.android.apps.tv.launcherx") {
+        val helperBound = runCatching {
+            readOnlyShellText(adb, "dumpsys accessibility").contains("TclRemoteKeyService")
+        }.getOrDefault(false)
+        require(helperBound) {
+            "Обнаружен TCL G10. Штатный Launcher пока не отключён: сначала установи обновлённый модуль Clean Your TV " +
+                "и проверь привязку службы «Кнопки пульта TCL». Это сохраняет работу кнопок Settings и приложений."
+        }
     }
     // These narrowly-scoped paths keep the stock HOME package enabled.
     // Haier MatrixTV EE must retain LauncherX because SetupWraith otherwise

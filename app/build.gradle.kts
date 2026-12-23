@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 435
-        versionName = "0.9.246" // Recover stock HOME when the saved SetHome prior is missing
+        versionCode = 436
+        versionName = "0.9.247" // Non-filtering TCL G10 remote helper
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
