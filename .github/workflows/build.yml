@@ -48,9 +48,13 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/launcher-signing.txt"
           ACTUAL_SIGNER=$(awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}' "$RUNNER_TEMP/launcher-signing.txt")
           test "$ACTUAL_SIGNER" = "$EXPECTED_SIGNER"
-          test "$("$APKANALYZER" manifest application-id "$APK")" = "com.gathin.tvhome"
-          test "$("$APKANALYZER" manifest version-code "$APK")" = "9"
-          test "$("$APKANALYZER" manifest version-name "$APK")" = "3.0"
+          ACTUAL_APP_ID=$("$APKANALYZER" manifest application-id "$APK")
+          ACTUAL_VERSION_CODE=$("$APKANALYZER" manifest version-code "$APK")
+          ACTUAL_VERSION_NAME=$("$APKANALYZER" manifest version-name "$APK")
+          echo "Launcher metadata: applicationId=$ACTUAL_APP_ID versionCode=$ACTUAL_VERSION_CODE versionName=$ACTUAL_VERSION_NAME"
+          test "$ACTUAL_APP_ID" = "com.gathin.tvhome"
+          test "$ACTUAL_VERSION_CODE" = "9"
+          test "$ACTUAL_VERSION_NAME" = "3.0"
           git -C vendor/cleanyourtv-app/third_party/cleanyourtv fetch https://github.com/1StMaGe911/cleanyourtv.git 61a61c8d1ca95f4994782da778dfa01d742dd450
           git -C vendor/cleanyourtv-app/third_party/cleanyourtv checkout --detach 61a61c8d1ca95f4994782da778dfa01d742dd450
           python3 scripts/integrate-tcl-dashboard-launcher.py "$APK"
