@@ -2028,9 +2028,18 @@ private fun configureRemoteKeyService(
         if (serviceClass == "TclRemoteKeyService") Thread.sleep(3000)
     }
     val current = readTrackedSystemSetting(adb, "enabled_accessibility_services").orEmpty()
-    val services = current.split(":").filter { it.isNotBlank() }
-    require(services.all { it.matches(Regex("[A-Za-z0-9_.$/]+")) }) { "Неизвестный формат списка служб специальных возможностей; изменение отменено" }
-    val wasEnabled = component in services
+    val currentServices = current.split(":").filter { it.isNotBlank() }
+    require(currentServices.all { it.matches(Regex("[A-Za-z0-9_.$/]+")) }) { "Неизвестный формат списка служб специальных возможностей; изменение отменено" }
+    // G10's WindowManager-log reader must be the only Clean Your TV key helper: the existing
+    // HomeKeyService/InputKeyService filter steals held-volume repeats on this firmware.
+    val g10FilterHelpers = setOf(
+        "$packageName/.HomeKeyService", "$packageName/$packageName.HomeKeyService",
+        "$packageName/.InputKeyService", "$packageName/$packageName.InputKeyService"
+    )
+    val services = currentServices.filterNot {
+        enabled && serviceClass == "TclRemoteKeyService" && it in g10FilterHelpers
+    }
+    val wasEnabled = component in currentServices
     val accessibilityAlreadyOn = readTrackedSystemSetting(adb, "accessibility_enabled") == "1"
     if (enabled && serviceClass == "TclRemoteKeyService" && !accessibilityAlreadyOn &&
         services.any { it != component }) {
