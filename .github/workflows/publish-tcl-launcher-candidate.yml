@@ -1,0 +1,45 @@
+name: Publish signed TCL launcher candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful launcher build run ID"
+        required: true
+        default: "51357900419"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download signed launcher artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p candidate
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name cleanyourtv-launcher-signed-candidate --dir candidate
+          test -s candidate/cleanyourtv-launcher-signed.apk
+          test -s candidate/signing-report.txt
+          grep -q 'certificate SHA-256 digest: c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01' candidate/signing-report.txt
+          sha256sum candidate/cleanyourtv-launcher-signed.apk
+
+      - name: Publish temporary prerelease asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="launcher-candidate-20261223-1"
+          gh release create "$TAG" \
+            candidate/cleanyourtv-launcher-signed.apk#cleanyourtv-launcher-signed.apk \
+            candidate/signing-report.txt#signing-report.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Internal TCL launcher candidate (not for installation)" \
+            --notes "Temporary transfer artifact for the Clean Your TV launcher integration. Not an end-user release." \
+            --prerelease
