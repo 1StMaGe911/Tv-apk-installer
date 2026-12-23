@@ -1,0 +1,75 @@
+name: Build TCL launcher with Clean Your TV signing key
+
+on:
+  workflow_dispatch:
+    inputs:
+      launcher_commit:
+        description: "Commit in 1StMaGe911/cleanyourtv to build"
+        required: true
+        default: "4150bac580f0a71543248c1e130500cb13b6e888"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout launcher fork
+        uses: actions/checkout@v4
+        with:
+          repository: 1StMaGe911/cleanyourtv
+          ref: ${{ inputs.launcher_commit }}
+          path: launcher-src
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-34 build-tools;34.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build launcher
+        working-directory: launcher-src/launcher
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+
+      - name: Sign with the existing Clean Your TV key
+        env:
+          KEY_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "${KEY_BASE64:-}" || { echo "::error::SIGNING_KEYSTORE_BASE64 is missing"; exit 1; }
+          test -n "${STORE_PASSWORD:-}" || { echo "::error::SIGNING_PASSWORD is missing"; exit 1; }
+          printf '%s' "$KEY_BASE64" | base64 --decode > signing.jks
+          keytool -list -keystore signing.jks -storepass "$STORE_PASSWORD" -alias tvapk >/dev/null
+          APK="launcher-src/launcher/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" sign --ks signing.jks --ks-type JKS --ks-key-alias tvapk \
+            --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --out cleanyourtv-launcher-signed.apk "$APK"
+          "$APKSIGNER" verify --verbose --print-certs cleanyourtv-launcher-signed.apk | tee signing-report.txt
+          sha256sum cleanyourtv-launcher-signed.apk
+          rm -f signing.jks
+
+      - name: Upload signed launcher candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanyourtv-launcher-signed-candidate
+          path: |
+            cleanyourtv-launcher-signed.apk
+            signing-report.txt
+          if-no-files-found: error
+          retention-days: 7
