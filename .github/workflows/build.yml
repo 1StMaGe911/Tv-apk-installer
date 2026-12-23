@@ -46,7 +46,8 @@ jobs:
           test -x "$APKSIGNER"
           test -x "$AAPT"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/launcher-signing.txt"
-          ACTUAL_SIGNER=$(awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}' "$RUNNER_TEMP/launcher-signing.txt")
+          ACTUAL_SIGNER=$(awk -F': ' '/certificate SHA-256 digest/ {print $NF; exit}' "$RUNNER_TEMP/launcher-signing.txt")
+          echo "Launcher signer SHA-256: $ACTUAL_SIGNER"
           test "$ACTUAL_SIGNER" = "$EXPECTED_SIGNER"
           echo "Inspecting launcher manifest with $AAPT"
           set +e
@@ -272,8 +273,8 @@ jobs:
           if [ -s previous-release.apk ]; then
             APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
             test -x "$APKSIGNER"
-            PREVIOUS_CERT=$("$APKSIGNER" verify --print-certs previous-release.apk | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')
-            CURRENT_CERT=$(awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}' signing-report.txt)
+            PREVIOUS_CERT=$("$APKSIGNER" verify --print-certs previous-release.apk | awk -F': ' '/certificate SHA-256 digest/ {print $NF; exit}')
+            CURRENT_CERT=$(awk -F': ' '/certificate SHA-256 digest/ {print $NF; exit}' signing-report.txt)
             if [ -z "$PREVIOUS_CERT" ] || [ "$PREVIOUS_CERT" != "$CURRENT_CERT" ]; then
               echo "::error::Signing certificate does not match the latest published APK."
               exit 1
