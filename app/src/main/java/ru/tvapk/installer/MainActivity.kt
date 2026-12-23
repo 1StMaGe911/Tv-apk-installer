@@ -2039,8 +2039,9 @@ private fun configureRemoteKeyService(
     if (enabled) {
         try { shellText(adb, "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS") } catch (_: Exception) { }
         if (serviceClass == "TclRemoteKeyService") {
-            // READ_LOGS is the narrowly-scoped G10 adapter's explicit ADB capability; no key filtering is used.
+            // G10 adapter: log access plus the two TCL app-ops needed to bind after boot and launch from background.
             shellText(adb, "pm grant $packageName android.permission.READ_LOGS")
+            shellText(adb, "cmd appops set $packageName SYSTEM_ALERT_WINDOW allow 2>/dev/null || true")
         }
         try { shellText(adb, "cmd appops set $packageName AUTO_START allow 2>/dev/null || true; cmd appops set $packageName APP_AUTO_START allow 2>/dev/null || true; appops write-settings 2>/dev/null || true") } catch (_: Exception) { }
         val base = services.filterNot { it == component }
