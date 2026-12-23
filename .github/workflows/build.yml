@@ -65,8 +65,8 @@ jobs:
           ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           echo "Launcher metadata: applicationId=$ACTUAL_APP_ID versionCode=$ACTUAL_VERSION_CODE versionName=$ACTUAL_VERSION_NAME"
           test "$ACTUAL_APP_ID" = "com.gathin.tvhome"
-          test "$ACTUAL_VERSION_CODE" = "9"
-          test "$ACTUAL_VERSION_NAME" = "3.0"
+          test "$ACTUAL_VERSION_CODE" = "17"
+          test "$ACTUAL_VERSION_NAME" = "3.8"
           git -C vendor/cleanyourtv-app/third_party/cleanyourtv fetch https://github.com/1StMaGe911/cleanyourtv.git df1881db8d0613b1b188e0e175f905a8eb0de83a
           git -C vendor/cleanyourtv-app/third_party/cleanyourtv checkout --detach df1881db8d0613b1b188e0e175f905a8eb0de83a
           python3 scripts/integrate-tcl-dashboard-launcher.py "$APK"
