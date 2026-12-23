@@ -60,7 +60,7 @@ jobs:
             exit "$AAPT_STATUS"
           fi
           PACKAGE_LINE=$(grep -m1 "^package:" "$RUNNER_TEMP/launcher-badging.txt")
-          ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
+          ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
           ACTUAL_VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
           ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           echo "Launcher metadata: applicationId=$ACTUAL_APP_ID versionCode=$ACTUAL_VERSION_CODE versionName=$ACTUAL_VERSION_NAME"
