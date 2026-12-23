@@ -1,12 +1,17 @@
 name: Build TCL launcher with Clean Your TV signing key
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/build-tcl-launcher.yml
   workflow_dispatch:
     inputs:
       launcher_commit:
         description: "Commit in 1StMaGe911/cleanyourtv to build"
         required: true
-        default: "4150bac580f0a71543248c1e130500cb13b6e888"
+        default: "61a61c8d1ca95f4994782da778dfa01d742dd450"
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: 1StMaGe911/cleanyourtv
-          ref: ${{ inputs.launcher_commit }}
+          ref: ${{ inputs.launcher_commit || '61a61c8d1ca95f4994782da778dfa01d742dd450' }}
           path: launcher-src
 
       - name: Set up Java
