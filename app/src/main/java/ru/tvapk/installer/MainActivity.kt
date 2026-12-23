@@ -4040,6 +4040,21 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         return listOf("Clean Your TV Launcher уже назначен домашним экраном.", storeResult)
             .filter { it.isNotBlank() }.joinToString(" ")
     }
+    val tclManufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
+    val tclBrand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
+    val tclDevice = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
+    val tclProduct = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
+    val isTclG10 = (tclManufacturer.equals("TCL", true) || tclBrand.equals("TCL", true)) &&
+        (tclDevice.equals("G10", true) || tclProduct.startsWith("G10_4K", true))
+    if (isTclG10 && currentPackage == "com.google.android.apps.tv.launcherx") {
+        val helperBound = runCatching {
+            readOnlyShellText(adb, "dumpsys accessibility").contains("TclRemoteKeyService")
+        }.getOrDefault(false)
+        require(helperBound) {
+            "Обнаружен TCL G10. Штатный Launcher пока не отключён: сначала установи обновлённый модуль Clean Your TV " +
+                "и проверь привязку службы «Кнопки пульта TCL». Это сохраняет работу кнопок Settings и приложений."
+        }
+    }
     // These narrowly-scoped paths keep the stock HOME package enabled.
     // Haier MatrixTV EE must retain LauncherX because SetupWraith otherwise
     // claims HOME through RecoveryActivity after LauncherX is disabled.
