@@ -2016,7 +2016,7 @@ private fun configureRemoteKeyService(
     enabled: Boolean,
     serviceClass: String
 ): String {
-    require(serviceClass in setOf("HomeKeyService", "InputKeyService")) { "Недопустимый сервис обработки кнопок." }
+    require(serviceClass in setOf("HomeKeyService", "InputKeyService", "TclRemoteKeyService")) { "Недопустимый сервис обработки кнопок." }
     val packageName = "com.gathin.tvhome"
     val component = "$packageName/.$serviceClass"
     require(shellText(adb, "pm path $packageName").contains("package:")) { "Clean Your TV Launcher не установлен." }
@@ -2028,8 +2028,20 @@ private fun configureRemoteKeyService(
     val services = current.split(":").filter { it.isNotBlank() }
     require(services.all { it.matches(Regex("[A-Za-z0-9_.$/]+")) }) { "Неизвестный формат списка служб специальных возможностей; изменение отменено" }
     val wasEnabled = component in services
+    val accessibilityAlreadyOn = readTrackedSystemSetting(adb, "accessibility_enabled") == "1"
+    if (enabled && serviceClass == "TclRemoteKeyService" && !accessibilityAlreadyOn &&
+        services.any { it != component }) {
+        throw IllegalStateException(
+            "Специальные возможности выключены, но в списке уже есть другие службы. " +
+                "Чтобы не включать их без разрешения, сначала включи службу кнопок TCL вручную."
+        )
+    }
     if (enabled) {
         try { shellText(adb, "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS") } catch (_: Exception) { }
+        if (serviceClass == "TclRemoteKeyService") {
+            // READ_LOGS is the narrowly-scoped G10 adapter's explicit ADB capability; no key filtering is used.
+            shellText(adb, "pm grant $packageName android.permission.READ_LOGS")
+        }
         try { shellText(adb, "cmd appops set $packageName AUTO_START allow 2>/dev/null || true; cmd appops set $packageName APP_AUTO_START allow 2>/dev/null || true; appops write-settings 2>/dev/null || true") } catch (_: Exception) { }
         val base = services.filterNot { it == component }
         val next = (base + component).distinct().joinToString(":")
@@ -2117,16 +2129,30 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     profile: TvModelProfile?
 ): String? {
     val mappings = profile?.remoteKeyMappings.orEmpty()
-    if (mappings.isEmpty()) return null
+    val manufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
+    val device = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
+    val product = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
+    val brand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
+    val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
+        (device.equals("G10", true) || product.startsWith("G10_4K", true))
+    if (mappings.isEmpty() && !isTclG10) return null
     val launcherInstalled = runCatching {
         readOnlyShellText(adb, "pm path com.gathin.tvhome").contains("package:")
     }.getOrDefault(false)
     if (!launcherInstalled) return null
     return runCatching {
-        "Пульт (${profile!!.id}): " +
-            applyLauncherRemoteMappings(context, adb, mappings.joinToString("\n"))
+        buildList {
+            if (mappings.isNotEmpty()) {
+                add("Пульт (${profile?.id ?: "модель"}): " +
+                    applyLauncherRemoteMappings(context, adb, mappings.joinToString("\n")))
+            }
+            if (isTclG10) {
+                add("TCL G10: " + configureRemoteKeyService(context, adb, true, "TclRemoteKeyService") +
+                    " Разрешение READ_LOGS выдано только этому адаптеру; клавиши не фильтруются.")
+            }
+        }.joinToString(" ")
     }.getOrElse { error ->
-        "⚠ Автонастройка кнопок профиля ${profile!!.id} не выполнена: ${errorText(error)}"
+        "⚠ Автонастройка кнопок ${profile?.id?.let { "профиля $it" } ?: "TCL G10"} не выполнена: ${errorText(error)}"
     }
 }
 
