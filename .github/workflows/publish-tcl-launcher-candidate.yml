@@ -1,12 +1,17 @@
 name: Publish signed TCL launcher candidate
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-tcl-launcher-candidate.yml
   workflow_dispatch:
     inputs:
       source_run_id:
         description: "Successful launcher build run ID"
         required: true
-        default: "51357900419"
+        default: "51361345534"
 
 permissions:
   actions: read
@@ -28,14 +33,14 @@ jobs:
           test -s candidate/cleanyourtv-launcher-signed.apk
           test -s candidate/signing-report.txt
           grep -q 'certificate SHA-256 digest: c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01' candidate/signing-report.txt
-          sha256sum candidate/cleanyourtv-launcher-signed.apk
+          echo "e93dff2215374ae13229488d1021b7224f7aea39b555c250878a9ff500cc4c71  candidate/cleanyourtv-launcher-signed.apk" | sha256sum -c -
 
       - name: Publish temporary prerelease asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="launcher-candidate-20261223-1"
+          TAG="launcher-candidate-20261223-2"
           gh release create "$TAG" \
             candidate/cleanyourtv-launcher-signed.apk#cleanyourtv-launcher-signed.apk \
             candidate/signing-report.txt#signing-report.txt \
