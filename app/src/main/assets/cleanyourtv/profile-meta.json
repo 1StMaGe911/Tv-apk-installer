@@ -10787,7 +10787,8 @@
         }
       },
       "remoteKeyMappings": [
-        "83:settings"
+        "83:settings",
+        "4001:com.tcl.tv"
       ]
     },
     "tcl-55s470g": {
