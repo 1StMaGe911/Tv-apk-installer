@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 442
-        versionName = "0.9.253" // Preserve enabled accessibility services and enable launcher HomeKeyService
+        versionCode = 443
+        versionName = "0.9.254" // TCL G08 Settings key opens Clean Your TV quick panel
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
