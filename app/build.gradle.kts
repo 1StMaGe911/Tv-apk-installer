@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 451
-        versionName = "0.9.262" // Harden TCL G10 key-service detection // Support alternate TCL G10 TV key code
+        versionCode = 452
+        versionName = "0.9.263" // Generic Android TV and Google TV remote-key defaults
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
