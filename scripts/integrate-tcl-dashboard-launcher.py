@@ -41,6 +41,8 @@ shutil.copyfile(apk, asset)
 
 launcher_test = upstream / "core/trust/src/test/kotlin/tv/cleanyour/core/trust/LauncherPinTest.kt"
 replace_once(launcher_test, "b06ab21105c49900cb1ed76b24414dba1e21d0db", launcher_commit)
+replace_once(launcher_test, "assertEquals(9L, artifact.versionCode)", "assertEquals(17L, artifact.versionCode)")
+replace_once(launcher_test, 'assertEquals("3.0", artifact.versionName)', 'assertEquals("3.8", artifact.versionName)')
 
 curtain_test = upstream / "core/trust/src/test/kotlin/tv/cleanyour/core/trust/CurtainPinTest.kt"
 replace_once(curtain_test,
