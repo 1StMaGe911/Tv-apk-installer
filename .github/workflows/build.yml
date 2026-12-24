@@ -31,7 +31,7 @@ jobs:
 
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
-      - name: Дождаться успешной подписанной сборки лаунчера 3.13
+      - name: Дождаться успешной подписанной сборки лаунчера 3.14
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -58,7 +58,7 @@ jobs:
           run-id: 51566997717
           github-token: ${{ github.token }}
 
-      - name: Интегрировать проверенный TCL Dashboard Launcher 3.13
+      - name: Интегрировать проверенный TCL Dashboard Launcher 3.14
         env:
           EXPECTED_SIGNER: c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01
         run: |
