@@ -2169,13 +2169,35 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     adb: Dadb,
     profile: TvModelProfile?
 ): String? {
-    val mappings = profile?.remoteKeyMappings.orEmpty()
+    val mappings = profile?.remoteKeyMappings.orEmpty().toMutableList()
     val manufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
     val device = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
     val product = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
     val brand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
     val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
         (device.equals("G10", true) || product.startsWith("G10_4K", true))
+    val platform = profile?.platform?.uppercase(Locale.ROOT)
+    val isAndroidTvFamily = platform == "ANDROID_TV" || platform == "GOOGLE_TV"
+
+    // Generic Android/Google TV fallback: KEYCODE_SETTINGS (176) is the Android
+    // standard. Keep vendor-specific settings mappings too; never guess a vendor code.
+    if (isAndroidTvFamily && !isTclG10 &&
+        mappings.none { it.removePrefix("hold:").removePrefix("front:").startsWith("176:settings") }) {
+        mappings += "176:settings"
+    }
+
+    // KEYCODE_TV (170) is the standard Android TV key. Map it only when this
+    // exact profile declares a Live TV app and the package is installed on this device.
+    val liveTvPackage = profile?.liveTvPackage
+    if (isAndroidTvFamily && !isTclG10 && !liveTvPackage.isNullOrBlank() &&
+        liveTvPackage.matches(Regex("[A-Za-z0-9._]+")) &&
+        mappings.none { it.removePrefix("hold:").removePrefix("front:").endsWith(":$liveTvPackage") }) {
+        val installed = runCatching {
+            readOnlyShellText(adb, "pm path $liveTvPackage").contains("package:")
+        }.getOrDefault(false)
+        if (installed) mappings += "170:$liveTvPackage"
+    }
+
     if (mappings.isEmpty() && !isTclG10) return null
     val launcherInstalled = runCatching {
         readOnlyShellText(adb, "pm path com.gathin.tvhome").contains("package:")
@@ -4752,6 +4774,7 @@ private data class TvModelProfile(
     val neverDisable: Set<String>,
     val packages: Map<String, TvProfilePackage>,
     val remoteKeyMappings: List<String>,
+    val liveTvPackage: String?,
     val testedBy: String,
     val testedFirmware: String,
     val rebootTested: Boolean,
@@ -4839,6 +4862,7 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                         mappings.optString(index).takeIf { it.isNotBlank() }
                     }
                 } else emptyList(),
+                liveTvPackage = item.optString("liveTv").takeIf { it.isNotBlank() && it != "null" },
                 testedBy = tested.optString("by", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указано",
                 testedFirmware = tested.optString("firmware", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указана",
                 rebootTested = tested.optBoolean("rebootTested", false),
