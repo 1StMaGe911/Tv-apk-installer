@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 443
-        versionName = "0.9.254" // TCL G08 Settings key opens Clean Your TV quick panel
+        versionCode = 444
+        versionName = "0.9.255" // Verify TCL G08 Settings key panel and service binding during auto setup
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
