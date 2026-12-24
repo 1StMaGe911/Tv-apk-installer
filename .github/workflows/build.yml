@@ -75,8 +75,8 @@ jobs:
           test "$ACTUAL_APP_ID" = "com.gathin.tvhome"
           test "$ACTUAL_VERSION_CODE" = "17"
           test "$ACTUAL_VERSION_NAME" = "3.8"
-          git -C vendor/cleanyourtv-app/third_party/cleanyourtv fetch https://github.com/1StMaGe911/cleanyourtv.git d5ce538dccbb3ab04eec7c8779f2e17ba5d4ea97
-          git -C vendor/cleanyourtv-app/third_party/cleanyourtv checkout --detach d5ce538dccbb3ab04eec7c8779f2e17ba5d4ea97
+          # Keep the profile/source submodule at its pinned upstream commit (b06ab21).
+          # The signed launcher APK is integrated separately; never replace the whole source tree.
           python3 scripts/integrate-tcl-dashboard-launcher.py "$APK"
       - name: Проверить, что основное приложение предназначено только для телефона
         run: python3 scripts/verify-phone-only-manifest.py
