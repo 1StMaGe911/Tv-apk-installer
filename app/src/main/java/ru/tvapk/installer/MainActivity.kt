@@ -2197,6 +2197,18 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     }
 }
 
+private fun applyFinalProfileRemoteKeyMappings(context: Context, adb: Dadb): String {
+    val profile = matchTvModelProfile(readTvDetails(adb), loadTvModelProfiles(context))?.profile
+    if (profile?.remoteKeyMappings.isNullOrEmpty()) {
+        return "Финальный этап кнопок пропущен: для этой модели нет профильных назначений."
+    }
+    val result = applyProfileRemoteKeyMappingsIfAvailable(context, adb, profile)
+    require(!result.isNullOrBlank() && !result.startsWith("⚠")) {
+        result ?: "Не удалось применить профильные назначения кнопок на финальном этапе."
+    }
+    return "Финальная проверка после настройки служб: $result"
+}
+
 private fun disableLauncherRemoteMappings(adb: Dadb): String {
     val config = readCurrentLauncherConfig(adb)
     config.remove("app_keys")
@@ -4110,11 +4122,14 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     val currentPackage = currentHome.substringBefore("/")
     if (currentPackage == CLEAN_TV_LAUNCHER_PACKAGE) {
         val homeKeySetup = enableCleanYourTvHomeKeyService(adb)
+        // Apply profile key mappings last: service activation and HOME handover may
+        // rewrite Accessibility state, so the gear-key handler is restored afterwards.
+        val finalKeySetup = applyFinalProfileRemoteKeyMappings(context, adb)
         val storeResult = if (isSberSaluteTv(adb)) {
             runCatching { ensureSberAppStoreShortcut(context, adb) }
                 .getOrElse { "Не удалось автоматически добавить магазин Sber: ${errorText(it)}" }
         } else ""
-        return listOf("Clean Your TV Launcher уже назначен домашним экраном.", homeKeySetup, storeResult)
+        return listOf("Clean Your TV Launcher уже назначен домашним экраном.", homeKeySetup, finalKeySetup, storeResult)
             .filter { it.isNotBlank() }.joinToString(" ")
     }
     val tclManufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
@@ -4241,17 +4256,22 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             runCatching { ensureSberAppStoreShortcut(context, adb) }
                 .getOrElse { "Магазин Sber не добавлен автоматически: ${errorText(it)}" }
         } else ""
+        // This is deliberately the last device-configuration operation: preserve
+        // the TV-key mapping and restore the Settings panel only after all helpers
+        // and HOME handover have completed.
+        val finalKeySetup = applyFinalProfileRemoteKeyMappings(context, adb)
         return if (keepStockLauncherEnabled) {
             val reason = if (isHaierMatrixTvEe(adb)) {
                 "Google LauncherX оставлен включённым, чтобы SetupWraith не перехватил HOME."
             } else {
                 "Yandex Home оставлен установленным и включённым."
             }
-            "Clean Your TV Launcher назначен главным экраном. $reason Возврат доступен через кнопку аварийного восстановления."
+            "Clean Your TV Launcher назначен главным экраном. $reason $finalKeySetup Возврат доступен через кнопку аварийного восстановления."
         } else {
             listOf(
                 "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката.",
                 homeKeySetup,
+                finalKeySetup,
                 sberStoreResult
             ).filter { it.isNotBlank() }.joinToString(" ")
         }
