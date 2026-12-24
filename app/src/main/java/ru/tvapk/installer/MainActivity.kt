@@ -2199,10 +2199,12 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
 
 private fun applyFinalProfileRemoteKeyMappings(context: Context, adb: Dadb): String {
     val profile = matchTvModelProfile(readTvDetails(adb), loadTvModelProfiles(context))?.profile
-    if (profile?.remoteKeyMappings.isNullOrEmpty()) {
+    // Run the device-level fallback even when profile matching is ambiguous: TCL G10
+    // has its own narrowly-scoped non-filtering key service and must not depend on catalog matching.
+    val result = applyProfileRemoteKeyMappingsIfAvailable(context, adb, profile)
+    if (result.isNullOrBlank() && profile?.remoteKeyMappings.isNullOrEmpty()) {
         return "Финальный этап кнопок пропущен: для этой модели нет профильных назначений."
     }
-    val result = applyProfileRemoteKeyMappingsIfAvailable(context, adb, profile)
     return if (result.isNullOrBlank() || result.startsWith("⚠")) {
         "⚠ Финальная настройка кнопок не подтверждена: ${result ?: "нет результата"}"
     } else {
