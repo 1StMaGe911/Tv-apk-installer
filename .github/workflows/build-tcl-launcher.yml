@@ -11,7 +11,7 @@ on:
       launcher_commit:
         description: "Commit in 1StMaGe911/cleanyourtv to build"
         required: true
-        default: "6c1daf77dafebd3784f90f539b55402dc6544d4a"
+        default: "a2529918be24eab653396d693a2721b80f4785f3"
 
 permissions:
   contents: read
