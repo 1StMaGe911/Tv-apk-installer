@@ -11513,7 +11513,10 @@
           "category": "screensaver",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "KEYCODE_NOTIFICATION:settings"
+      ]
     },
     "tcl-g03-google-tv": {
       "match": {
