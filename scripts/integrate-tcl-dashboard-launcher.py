@@ -9,7 +9,7 @@ upstream = root / "vendor" / "cleanyourtv-app"
 apk = Path(sys.argv[1]).resolve()
 launcher_signer = "c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01"
 curtain_signer = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"
-launcher_commit = "6c1daf77dafebd3784f90f539b55402dc6544d4a"
+launcher_commit = "a2529918be24eab653396d693a2721b80f4785f3"
 
 import hashlib
 actual_sha = hashlib.sha256(apk.read_bytes()).hexdigest()
@@ -23,10 +23,10 @@ def replace_once(path: Path, old: str, new: str) -> None:
 
 pins = upstream / "core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt"
 replace_once(pins, 'const val UPSTREAM_COMMIT = "b06ab21105c49900cb1ed76b24414dba1e21d0db"', f'const val UPSTREAM_COMMIT = "{launcher_commit}"')
-replace_once(pins, "const val SIZE = 540_541L", f"const val SIZE = {apk.stat().st_size}L")
-replace_once(pins, "const val VERSION_CODE = 9L", "const val VERSION_CODE = 21L")
-replace_once(pins, 'const val VERSION_NAME = "3.0"', 'const val VERSION_NAME = "3.12"')
-replace_once(pins, "launcher 3.0 (versionCode 9)", "launcher 3.12 (versionCode 21)")
+replace_once(pins, "const val SIZE = 449_000L", f"const val SIZE = {apk.stat().st_size}L")
+replace_once(pins, "const val VERSION_CODE = 9L", "const val VERSION_CODE = 22L")
+replace_once(pins, 'const val VERSION_NAME = "3.0"', 'const val VERSION_NAME = "3.13"')
+replace_once(pins, "launcher 3.0 (versionCode 9)", "launcher 3.13 (versionCode 22)")
 replace_once(pins, 'const val SHA256 = "9fcc21c0eb81548c2432b3bf89c1d9c6b6ad17dcf7f7fc2e8d90d7ccbea7d60e"', f'const val SHA256 = "{actual_sha}"')
 replace_once(pins, 'const val SIGNER_SHA256 = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"', f'const val SIGNER_SHA256 = "{launcher_signer}"')
 replace_once(pins, "const val SIGNER_SHA256 = PinnedLauncher.SIGNER_SHA256", f'const val SIGNER_SHA256 = "{curtain_signer}"')
@@ -38,8 +38,8 @@ shutil.copyfile(apk, asset)
 
 launcher_test = upstream / "core/trust/src/test/kotlin/tv/cleanyour/core/trust/LauncherPinTest.kt"
 replace_once(launcher_test, "b06ab21105c49900cb1ed76b24414dba1e21d0db", launcher_commit)
-replace_once(launcher_test, "assertEquals(9L, artifact.versionCode)", "assertEquals(21L, artifact.versionCode)")
-replace_once(launcher_test, 'assertEquals("3.0", artifact.versionName)', 'assertEquals("3.12", artifact.versionName)')
+replace_once(launcher_test, "assertEquals(9L, artifact.versionCode)", "assertEquals(22L, artifact.versionCode)")
+replace_once(launcher_test, 'assertEquals("3.0", artifact.versionName)', 'assertEquals("3.13", artifact.versionName)')
 
 curtain_test = upstream / "core/trust/src/test/kotlin/tv/cleanyour/core/trust/CurtainPinTest.kt"
 replace_once(curtain_test,
