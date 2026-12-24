@@ -31,6 +31,31 @@ internal object TvPlatformClassifier {
     private const val LEANBACK_FEATURE = "android.software.leanback"
     private const val TELEVISION_HARDWARE_FEATURE = "android.hardware.type.television"
 
+    /**
+     * Allows the generic Settings-key fallback only on Android TV / Google TV.
+     * Mixed Android TV / Fire TV brand profiles are resolved using the actual
+     * device signals; a Fire TV classification always wins.
+     */
+    fun supportsGenericRemoteKeyDefaults(
+        profilePlatform: String?,
+        detectedPlatform: TvPlatformKind
+    ): Boolean {
+        if (detectedPlatform == TvPlatformKind.FIRE_TV) return false
+        val label = profilePlatform?.trim()?.uppercase(java.util.Locale.ROOT).orEmpty()
+        if (label.startsWith("FIRE") || label.contains("FIRE OS")) return false
+        return when {
+            label == "ANDROID_TV" || label == "GOOGLE_TV" -> true
+            label.contains("FIRE TV") ->
+                detectedPlatform == TvPlatformKind.ANDROID_TV ||
+                    detectedPlatform == TvPlatformKind.GOOGLE_TV
+            label.startsWith("ANDROID TV") || label.startsWith("GOOGLE TV") -> true
+            label.isBlank() ->
+                detectedPlatform == TvPlatformKind.ANDROID_TV ||
+                    detectedPlatform == TvPlatformKind.GOOGLE_TV
+            else -> false
+        }
+    }
+
     fun classify(signals: TvPlatformSignals): TvPlatformKind {
         val amazonDevice = signals.manufacturer.equals("Amazon", ignoreCase = true) ||
             signals.brand.equals("Amazon", ignoreCase = true) ||
