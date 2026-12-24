@@ -2111,6 +2111,9 @@ private fun applyLauncherRemoteMappings(context: Context, adb: Dadb, raw: String
         val merged = (0 until existing.length()).mapNotNull { existing.optInt(it).takeIf { code -> code > 0 } }
             .plus(settingsCodes).distinct()
         config.put("settings_key_keycodes", JSONArray(merged))
+        // On this explicitly mapped TCL profile, route the physical Settings key
+        // to Clean Your TV's floating panel instead of Android system Settings.
+        config.put("settings_key_panel", true)
     }
 
     val appEntries = entries.filterNot { entry ->
