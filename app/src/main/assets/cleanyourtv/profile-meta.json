@@ -3335,10 +3335,7 @@
           "category": "preloads",
           "ask": false
         }
-      },
-      "remoteKeyMappings": [
-        "83:settings"
-      ]
+      }
     },
     "insignia-ns55f301na25": {
       "match": {
@@ -10790,8 +10787,7 @@
         }
       },
       "remoteKeyMappings": [
-        "83:settings",
-        "4001:com.tcl.tv"
+        "83:settings"
       ]
     },
     "tcl-55s470g": {
@@ -12530,8 +12526,7 @@
         }
       },
       "remoteKeyMappings": [
-        "83:settings",
-        "4001:com.tcl.tv"
+        "83:settings"
       ]
     },
     "tcl-uniontv-latin-america": {
