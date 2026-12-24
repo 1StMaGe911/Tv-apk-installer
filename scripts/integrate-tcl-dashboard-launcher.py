@@ -27,9 +27,9 @@ def replace_once(path: Path, old: str, new: str) -> None:
 pins = upstream / "core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt"
 replace_once(pins, 'const val UPSTREAM_COMMIT = "b06ab21105c49900cb1ed76b24414dba1e21d0db"', f'const val UPSTREAM_COMMIT = "{launcher_commit}"')
 replace_once(pins, "const val SIZE = 540_541L", "const val SIZE = 647_209L")
-replace_once(pins, "const val VERSION_CODE = 9L", "const val VERSION_CODE = 17L")
-replace_once(pins, 'const val VERSION_NAME = "3.0"', 'const val VERSION_NAME = "3.8"')
-replace_once(pins, "launcher 3.0 (versionCode 9)", "launcher 3.8 (versionCode 17)")
+replace_once(pins, "const val VERSION_CODE = 9L", "const val VERSION_CODE = 18L")
+replace_once(pins, 'const val VERSION_NAME = "3.0"', 'const val VERSION_NAME = "3.9"')
+replace_once(pins, "launcher 3.0 (versionCode 9)", "launcher 3.9 (versionCode 18)")
 replace_once(pins, 'const val SHA256 = "9fcc21c0eb81548c2432b3bf89c1d9c6b6ad17dcf7f7fc2e8d90d7ccbea7d60e"', f'const val SHA256 = "{expected_sha}"')
 replace_once(pins, 'const val SIGNER_SHA256 = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"', f'const val SIGNER_SHA256 = "{launcher_signer}"')
 replace_once(pins, "const val SIGNER_SHA256 = PinnedLauncher.SIGNER_SHA256", f'const val SIGNER_SHA256 = "{curtain_signer}"')
@@ -41,8 +41,8 @@ shutil.copyfile(apk, asset)
 
 launcher_test = upstream / "core/trust/src/test/kotlin/tv/cleanyour/core/trust/LauncherPinTest.kt"
 replace_once(launcher_test, "b06ab21105c49900cb1ed76b24414dba1e21d0db", launcher_commit)
-replace_once(launcher_test, "assertEquals(9L, artifact.versionCode)", "assertEquals(17L, artifact.versionCode)")
-replace_once(launcher_test, 'assertEquals("3.0", artifact.versionName)', 'assertEquals("3.8", artifact.versionName)')
+replace_once(launcher_test, "assertEquals(9L, artifact.versionCode)", "assertEquals(18L, artifact.versionCode)")
+replace_once(launcher_test, 'assertEquals("3.0", artifact.versionName)', 'assertEquals("3.9", artifact.versionName)')
 
 curtain_test = upstream / "core/trust/src/test/kotlin/tv/cleanyour/core/trust/CurtainPinTest.kt"
 replace_once(curtain_test,
