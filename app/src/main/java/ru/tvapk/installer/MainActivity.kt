@@ -4862,7 +4862,7 @@ private fun loadTvModelProfiles(context: Context): List<TvModelProfile> {
                         mappings.optString(index).takeIf { it.isNotBlank() }
                     }
                 } else emptyList(),
-                liveTvPackage = item.optString("liveTv").takeIf { it.isNotBlank() && it != "null" },
+                liveTvPackage = if (isBundledProfile) item.optString("liveTv").takeIf { it.isNotBlank() && it != "null" } else null,
                 testedBy = tested.optString("by", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указано",
                 testedFirmware = tested.optString("firmware", "").takeIf { it.isNotBlank() && it != "null" } ?: "не указана",
                 rebootTested = tested.optBoolean("rebootTested", false),
