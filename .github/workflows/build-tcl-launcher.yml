@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: 1StMaGe911/cleanyourtv
-          ref: ${{ inputs.launcher_commit || '6c1daf77dafebd3784f90f539b55402dc6544d4a' }}
+          ref: ${{ inputs.launcher_commit || 'a2529918be24eab653396d693a2721b80f4785f3' }}
           path: launcher-src
 
       - name: Set up Java
