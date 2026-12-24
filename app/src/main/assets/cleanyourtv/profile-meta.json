@@ -3335,7 +3335,10 @@
           "category": "preloads",
           "ask": false
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "insignia-ns55f301na25": {
       "match": {
@@ -10037,7 +10040,10 @@
           "category": "preloads",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-43ep660": {
       "match": {
@@ -10138,7 +10144,10 @@
           "category": "casting",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-43s5k": {
       "match": {
@@ -10357,7 +10366,10 @@
           "category": "streaming",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-50ep680": {
       "match": {
@@ -10465,7 +10477,10 @@
           "category": "preloads",
           "ask": false
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-55c715": {
       "match": {
@@ -10582,7 +10597,10 @@
           "category": "screensaver",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-55c815": {
       "match": {
@@ -10678,7 +10696,10 @@
           "category": "streaming",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-55p7k": {
       "match": {
@@ -10767,7 +10788,11 @@
           "category": "brand",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings",
+        "4001:com.tcl.tv"
+      ]
     },
     "tcl-55s470g": {
       "match": {
@@ -10883,7 +10908,11 @@
           "category": "other",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings",
+        "4001:com.tcl.tv"
+      ]
     },
     "tcl-65c725": {
       "match": {
@@ -10983,7 +11012,10 @@
           "category": "home",
           "ask": false
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-65c735": {
       "match": {
@@ -11098,7 +11130,10 @@
           "category": "casting",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-ak30a5": {
       "match": {
@@ -11265,7 +11300,10 @@
           "category": "streaming",
           "ask": false
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-beyondtv-rt2851": {
       "match": {
@@ -11350,7 +11388,10 @@
           "category": "brand",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-beyondtv2-latin-america": {
       "match": {
@@ -11390,7 +11431,10 @@
           "ask": false
         }
       },
-      "packages": {}
+      "packages": {},
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-c755-google-tv": {
       "match": {
@@ -11515,7 +11559,8 @@
         }
       },
       "remoteKeyMappings": [
-        "KEYCODE_NOTIFICATION:settings"
+        "KEYCODE_NOTIFICATION:settings",
+        "4001:com.tcl.tv"
       ]
     },
     "tcl-g03-google-tv": {
@@ -11649,7 +11694,10 @@
           "category": "casting",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-g05-google-tv": {
       "match": {
@@ -11762,7 +11810,10 @@
           "category": "tracking",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-g07-google-tv": {
       "match": {
@@ -11887,7 +11938,10 @@
           "category": "screensaver",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-g08-eu-android12": {
       "match": {
@@ -12012,7 +12066,11 @@
           "category": "screensaver",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings",
+        "4001:com.tcl.tv"
+      ]
     },
     "tcl-g09-google-tv": {
       "match": {
@@ -12161,7 +12219,10 @@
           "category": "casting",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "tcl-g10-google-tv": {
       "match": {
@@ -12239,7 +12300,11 @@
           "category": "screensaver",
           "ask": false
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings",
+        "4001:com.tcl.tv"
+      ]
     },
     "tcl-q10g-pro": {
       "match": {
@@ -12463,7 +12528,11 @@
           "category": "streaming",
           "ask": false
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings",
+        "4001:com.tcl.tv"
+      ]
     },
     "tcl-uniontv-latin-america": {
       "match": {
@@ -12581,7 +12650,10 @@
           "category": "brand",
           "ask": true
         }
-      }
+      },
+      "remoteKeyMappings": [
+        "83:settings"
+      ]
     },
     "telesystem-ont2hd": {
       "match": {
