@@ -2138,9 +2138,25 @@ private fun applyLauncherRemoteMappings(context: Context, adb: Dadb, raw: String
     if (appEntries.isEmpty()) config.remove("app_keys") else config.put("app_keys", JSONArray(appEntries))
     config.put("key_filter", true)
     val restart = writeLauncherConfig(adb, config)
+    if (settingsCodes.isNotEmpty()) {
+        val saved = readCurrentLauncherConfig(adb)
+        val savedCodes = saved.optJSONArray("settings_key_keycodes") ?: JSONArray()
+        val verifiedCodes = (0 until savedCodes.length()).mapNotNull { savedCodes.optInt(it).takeIf { code -> code > 0 } }
+        require(settingsCodes.all { it in verifiedCodes } && saved.optBoolean("settings_key_panel", false)) {
+            "Launcher не подтвердил сохранение назначения шестерёнки и режима боковой панели."
+        }
+    }
     val service = if (settingsCodes.isNotEmpty() || appEntries.isNotEmpty()) {
         configureRemoteKeyService(context, adb, true, "HomeKeyService")
     } else "Назначений для системного обработчика кнопок нет."
+    if (settingsCodes.isNotEmpty()) {
+        // Do not report the gear as configured unless Android has actually bound its key handler.
+        Thread.sleep(1200)
+        val accessibility = readOnlyShellText(adb, "dumpsys accessibility")
+        require(accessibility.contains("HomeKeyService")) {
+            "Назначение шестерёнки записано, но Android не подтвердил привязку HomeKeyService. Кнопка не считается настроенной."
+        }
+    }
     return "Назначения кнопок сохранены: ${settingsCodes.size + appEntries.size}. $service $restart"
 }
 
