@@ -2203,10 +2203,11 @@ private fun applyFinalProfileRemoteKeyMappings(context: Context, adb: Dadb): Str
         return "Финальный этап кнопок пропущен: для этой модели нет профильных назначений."
     }
     val result = applyProfileRemoteKeyMappingsIfAvailable(context, adb, profile)
-    require(!result.isNullOrBlank() && !result.startsWith("⚠")) {
-        result ?: "Не удалось применить профильные назначения кнопок на финальном этапе."
+    return if (result.isNullOrBlank() || result.startsWith("⚠")) {
+        "⚠ Финальная настройка кнопок не подтверждена: ${result ?: "нет результата"}"
+    } else {
+        "Финальная проверка после настройки служб: $result"
     }
-    return "Финальная проверка после настройки служб: $result"
 }
 
 private fun disableLauncherRemoteMappings(adb: Dadb): String {
