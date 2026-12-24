@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 441
-        versionName = "0.9.252" // Preserve enabled accessibility services and enable launcher HomeKeyService
+        versionCode = 442
+        versionName = "0.9.253" // Preserve enabled accessibility services and enable launcher HomeKeyService
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
