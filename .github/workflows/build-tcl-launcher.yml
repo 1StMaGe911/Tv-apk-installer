@@ -1,5 +1,5 @@
 name: Build TCL launcher with Clean Your TV signing key
-# Rebuild latest launcher source after adding the channel setup row to both quick-panel implementations.
+# Rebuild the signed launcher when this workflow is changed; manual dispatch selects the launcher source commit.
 
 on:
   push:
