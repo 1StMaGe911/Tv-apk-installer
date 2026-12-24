@@ -10,7 +10,7 @@ apk = Path(sys.argv[1]).resolve()
 expected_sha = "8b27e6d2f7383847491f29e03ed6e917339d66de398701d10c705c6d0f79469b"
 launcher_signer = "c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01"
 curtain_signer = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"
-launcher_commit = "65912cc086d54f00db814d82081c42e86a6ff297"
+launcher_commit = "fd7faa46eb162488f4101001a986e7a870c390c1"
 
 import hashlib
 actual_sha = hashlib.sha256(apk.read_bytes()).hexdigest()
