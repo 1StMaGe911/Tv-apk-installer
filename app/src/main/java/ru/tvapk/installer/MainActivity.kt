@@ -3853,6 +3853,51 @@ private fun launchTvApp(adb: Dadb, packageName: String): String {
 
 private const val CLEAN_TV_LAUNCHER_PACKAGE = "com.gathin.tvhome"
 
+private const val CLEAN_TV_HOME_KEY_SERVICE =
+    "com.gathin.tvhome/com.gathin.tvhome.HomeKeyService"
+
+/**
+ * Adds the launcher's HomeKeyService to Android's enabled accessibility services
+ * without replacing any service already enabled by the TV owner.
+ */
+private fun enableCleanYourTvHomeKeyService(adb: Dadb): String {
+    val packagePath = shellText(adb, "pm path $CLEAN_TV_LAUNCHER_PACKAGE")
+    require(packagePath.lineSequence().any { it.trim().startsWith("package:") }) {
+        "Clean Your TV Launcher не установлен; HomeKeyService не включена."
+    }
+    val packageDetails = readOnlyShellText(adb, "dumpsys package $CLEAN_TV_LAUNCHER_PACKAGE")
+    require(packageDetails.contains("HomeKeyService")) {
+        "Установленная версия Clean Your TV Launcher не объявляет HomeKeyService. Обнови модуль."
+    }
+
+    val currentRaw = shellText(adb, "settings get secure enabled_accessibility_services")
+    val current = currentRaw.split(':')
+        .map { it.trim() }
+        .filter { it.isNotBlank() && it != "null" }
+    fun isHomeKeyService(component: String): Boolean =
+        component == CLEAN_TV_HOME_KEY_SERVICE ||
+            component == "com.gathin.tvhome/.HomeKeyService"
+
+    val merged = if (current.any(::isHomeKeyService)) current else current + CLEAN_TV_HOME_KEY_SERVICE
+    if (merged != current) {
+        val value = merged.joinToString(":")
+        val quotedValue = "'" + value.replace("'", "'\\''") + "'"
+        shellText(adb, "settings put secure enabled_accessibility_services $quotedValue")
+    }
+
+    val confirmed = shellText(adb, "settings get secure enabled_accessibility_services")
+        .split(':').map { it.trim() }.any(::isHomeKeyService)
+    require(confirmed) {
+        "Android не подтвердил добавление HomeKeyService. Остальные службы не изменялись."
+    }
+
+    val accessibilityEnabled = shellText(adb, "settings get secure accessibility_enabled")
+    require(accessibilityEnabled == "1") {
+        "HomeKeyService добавлена без удаления других служб, но общий переключатель специальных возможностей выключен. Включи специальные возможности на ТВ."
+    }
+    return "HomeKeyService включена; существующие службы специальных возможностей сохранены."
+}
+
 private const val HOME_WATCHDOG_DIR = "/data/local/tmp/cleanyourtv"
 private const val HOME_WATCHDOG_SECONDS = 120
 
@@ -4045,11 +4090,12 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         ?: throw Exception("Не удалось определить текущий домашний экран. Ничего не изменено.")
     val currentPackage = currentHome.substringBefore("/")
     if (currentPackage == CLEAN_TV_LAUNCHER_PACKAGE) {
+        val homeKeySetup = enableCleanYourTvHomeKeyService(adb)
         val storeResult = if (isSberSaluteTv(adb)) {
             runCatching { ensureSberAppStoreShortcut(context, adb) }
                 .getOrElse { "Не удалось автоматически добавить магазин Sber: ${errorText(it)}" }
         } else ""
-        return listOf("Clean Your TV Launcher уже назначен домашним экраном.", storeResult)
+        return listOf("Clean Your TV Launcher уже назначен домашним экраном.", homeKeySetup, storeResult)
             .filter { it.isNotBlank() }.joinToString(" ")
     }
     val tclManufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
@@ -4123,6 +4169,10 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         throw Exception("Новый Launcher не прошёл проверку запуска. Штатный экран не отключался. Ответ: $start")
     }
 
+    // Enable and verify the launcher's key handler before changing the HOME assignment.
+    // If accessibility cannot be activated, leave the stock launcher untouched.
+    val homeKeySetup = enableCleanYourTvHomeKeyService(adb)
+
     val homeWatchdog = try {
         armHomeWatchdog(
             adb,
@@ -4182,6 +4232,7 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         } else {
             listOf(
                 "Clean Your TV Launcher назначен главным экраном. Штатный пакет $currentPackage сохранён в записи отката.",
+                homeKeySetup,
                 sberStoreResult
             ).filter { it.isNotBlank() }.joinToString(" ")
         }
@@ -6336,6 +6387,11 @@ fun TvInstallerApp() {
                                 ensurePackageInstalledForMainUser(adb, module.packageName)
                                 "${module.packageName}: ${module.versionName} (код ${module.versionCode}), подпись и user 0 проверены"
                             }
+                            val homeKeySetup = runCatching {
+                                enableCleanYourTvHomeKeyService(adb)
+                            }.getOrElse {
+                                "Автовключение HomeKeyService не подтверждено: ${errorText(it)}"
+                            }
                             val keyProfile = matchTvModelProfile(
                                 readTvDetails(adb), tvModelProfiles, packageFacts
                             )?.profile
@@ -6344,6 +6400,7 @@ fun TvInstallerApp() {
                             val installedBefore = previousStates.count { it.backupApk != null }
                             "Оба модуля Clean Your TV проверены и установлены. " +
                                 verification.joinToString("; ") +
+                                ". " + homeKeySetup +
                                 (remoteKeySetup?.let { ". ${it}" } ?: "") +
                                 ". " + storageStatus +
                                 ". Android TV SDK: $deviceSdk; ABI: ${deviceAbis.joinToString().ifBlank { "не определена" }}. " +
