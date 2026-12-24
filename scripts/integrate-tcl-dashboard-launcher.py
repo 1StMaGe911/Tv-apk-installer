@@ -7,7 +7,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 upstream = root / "vendor" / "cleanyourtv-app"
 apk = Path(sys.argv[1]).resolve()
-expected_sha = "1cdef4b338659a759e2678ab085086b52ecafb4371bf63d00ed1ea6472a003d3"
+expected_sha = "8b27e6d2f7383847491f29e03ed6e917339d66de398701d10c705c6d0f79469b"
 launcher_signer = "c065343f2ef1f7d5b2d2b92addb0d3efc46eb27ebeae6064103ee69f90cece01"
 curtain_signer = "576418154bec6505bfc709ccaa6ae85b6e09d98eb89f4a25147ca1b4b0505132"
 launcher_commit = "65912cc086d54f00db814d82081c42e86a6ff297"
