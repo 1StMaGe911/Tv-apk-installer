@@ -55,7 +55,7 @@ jobs:
         with:
           name: cleanyourtv-launcher-signed-candidate
           path: ${{ runner.temp }}/launcher-candidate
-          run-id: 51566997717
+          run-id: 51572195446
           github-token: ${{ github.token }}
 
       - name: Интегрировать проверенный TCL Dashboard Launcher 3.14
