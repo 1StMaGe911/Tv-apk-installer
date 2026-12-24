@@ -4130,6 +4130,10 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
         "Телевизор вернул неожиданный компонент для штатного Home: $stockComponent. Переключение отменено."
     }
 
+    // Activate the launcher's key handler before recording or changing the HOME assignment.
+    // This preserves the stock HOME path if the TV cannot enable the accessibility service.
+    val homeKeySetup = enableCleanYourTvHomeKeyService(adb)
+
     // Save recovery data and the exact TV identity before the first state-changing command.
     // A saved Home component must never be replayed against a different television.
     val handoverDeviceIdentity = readTvIdentity(adb)
@@ -4168,10 +4172,6 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
             .apply()
         throw Exception("Новый Launcher не прошёл проверку запуска. Штатный экран не отключался. Ответ: $start")
     }
-
-    // Enable and verify the launcher's key handler before changing the HOME assignment.
-    // If accessibility cannot be activated, leave the stock launcher untouched.
-    val homeKeySetup = enableCleanYourTvHomeKeyService(adb)
 
     val homeWatchdog = try {
         armHomeWatchdog(
