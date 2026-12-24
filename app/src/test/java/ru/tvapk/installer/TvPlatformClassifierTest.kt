@@ -69,6 +69,47 @@ class TvPlatformClassifierTest {
     }
 
     @Test
+    fun exactAndroidTvProfilesEnableGenericRemoteSettingsEvenWhenSignalsAreSparse() {
+        assertEquals(true, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            "ANDROID_TV", TvPlatformKind.UNKNOWN
+        ))
+        assertEquals(true, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            "GOOGLE_TV", TvPlatformKind.UNKNOWN
+        ))
+    }
+
+    @Test
+    fun mixedBrandProfileRequiresActualAndroidTvDetectionAndRejectsFireTv() {
+        val mixed = "Android TV / Fire TV — общий профиль бренда"
+        assertEquals(true, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            mixed, TvPlatformKind.ANDROID_TV
+        ))
+        assertEquals(false, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            mixed, TvPlatformKind.FIRE_TV
+        ))
+        assertEquals(false, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            mixed, TvPlatformKind.UNKNOWN
+        ))
+    }
+
+    @Test
+    fun fireOsLabelNeverReceivesGenericAndroidTvRemoteSettings() {
+        assertEquals(false, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            "Fire TV / Fire OS", TvPlatformKind.ANDROID_TV
+        ))
+    }
+
+    @Test
+    fun unprofiledGoogleTvCanUseGenericRemoteSettings() {
+        assertEquals(true, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            null, TvPlatformKind.GOOGLE_TV
+        ))
+        assertEquals(false, TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+            null, TvPlatformKind.UNKNOWN
+        ))
+    }
+
+    @Test
     fun doesNotAssumeEveryAndroidDeviceIsAnAndroidTv() {
         val signals = TvPlatformSignals(
             manufacturer = "Samsung",
