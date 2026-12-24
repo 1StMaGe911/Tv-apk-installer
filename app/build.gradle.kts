@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 436
-        versionName = "0.9.247" // Non-filtering TCL G10 remote helper
+        versionCode = 437
+        versionName = "0.9.248" // Non-filtering TCL G10 remote helper
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
