@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 452
-        versionName = "0.9.263" // Generic Android TV and Google TV remote-key defaults; build retry after profile constructor fix
+        versionCode = 453
+        versionName = "0.9.264" // Exclude Fire TV from Android TV remote-key defaults; broaden platform detection
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
