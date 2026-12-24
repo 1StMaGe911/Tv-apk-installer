@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 447
-        versionName = "0.9.258" // Ensure the TCL G08 Settings mapping is packaged
+        versionCode = 448
+        versionName = "0.9.259" // Apply TCL remote-key profile defaults
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
