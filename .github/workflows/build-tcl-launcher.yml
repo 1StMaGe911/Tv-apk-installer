@@ -11,7 +11,7 @@ on:
       launcher_commit:
         description: "Commit in 1StMaGe911/cleanyourtv to build"
         required: true
-        default: "d5ce538dccbb3ab04eec7c8779f2e17ba5d4ea97"
+        default: "65912cc086d54f00db814d82081c42e86a6ff297"
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: 1StMaGe911/cleanyourtv
-          ref: ${{ inputs.launcher_commit || 'd5ce538dccbb3ab04eec7c8779f2e17ba5d4ea97' }}
+          ref: ${{ inputs.launcher_commit || '65912cc086d54f00db814d82081c42e86a6ff297' }}
           path: launcher-src
 
       - name: Set up Java
