@@ -91,9 +91,9 @@ jobs:
           test "$LAUNCHER_SIGNER_SHA256" = "$EXPECTED_SIGNER"
           "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/launcher-badging.txt"
           PACKAGE_LINE=$(grep -m1 "^package:" "$RUNNER_TEMP/launcher-badging.txt")
-          ACTUAL_APP_ID=$(printf '%s\\n' "$PACKAGE_LINE" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
-          ACTUAL_VERSION_CODE=$(printf '%s\\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
-          ACTUAL_VERSION_NAME=$(printf '%s\\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
+          ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+          ACTUAL_VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
+          ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
           echo "Launcher metadata: applicationId=$ACTUAL_APP_ID versionCode=$ACTUAL_VERSION_CODE versionName=$ACTUAL_VERSION_NAME"
           test "$ACTUAL_APP_ID" = "com.gathin.tvhome"
           test "$ACTUAL_VERSION_CODE" = "$LAUNCHER_VERSION_CODE"
