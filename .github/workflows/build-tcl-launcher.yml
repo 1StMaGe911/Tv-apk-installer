@@ -46,7 +46,7 @@ jobs:
         working-directory: launcher-src/launcher
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+          ./gradlew --no-daemon clean testReleaseUnitTest lintRelease assembleRelease
 
       - name: Sign with the existing Clean Your TV key
         env:
