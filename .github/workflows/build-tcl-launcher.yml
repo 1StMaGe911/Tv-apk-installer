@@ -1,5 +1,5 @@
 name: Build TCL launcher with Clean Your TV signing key
-# Rebuild the signed launcher when this workflow is changed; manual dispatch selects the launcher source commit.
+# Rebuild the signed launcher when this workflow is changed; manual dispatch selects the launcher source commit; keep this workflow in sync with key-service fixes.
 
 on:
   push:
