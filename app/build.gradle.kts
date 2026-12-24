@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 448
-        versionName = "0.9.259" // Apply TCL remote-key profile defaults
+        versionCode = 449
+        versionName = "0.9.260" // Refine TCL remote-key profile scope // Apply TCL remote-key profile defaults
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
