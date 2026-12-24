@@ -23,7 +23,7 @@ def replace_once(path: Path, old: str, new: str) -> None:
 
 pins = upstream / "core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt"
 replace_once(pins, 'const val UPSTREAM_COMMIT = "b06ab21105c49900cb1ed76b24414dba1e21d0db"', f'const val UPSTREAM_COMMIT = "{launcher_commit}"')
-replace_once(pins, "const val SIZE = 449_000L", f"const val SIZE = {apk.stat().st_size}L")
+replace_once(pins, "const val SIZE = 540_541L", f"const val SIZE = {apk.stat().st_size}L")
 replace_once(pins, "const val VERSION_CODE = 9L", "const val VERSION_CODE = 22L")
 replace_once(pins, 'const val VERSION_NAME = "3.0"', 'const val VERSION_NAME = "3.13"')
 replace_once(pins, "launcher 3.0 (versionCode 9)", "launcher 3.13 (versionCode 22)")
