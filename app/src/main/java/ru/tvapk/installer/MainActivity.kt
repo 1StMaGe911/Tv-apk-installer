@@ -2177,7 +2177,8 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
         (device.equals("G10", true) || product.startsWith("G10_4K", true))
     val platform = profile?.platform?.uppercase(java.util.Locale.ROOT)
-    val isKnownAndroidTv = platform == "ANDROID_TV" || platform == "GOOGLE_TV"
+    val isKnownAndroidTv = platform == "ANDROID_TV" || platform == "GOOGLE_TV" ||
+        platform?.startsWith("ANDROID TV") == true || platform?.startsWith("GOOGLE TV") == true
     // Also cover Android TV devices absent from the model catalog, but do not
     // apply this fallback to explicitly identified Fire OS or other platforms.
     val isUnprofiledAndroidTv = profile == null && runCatching {
@@ -5081,6 +5082,7 @@ private fun matchTvModelProfile(
         sdkMax = null,
         fingerprintPrefix = null,
         remoteKeyMappings = emptyList(),
+        liveTvPackage = null,
         neverDisable = reviewedProfiles.flatMap { it.neverDisable }.toSet(),
         packages = surePackages,
         testedBy = if (brandProfiles.size < 3) "Осторожный набор по правилам Clean Your TV; профилей бренда: ${brandProfiles.size}"
