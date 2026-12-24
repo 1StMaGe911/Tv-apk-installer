@@ -2197,8 +2197,11 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
             )
         )
     }.getOrDefault(TvPlatformKind.UNKNOWN)
+    // Remote-only catalog entries are review-only. They must not authorize even
+    // generic remote automation; the device classifier can still identify Android TV safely.
+    val trustedProfilePlatform = platform.takeIf { profile?.automaticDisableTrusted == true }
     val isAndroidTvFamily = TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
-        profilePlatform = platform,
+        profilePlatform = trustedProfilePlatform,
         detectedPlatform = detectedPlatform
     )
 
