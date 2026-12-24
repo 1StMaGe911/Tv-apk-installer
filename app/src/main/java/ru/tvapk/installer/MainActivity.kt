@@ -2176,7 +2176,7 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     val brand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
     val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
         (device.equals("G10", true) || product.startsWith("G10_4K", true))
-    val platform = profile?.platform?.uppercase(Locale.ROOT)
+    val platform = profile?.platform?.uppercase(java.util.Locale.ROOT)
     val isAndroidTvFamily = platform == "ANDROID_TV" || platform == "GOOGLE_TV"
 
     // Generic Android/Google TV fallback: KEYCODE_SETTINGS (176) is the Android
