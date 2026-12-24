@@ -77,9 +77,9 @@ jobs:
           test -x "$AAPT"
           "$AAPT" dump badging "$APK" > launcher-badging.txt
           PACKAGE_LINE=$(grep -m1 "^package:" launcher-badging.txt)
-          APP_ID=$(printf '%s\\n' "$PACKAGE_LINE" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
-          VERSION_CODE=$(printf '%s\\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
-          VERSION_NAME=$(printf '%s\\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
+          APP_ID=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+          VERSION_CODE=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
+          VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
           SIGNER_SHA256=$(awk -F': ' '/certificate SHA-256 digest/ {print $NF; exit}' signing-report.txt)
           LAUNCHER_COMMIT=$(git -C launcher-src rev-parse HEAD)
           test "$APP_ID" = "com.gathin.tvhome"
@@ -87,10 +87,10 @@ jobs:
           test -n "$VERSION_NAME"
           test -n "$SIGNER_SHA256"
           {
-            printf 'LAUNCHER_COMMIT=%s\\n' "$LAUNCHER_COMMIT"
-            printf 'LAUNCHER_VERSION_CODE=%s\\n' "$VERSION_CODE"
-            printf 'LAUNCHER_VERSION_NAME=%s\\n' "$VERSION_NAME"
-            printf 'LAUNCHER_SIGNER_SHA256=%s\\n' "$SIGNER_SHA256"
+            printf 'LAUNCHER_COMMIT=%s\n' "$LAUNCHER_COMMIT"
+            printf 'LAUNCHER_VERSION_CODE=%s\n' "$VERSION_CODE"
+            printf 'LAUNCHER_VERSION_NAME=%s\n' "$VERSION_NAME"
+            printf 'LAUNCHER_SIGNER_SHA256=%s\n' "$SIGNER_SHA256"
           } > launcher-build-info.env
           cat launcher-build-info.env
 
