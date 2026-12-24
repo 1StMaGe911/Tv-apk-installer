@@ -2176,18 +2176,31 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     val brand = runCatching { readOnlyShellText(adb, "getprop ro.product.brand").trim() }.getOrDefault("")
     val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
         (device.equals("G10", true) || product.startsWith("G10_4K", true))
-    val platform = profile?.platform?.uppercase(java.util.Locale.ROOT)
-    val isKnownAndroidTv = platform == "ANDROID_TV" || platform == "GOOGLE_TV" ||
-        platform?.startsWith("ANDROID TV") == true || platform?.startsWith("GOOGLE TV") == true
-    // Also cover Android TV devices absent from the model catalog, but do not
-    // apply this fallback to explicitly identified Fire OS or other platforms.
-    val isUnprofiledAndroidTv = profile == null && runCatching {
-        val characteristics = readOnlyShellText(adb, "getprop ro.build.characteristics")
-        val features = readOnlyShellText(adb, "pm list features")
-        characteristics.split(',').any { it.trim().equals("tv", true) } ||
-            features.contains("android.software.leanback")
-    }.getOrDefault(false)
-    val isAndroidTvFamily = isKnownAndroidTv || isUnprofiledAndroidTv
+    val platform = profile?.platform
+    // Classify the actual device from independent Android/Fire TV signals. This matters for
+    // conservative brand profiles whose display label may combine Android TV and Fire TV.
+    val detectedPlatform = runCatching {
+        val installedPackages = PackageListParser.parse(readOnlyShellText(adb, "pm list packages"))
+        val systemFeatures = readOnlyShellText(adb, "pm list features").lineSequence()
+            .mapNotNull { line ->
+                line.trim().takeIf { it.startsWith("feature:") }
+                    ?.substringAfter("feature:")?.trim()?.takeIf { it.isNotBlank() }
+            }.toSet()
+        TvPlatformClassifier.classify(
+            TvPlatformSignals(
+                manufacturer = manufacturer,
+                brand = brand,
+                model = readOnlyShellText(adb, "getprop ro.product.model").trim(),
+                buildCharacteristics = readOnlyShellText(adb, "getprop ro.build.characteristics").trim(),
+                installedPackages = installedPackages,
+                systemFeatures = systemFeatures
+            )
+        )
+    }.getOrDefault(TvPlatformKind.UNKNOWN)
+    val isAndroidTvFamily = TvPlatformClassifier.supportsGenericRemoteKeyDefaults(
+        profilePlatform = platform,
+        detectedPlatform = detectedPlatform
+    )
 
     // Generic Android/Google TV fallback: KEYCODE_SETTINGS (176) is the Android
     // standard. Keep vendor-specific settings mappings too; never guess a vendor code.
