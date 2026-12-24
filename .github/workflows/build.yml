@@ -73,8 +73,8 @@ jobs:
           ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_LINE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           echo "Launcher metadata: applicationId=$ACTUAL_APP_ID versionCode=$ACTUAL_VERSION_CODE versionName=$ACTUAL_VERSION_NAME"
           test "$ACTUAL_APP_ID" = "com.gathin.tvhome"
-          test "$ACTUAL_VERSION_CODE" = "17"
-          test "$ACTUAL_VERSION_NAME" = "3.8"
+          test "$ACTUAL_VERSION_CODE" = "18"
+          test "$ACTUAL_VERSION_NAME" = "3.9"
           # Keep the profile/source submodule at its pinned upstream commit (b06ab21).
           # The signed launcher APK is integrated separately; never replace the whole source tree.
           python3 scripts/integrate-tcl-dashboard-launcher.py "$APK"
