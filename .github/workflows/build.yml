@@ -1,5 +1,5 @@
 name: Собрать APK
-# v0.9.247: verifies and bundles the G10-compatible TCL Dashboard launcher before signing.
+# v0.9.248: verifies and bundles the G10-compatible TCL Dashboard launcher before signing.
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
         with:
           name: cleanyourtv-launcher-signed-candidate
           path: ${{ runner.temp }}/launcher-candidate
-          run-id: 51523728732
+          run-id: 51546122308
           github-token: ${{ github.token }}
 
       - name: Интегрировать проверенный TCL Dashboard Launcher 3.8
