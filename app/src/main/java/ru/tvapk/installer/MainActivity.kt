@@ -2177,7 +2177,16 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     val isTclG10 = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
         (device.equals("G10", true) || product.startsWith("G10_4K", true))
     val platform = profile?.platform?.uppercase(java.util.Locale.ROOT)
-    val isAndroidTvFamily = platform == "ANDROID_TV" || platform == "GOOGLE_TV"
+    val isKnownAndroidTv = platform == "ANDROID_TV" || platform == "GOOGLE_TV"
+    // Also cover Android TV devices absent from the model catalog, but do not
+    // apply this fallback to explicitly identified Fire OS or other platforms.
+    val isUnprofiledAndroidTv = profile == null && runCatching {
+        val characteristics = readOnlyShellText(adb, "getprop ro.build.characteristics")
+        val features = readOnlyShellText(adb, "pm list features")
+        characteristics.split(',').any { it.trim().equals("tv", true) } ||
+            features.contains("android.software.leanback")
+    }.getOrDefault(false)
+    val isAndroidTvFamily = isKnownAndroidTv || isUnprofiledAndroidTv
 
     // Generic Android/Google TV fallback: KEYCODE_SETTINGS (176) is the Android
     // standard. Keep vendor-specific settings mappings too; never guess a vendor code.
