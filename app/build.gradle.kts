@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 445
-        versionName = "0.9.256" // Apply TCL remote-key profile after helper services and HOME handover
+        versionCode = 446
+        versionName = "0.9.257" // Add the missing TCL G08 Settings key mapping
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
