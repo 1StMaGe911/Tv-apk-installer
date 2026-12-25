@@ -239,7 +239,7 @@ replace_once(
 replace_once(
     setup,
     "val tclRemoteKeys = Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
-    "val tclRemoteKeys = draft.inputKeyService && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
+    "val tclRemoteKeys = (draft.inputKeyService || choices.takeover) && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
 )
 replace_once(
     setup,
