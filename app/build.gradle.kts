@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 457
-        versionName = "0.9.268" // Automatic remote-key setup after HOME takeover
+        versionCode = 458
+        versionName = "0.9.269" // Automatic remote-key setup after HOME takeover
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
