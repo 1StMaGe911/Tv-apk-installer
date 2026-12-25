@@ -473,17 +473,8 @@ replace_once(
             val tclG13RemoteKeys = choices.takeover && tclG13RemoteKeysTarget
 """,
 )
-replace_once(
-    planner,
-    """            if (choices.inputKeyService && !tclG13RemoteKeys) {
-                inputKey(req.launcher, launcherSteps, inputKeySupported)
-            }
-""",
-    """            if (choices.inputKeyService && !tclG13RemoteKeys) {
-                inputKey(req.launcher, launcherSteps, inputKeySupported)
-            }
-""",
-)
+# No-op replacement removed: the planner's optional InputKeyService call is already
+# preserved by the base source and needs no transformation.
 replace_once(
     setup,
     "val tclRemoteKeys = draft.inputKeyService && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
