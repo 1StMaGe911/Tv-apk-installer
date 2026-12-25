@@ -2212,6 +2212,25 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
         mappings += "176:settings"
     }
 
+    // All TCL Android TV / Google TV models use one shared accessibility-key path.
+    // The Settings key is normally reported as KEYCODE_NOTIFICATION (83); include the
+    // Android standard Settings code as a harmless fallback. Keep any profile-specific
+    // remote mappings, because older TCL firmware may expose different vendor codes.
+    val isTclAndroidTv = (manufacturer.equals("TCL", true) || brand.equals("TCL", true)) &&
+        isAndroidTvFamily
+    if (isTclAndroidTv) {
+        val configuredSettingsCodes = mappings.mapNotNull { entry ->
+            val value = entry.removePrefix("hold:").removePrefix("front:")
+            val rawCode = value.substringBefore(':')
+            when (rawCode) {
+                "KEYCODE_NOTIFICATION" -> 83
+                else -> rawCode.toIntOrNull()
+            }.takeIf { value.endsWith(":settings") }
+        }.toSet()
+        if (83 !in configuredSettingsCodes) mappings += "83:settings"
+        if (176 !in configuredSettingsCodes) mappings += "176:settings"
+    }
+
     // KEYCODE_TV (170) is the standard Android TV key. Map it only when this
     // exact profile declares a Live TV app and the package is installed on this device.
     val liveTvPackage = profile?.liveTvPackage
@@ -2224,7 +2243,17 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
         if (installed) mappings += "170:$liveTvPackage"
     }
 
-    if (mappings.isEmpty() && !isTclG10) return null
+    // TCL Google TV remotes share the vendor TV key code on the supported G-series firmware.
+    // Use the profile's declared Live TV package only when it is the TCL TV app and installed.
+    if (isTclAndroidTv && liveTvPackage == "com.tcl.tv" &&
+        mappings.none { it.removePrefix("hold:").removePrefix("front:").startsWith("4001:") }) {
+        val installed = runCatching {
+            readOnlyShellText(adb, "pm path com.tcl.tv").contains("package:")
+        }.getOrDefault(false)
+        if (installed) mappings += "4001:com.tcl.tv"
+    }
+
+    if (mappings.isEmpty() && !isTclAndroidTv) return null
     val launcherInstalled = runCatching {
         readOnlyShellText(adb, "pm path com.gathin.tvhome").contains("package:")
     }.getOrDefault(false)
@@ -2235,16 +2264,16 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
                 add("Пульт (${profile?.id ?: "модель"}): " +
                     applyLauncherRemoteMappings(context, adb, mappings.joinToString("\n")))
             }
-            if (isTclG10) {
-                add("TCL G10: " + configureRemoteKeyService(context, adb, true, "TclRemoteKeyService") +
-                    " Разрешение READ_LOGS выдано только этому адаптеру; клавиши не фильтруются.")
-            }
-            // TCL G08 / C755 Google TV needs both launcher accessibility helpers:
-            // HomeKeyService dispatches the Settings panel; InputKeyService handles
-            // the physical HOME/TV input path. This pair was verified manually on G08.
-            if (!isTclG10 && profile?.id == "tcl-c755-google-tv" &&
-                (device.equals("G08", true) || product.startsWith("G08_", true))) {
-                add("TCL G08: " + configureRemoteKeyService(context, adb, true, "InputKeyService"))
+            if (isTclAndroidTv) {
+                // Retire the experimental G10 logcat bridge. The same two accessibility
+                // helpers are used across TCL Android/Google TV, as manually verified on G10.
+                add("TCL: " + configureRemoteKeyService(context, adb, false, "TclRemoteKeyService"))
+                add("TCL: " + configureRemoteKeyService(context, adb, true, "InputKeyService"))
+                Thread.sleep(1200)
+                val accessibility = readOnlyShellText(adb, "dumpsys accessibility")
+                require(accessibility.contains("InputKeyService")) {
+                    "Назначения TCL записаны, но Android не подтвердил привязку InputKeyService. Кнопки не считаются настроенными."
+                }
             }
         }.joinToString(" ")
     }.getOrElse { error ->
