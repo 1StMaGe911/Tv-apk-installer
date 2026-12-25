@@ -44,7 +44,9 @@ replace_once(
 
     fun applies(facts: DeviceFacts, snapshot: Snapshot, liveTv: PackageName?): Boolean {
         val profile = profileOf(facts) ?: return false
-        return facts.sdk >= 26 && liveTv != null &&
+        val isTcl = facts.brand.equals("TCL", ignoreCase = true) ||
+            facts.manufacturer.equals("TCL", ignoreCase = true)
+        return isTcl && facts.sdk >= 26 && liveTv != null &&
             !tv.cleanyour.core.planner.FireOs.isFireOs(facts, snapshot)
     }
 """,
