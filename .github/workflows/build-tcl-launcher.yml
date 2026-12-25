@@ -1,5 +1,5 @@
 name: Build TCL launcher with Clean Your TV signing key
-# Rebuild the signed launcher after TCL Accessibility and repeated Settings-key overlay fixes; manual dispatch selects the launcher source commit.
+# Rebuild the signed launcher after TCL Accessibility and repeated Settings-key overlay fixes; manual dispatch selects the launcher source commit. Build validation must pass before embedding.
 
 on:
   push:
