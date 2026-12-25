@@ -325,20 +325,9 @@ replace_once(
             if ((choices.takeover || choices.homeHelper || choices.inputKeyService || tclG13RemoteKeys) &&
 """,
 )
-replace_once(
-    planner,
-    """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(req.launcher, launcherSteps, inputKeySupported)
-            if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config)
-""",
-    """            if (choices.inputKeyService && !tclG13RemoteKeys) {
-                inputKey(req.launcher, launcherSteps, inputKeySupported)
-            }
-            if (tclG13RemoteKeys) {
-                remoteKeysOff(InputKeyHelper.SERVICE)
-                enableTclG13RemoteKeys(req.launcher, launcherSteps, config, profile)
-            }
-""",
-)
+# The planner call was already normalized by the earlier setup transformation:
+# keep the HomeKeyService path and pass the resolved TV profile to its planner helper.
+
 print("Remote-button opt-in now also removes only its own previously enabled accessibility service when switched off.")
 
 # Keep the G13 regression test aligned with the verified GUIDE keycode used by
