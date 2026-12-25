@@ -92,32 +92,24 @@ replace_once(
 )
 anchor = """        // The Home button helper (RFC-HELPER-1, test build).
 """
-method = """        // Exact TCL G08/G13 remote mapping. This is separate from the Home-button redirect helper:
-        // HomeKeyService reads settings_key_keycodes and app_keys from the pushed launcher config.
+method = """        // Automatic TCL remote mappings for supported Android TV / Google TV devices.
+        // Model-specific keycodes are resolved by the config writer; never guess a Live TV app.
         fun enableTclG13RemoteKeys(artifact: LauncherArtifact, launcherInstalledByPlan: Boolean, config: BlobRef?, profile: Profile?) {
             val facts = snapshot.facts
-            // G08 (C6K/C755) and G13 (S4K/S5K) use the same Settings keycode,
-            // but different Live TV packages. Select by the board fingerprint.
-            val liveTv = when {
-                facts.device.equals("G08", ignoreCase = true) &&
-                    facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) ->
-                    PackageName("com.tcl.tv")
-                facts.device.equals("G13", ignoreCase = true) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) ->
-                    PackageName("com.mediatek.wwtv.tvcenter")
-                else -> return
-            }
-            val eligible = facts.sdk == 34 && facts.hasGms &&
-                (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                TclGoogleTv.applies(facts, snapshot) && installed(liveTv) && !isOff(liveTv)
-            if (!eligible) return
+            val isTcl = facts.brand.equals("TCL", ignoreCase = true) ||
+                facts.manufacturer.equals("TCL", ignoreCase = true)
+            val liveTv = tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages)
+            val supported = AndroidTvRemoteSupport.supports(facts, snapshot,
+                profile?.platform == Platform.ANDROID_TV || profile?.platform == Platform.GOOGLE_TV)
+            if (!isTcl || facts.sdk < TV_MIN_SDK || !supported || liveTv == null ||
+                !installed(liveTv) || isOff(liveTv)) return
             val current = state(launcher.pkg)
             if (!launcherInstalledByPlan && !(current != null && current.signer == artifact.signer)) {
-                refuse("the TCL G13 remote mapping needs the verified Clean Your TV home screen")
+                refuse("TCL remote mappings need the verified Clean Your TV home screen")
                 return
             }
             if (config == null) {
-                refuse("the TCL G13 remote mapping could not be included in the launcher configuration")
+                refuse("TCL remote mappings could not be included in the launcher configuration")
                 return
             }
             val list = HomeHelper.list(snapshot)
@@ -139,7 +131,7 @@ method = """        // Exact TCL G08/G13 remote mapping. This is separate from t
             if (listed && !needsOn) return
             val after = if (listed) list!! else HelperLines.appended(list, service)
             if (!listed) step(Op.AccessibilityAdd(list, service), Prior(settingValue = list), GROUP_HELPER,
-                "Enabling the TCL remote button service", FailurePolicy.STOP_AND_ROLLBACK)
+                "Enabling TCL remote button service", FailurePolicy.STOP_AND_ROLLBACK)
             if (needsOn) step(Op.SettingsPut(SettingKey.ACCESSIBILITY_ENABLED, "1"),
                 Prior(settingValue = snapshot.settings[SettingKey.ACCESSIBILITY_ENABLED]), GROUP_HELPER,
                 "Enabling accessibility for TCL remote buttons", FailurePolicy.STOP_AND_ROLLBACK)
@@ -466,7 +458,8 @@ replace_once(
             val tclG13RemoteKeys = choices.inputKeyService && tclG13RemoteKeysTarget
 """,
     """            val tclG13RemoteKeysTarget = snapshot.facts.let { facts ->
-                facts.sdk >= TV_MIN_SDK &&
+                (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
+                    facts.sdk >= TV_MIN_SDK &&
                     AndroidTvRemoteSupport.supports(facts, snapshot, inputKeySupported) &&
                     tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages) != null
             }
