@@ -328,13 +328,19 @@ print("Remote-button opt-in now also removes only its own previously enabled acc
 remote_test = root / "vendor/cleanyourtv-app/core/flows/src/test/kotlin/tv/cleanyour/core/flows/Tcl55C6KRemoteKeysTest.kt"
 replace_once(
     remote_test,
-    'assertEquals(listOf(83), result.settingsKeyKeycodes)',
-    'assertEquals(listOf(83, 176), result.settingsKeyKeycodes)',
+    """        val result = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), facts, snapshot, PackageName("com.tcl.tv"))
+        assertEquals(listOf(83), result.settingsKeyKeycodes)""",
+    """        val result = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), facts, snapshot, PackageName("com.tcl.tv"))
+        assertEquals(listOf(83, 176), result.settingsKeyKeycodes)""",
 )
 replace_once(
     remote_test,
-    'assertEquals(listOf("4001:com.mediatek.wwtv.tvcenter"), result.appKeys)',
-    'assertEquals(listOf("172:com.mediatek.wwtv.tvcenter"), result.appKeys)',
+    """        val result = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), facts, snapshot, PackageName("com.mediatek.wwtv.tvcenter"))
+        assertEquals(listOf(83), result.settingsKeyKeycodes)
+        assertEquals(listOf("4001:com.mediatek.wwtv.tvcenter"), result.appKeys)""",
+    """        val result = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), facts, snapshot, PackageName("com.mediatek.wwtv.tvcenter"))
+        assertEquals(listOf(83, 176), result.settingsKeyKeycodes)
+        assertEquals(listOf("172:com.mediatek.wwtv.tvcenter"), result.appKeys)""",
 )
 replace_once(
     remote_test,
