@@ -335,7 +335,7 @@ replace_once(
             }
             if (tclG13RemoteKeys) {
                 remoteKeysOff(InputKeyHelper.SERVICE)
-                enableTclG13RemoteKeys(req.launcher, launcherSteps, config)
+                enableTclG13RemoteKeys(req.launcher, launcherSteps, config, profile)
             }
 """,
 )
