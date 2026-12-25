@@ -427,13 +427,7 @@ replace_once(
         return doc.copy(settingsKeyKeycodes = settings, appKeys = entries + additions, unknown = unknown)
 """,
 )
-replace_once(
-    remote,
-    """        val profile = profileOf(facts) ?: return null
-""",
-    """        val profile = profileOf(facts) ?: return null
-""",
-)
+# profileOf() is no longer needed by the generic automatic mapping path.
 
 # The automatic path is selected by the real platform and the discovered enabled Live TV app,
 # not by TCL board fingerprints. Keep the existing per-model keycode overrides in the config writer.
