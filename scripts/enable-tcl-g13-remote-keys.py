@@ -421,51 +421,8 @@ replace_once(
 )
 # profileOf() is no longer needed by the generic automatic mapping path.
 
-# The automatic path is selected by the real platform and the discovered enabled Live TV app,
-# not by TCL board fingerprints. Keep the existing per-model keycode overrides in the config writer.
-replace_once(
-    planner,
-    """            val liveTv = when {
-                facts.device.equals("G08", ignoreCase = true) &&
-                    facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) ->
-                    PackageName("com.tcl.tv")
-                facts.device.equals("G13", ignoreCase = true) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) ->
-                    PackageName("com.mediatek.wwtv.tvcenter")
-                else -> return
-            }
-            val eligible = facts.sdk == 34 && facts.hasGms &&
-                (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                TclGoogleTv.applies(facts, snapshot) && installed(liveTv) && !isOff(liveTv)
-""",
-    """            val liveTv = tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages) ?: return
-            val eligible = facts.sdk >= TV_MIN_SDK &&
-                AndroidTvRemoteSupport.supports(facts, snapshot, profile?.platform == Platform.ANDROID_TV || profile?.platform == Platform.GOOGLE_TV) &&
-                installed(liveTv) && !isOff(liveTv)
-""",
-)
-replace_once(
-    planner,
-    """            val tclG13RemoteKeysTarget = snapshot.facts.let { facts ->
-                facts.sdk == 34 && facts.hasGms &&
-                    (facts.device.equals("G08", ignoreCase = true) || facts.device.equals("G13", ignoreCase = true)) &&
-                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                    (facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) || facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true)) &&
-                    TclGoogleTv.applies(facts, snapshot) &&
-                    ((facts.device.equals("G08", ignoreCase = true) && installed(PackageName("com.tcl.tv")) && !isOff(PackageName("com.tcl.tv"))) ||
-                     (facts.device.equals("G13", ignoreCase = true) && installed(PackageName("com.mediatek.wwtv.tvcenter")) && !isOff(PackageName("com.mediatek.wwtv.tvcenter"))))
-            }
-            val tclG13RemoteKeys = choices.inputKeyService && tclG13RemoteKeysTarget
-""",
-    """            val tclG13RemoteKeysTarget = snapshot.facts.let { facts ->
-                (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                    facts.sdk >= TV_MIN_SDK &&
-                    AndroidTvRemoteSupport.supports(facts, snapshot, inputKeySupported) &&
-                    tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages) != null
-            }
-            val tclG13RemoteKeys = choices.takeover && tclG13RemoteKeysTarget
-""",
-)
+# The generic planner transformation above already replaced the legacy G08/G13-only block.
+# Do not apply that same replacement a second time.
 # No-op replacement removed: the planner's optional InputKeyService call is already
 # preserved by the base source and needs no transformation.
 replace_once(
