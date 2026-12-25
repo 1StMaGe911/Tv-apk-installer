@@ -44,8 +44,8 @@ replace_once(
 
     fun applies(facts: DeviceFacts, snapshot: Snapshot, liveTv: PackageName?): Boolean {
         val profile = profileOf(facts) ?: return false
-        return facts.hasGms && facts.sdk == 34 &&
-            TclGoogleTv.applies(facts, snapshot) && liveTv?.value == profile.liveTv
+        return facts.sdk >= 26 && liveTv != null &&
+            !tv.cleanyour.core.planner.FireOs.isFireOs(facts, snapshot)
     }
 """,
 )
@@ -395,24 +395,20 @@ print("Home helper profile gate removed; runtime safety checks remain.")
 remote = flows / "Tcl55C6KRemoteKeys.kt"
 replace_once(
     remote,
-    """        val profile = profileOf(facts) ?: return doc
-        if (!facts.hasGms ||
-            facts.sdk != 34 ||
-            !TclGoogleTv.applies(facts, snapshot) ||
-            liveTv?.value != profile.liveTv
-        ) return doc
+    """        if (!applies(facts, snapshot, liveTv)) return doc
+        val profile = profileOf(facts) ?: return doc
 
         val entries = doc.appKeys.orEmpty()
         // Settings is checked before app_keys by HomeKeyService, so any existing keycode
         // mapping in any namespace would be shadowed by this Settings mapping.
         if (entries.any { appKeyCode(it) == SETTINGS_KEYCODE }) return doc
-        if (TV_KEYCODE in doc.settingsKeyKeycodes.orEmpty()) return doc
+        if (profile.tvKeycode in doc.settingsKeyKeycodes.orEmpty()) return doc
 
         // A tap mapping is separate from hold:/front:. Preserve those intentional actions.
         val existingTap = entries.firstNotNullOfOrNull { entry ->
             val text = entry.trim()
             if (text.startsWith("hold:") || text.startsWith("front:") || text.startsWith("scan:")) null
-            else appKeyCode(text)?.let { code -> if (code == TV_KEYCODE) text.substringAfter(':', "") else null }
+            else appKeyCode(text)?.let { code -> if (code == profile.tvKeycode) text.substringAfter(':', "") else null }
         }
         if (existingTap != null && existingTap != profile.liveTv) return doc
 
