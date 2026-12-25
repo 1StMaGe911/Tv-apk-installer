@@ -4226,12 +4226,14 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     val isTclG10 = (tclManufacturer.equals("TCL", true) || tclBrand.equals("TCL", true)) &&
         (tclDevice.equals("G10", true) || tclProduct.startsWith("G10_4K", true))
     if (isTclG10 && currentPackage == "com.google.android.apps.tv.launcherx") {
-        val helperBound = runCatching {
-            readOnlyShellText(adb, "dumpsys accessibility").contains("TclRemoteKeyService")
-        }.getOrDefault(false)
-        require(helperBound) {
-            "Обнаружен TCL G10. Штатный Launcher пока не отключён: сначала установи обновлённый модуль Clean Your TV " +
-                "и проверь привязку службы «Кнопки пульта TCL». Это сохраняет работу кнопок Settings и приложений."
+        val accessibility = runCatching {
+            readOnlyShellText(adb, "dumpsys accessibility")
+        }.getOrDefault("")
+        val helpersBound = accessibility.contains("HomeKeyService") &&
+            accessibility.contains("InputKeyService")
+        require(helpersBound) {
+            "Обнаружен TCL G10. Штатный Launcher пока не отключён: сначала включи единый обработчик кнопок " +
+                "HomeKeyService и InputKeyService и проверь их привязку. Штатный экран оставлен без изменений."
         }
     }
     // These narrowly-scoped paths keep the stock HOME package enabled.
