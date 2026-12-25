@@ -387,7 +387,7 @@ replace_once(
         assertEquals(true, HomeHelperKeys.keyFilterOf(result))
     }
 
-    @Test fun doesNotOverwriteAnExistingTvButtonMapping()"""
+    @Test fun doesNotOverwriteAnExistingTvButtonMapping() {"""
 )
 print("TCL remote tests now cover G10 settings interception and candidate TV mappings.")
 
