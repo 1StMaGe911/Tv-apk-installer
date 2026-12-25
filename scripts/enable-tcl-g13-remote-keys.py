@@ -92,15 +92,23 @@ replace_once(
 )
 anchor = """        // The Home button helper (RFC-HELPER-1, test build).
 """
-method = """        // Exact TCL G13 remote mapping. This is separate from the Home-button redirect helper:
+method = """        // Exact TCL G08/G13 remote mapping. This is separate from the Home-button redirect helper:
         // HomeKeyService reads settings_key_keycodes and app_keys from the pushed launcher config.
         fun enableTclG13RemoteKeys(artifact: LauncherArtifact, launcherInstalledByPlan: Boolean, config: BlobRef?) {
             val facts = snapshot.facts
-            val liveTv = PackageName("com.mediatek.wwtv.tvcenter")
-            val eligible = facts.sdk == 34 && facts.hasGms &&
+            // G08 (C6K/C755) and G13 (S4K/S5K) use the same Settings keycode,
+            // but different Live TV packages. Select by the board fingerprint.
+            val liveTv = when {
+                facts.device.equals("G08", ignoreCase = true) &&
+                    facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) ->
+                    PackageName("com.tcl.tv")
                 facts.device.equals("G13", ignoreCase = true) &&
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) ->
+                    PackageName("com.mediatek.wwtv.tvcenter")
+                else -> return
+            }
+            val eligible = facts.sdk == 34 && facts.hasGms &&
                 (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
                 TclGoogleTv.applies(facts, snapshot) && installed(liveTv) && !isOff(liveTv)
             if (!eligible) return
             val current = state(launcher.pkg)
@@ -156,12 +164,12 @@ replace_once(
 """,
     """            val tclG13RemoteKeys = snapshot.facts.let { facts ->
                 facts.sdk == 34 && facts.hasGms &&
-                    facts.device.equals("G13", ignoreCase = true) &&
+                    (facts.device.equals("G08", ignoreCase = true) || facts.device.equals("G13", ignoreCase = true)) &&
                     (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
-                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) &&
+                    (facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) || facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true)) &&
                     TclGoogleTv.applies(facts, snapshot) &&
-                    installed(PackageName("com.mediatek.wwtv.tvcenter")) &&
-                    !isOff(PackageName("com.mediatek.wwtv.tvcenter"))
+                    ((facts.device.equals("G08", ignoreCase = true) && installed(PackageName("com.tcl.tv")) && !isOff(PackageName("com.tcl.tv"))) ||
+                     (facts.device.equals("G13", ignoreCase = true) && installed(PackageName("com.mediatek.wwtv.tvcenter")) && !isOff(PackageName("com.mediatek.wwtv.tvcenter"))))
             }
             if ((choices.takeover || choices.homeHelper || choices.inputKeyService || tclG13RemoteKeys) &&
                 config != null && (launcherSteps || installed(launcher.pkg))) {
@@ -177,7 +185,7 @@ replace_once(
             homeSwitchRows()
 """,
 )
-print("TCL G13 remote mappings now run in the real Setup planner and enable HomeKeyService safely.")
+print("TCL G08/G13 remote mappings now run in the real Setup planner and enable HomeKeyService safely.")
 
 # The opt-in switch is shared by every supported Android TV / Google TV family.
 # Exact profiles remain supported; unprofiled sets are recognized from their TV home/system packages.
