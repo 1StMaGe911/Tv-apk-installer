@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 456
-        versionName = "0.9.267" // Allow Android to bind the TCL InputKeyService
+        versionCode = 457
+        versionName = "0.9.268" // Automatic remote-key setup after HOME takeover
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
