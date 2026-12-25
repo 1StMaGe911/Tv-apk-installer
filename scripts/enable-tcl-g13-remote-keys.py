@@ -469,7 +469,7 @@ replace_once(
 """,
     """            val liveTv = tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages) ?: return
             val eligible = facts.sdk >= TV_MIN_SDK &&
-                AndroidTvRemoteSupport.supports(facts, snapshot, false) &&
+                AndroidTvRemoteSupport.supports(facts, snapshot, profile?.platform == Platform.ANDROID_TV || profile?.platform == Platform.GOOGLE_TV) &&
                 installed(liveTv) && !isOff(liveTv)
 """,
 )
