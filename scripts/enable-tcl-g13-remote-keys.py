@@ -430,7 +430,12 @@ replace_once(
         return doc.copy(settingsKeyKeycodes = settings, appKeys = appKeys, unknown = unknown)
 """,
     """        val liveTvPackage = liveTv?.value ?: return doc
-        if (facts.sdk < 26 || tv.cleanyour.core.planner.FireOs.isFireOs(facts, snapshot)) return doc
+        // This automatic mapping is TCL-specific. Other Android TV / Google TV brands
+        // must retain their existing launcher configuration unchanged.
+        val isTcl = facts.brand.equals("TCL", ignoreCase = true) ||
+            facts.manufacturer.equals("TCL", ignoreCase = true)
+        if (!isTcl || facts.sdk < 26 ||
+            tv.cleanyour.core.planner.FireOs.isFireOs(facts, snapshot)) return doc
 
         val entries = doc.appKeys.orEmpty()
         // Preserve any explicit Settings or TV-button mapping instead of shadowing the owner's choice.
