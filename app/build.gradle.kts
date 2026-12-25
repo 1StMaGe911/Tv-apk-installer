@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 454
-        versionName = "0.9.265" // Exclude Fire TV from Android TV remote-key defaults; broaden platform detection
+        versionCode = 455
+        versionName = "0.9.266" // Unify remote-key helpers across TCL Android/Google TV
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
