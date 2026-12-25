@@ -156,13 +156,21 @@ replace_once(
     """            if ((choices.takeover || choices.homeHelper || choices.inputKeyService) && config != null && (launcherSteps || installed(launcher.pkg))) {
 """,
     """            val tclG13RemoteKeys = snapshot.facts.let { facts ->
-                facts.sdk == 34 && facts.hasGms &&
+                val isTcl = facts.brand.equals("TCL", ignoreCase = true) ||
+                    facts.manufacturer.equals("TCL", ignoreCase = true)
+                // The G10 is Android 12 / SDK 31 and has its own exact Google TV profile.
+                // Its stock TV app is com.tcl.tv; do not run the Android-14-only G08/G13 gate on it.
+                val g10 = isTcl && facts.sdk == 31 &&
+                    facts.device.equals("G10", ignoreCase = true) &&
+                    facts.fingerprint.startsWith("TCL/G10_4K_GB_32BIT/G10:12/", ignoreCase = true) &&
+                    installed(PackageName("com.tcl.tv")) && !isOff(PackageName("com.tcl.tv"))
+                val g08OrG13 = facts.sdk == 34 && facts.hasGms && isTcl &&
                     (facts.device.equals("G08", ignoreCase = true) || facts.device.equals("G13", ignoreCase = true)) &&
-                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
                     (facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) || facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true)) &&
                     TclGoogleTv.applies(facts, snapshot) &&
                     ((facts.device.equals("G08", ignoreCase = true) && installed(PackageName("com.tcl.tv")) && !isOff(PackageName("com.tcl.tv"))) ||
                      (facts.device.equals("G13", ignoreCase = true) && installed(PackageName("com.mediatek.wwtv.tvcenter")) && !isOff(PackageName("com.mediatek.wwtv.tvcenter"))))
+                g10 || g08OrG13
             }
             if ((choices.takeover || choices.homeHelper || choices.inputKeyService || tclG13RemoteKeys) &&
                 config != null && (launcherSteps || installed(launcher.pkg))) {
@@ -361,7 +369,27 @@ replace_once(
         assertEquals(listOf("170:com.tcl.tv", "172:com.tcl.tv"), g09.appKeys)
     }""",
 )
-print("TCL remote tests now cover generic fallback and preserve user key mappings.")
+replace_once(
+    remote_test,
+    """    @Test fun doesNotOverwriteAnExistingTvButtonMapping() {""",
+    """    @Test fun mapsTheExactG10BoardToTheLauncherPanelAndLiveTv() {
+        val (baseFacts, baseSnapshot) = target(
+            model = "Smart TV Pro",
+            device = "G10",
+            fingerprint = "TCL/G10_4K_GB_32BIT/G10:12/STT2.230203.001/AS12:user/release-keys",
+        )
+        val facts = baseFacts.copy(sdk = 31)
+        val snapshot = baseSnapshot.copy(facts = facts).let { it.copy(contentHash = SnapshotCodec.hash(it)) }
+        val result = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), facts, snapshot, PackageName("com.tcl.tv"))
+        assertEquals(listOf(83, 176), result.settingsKeyKeycodes)
+        assertEquals(true, result.settingsKeyPanel)
+        assertEquals(listOf("4001:com.tcl.tv", "4020:com.tcl.tv"), result.appKeys)
+        assertEquals(true, HomeHelperKeys.keyFilterOf(result))
+    }
+
+    @Test fun doesNotOverwriteAnExistingTvButtonMapping()"""
+)
+print("TCL remote tests now cover G10 settings interception and candidate TV mappings.")
 
 
 
@@ -401,9 +429,9 @@ replace_once(home_test,
 print("Home helper profile gate removed; runtime safety checks remain.")
 
 
-# Apply the confirmed remote-button mappings automatically as part of HOME takeover on
-# Android TV / Google TV. This is deliberately not the optional InputKeyService feature:
-# the HomeKeyService is enabled only after the HOME takeover steps have been planned.
+# When the user opts into remote-button handling on the supported TCL boards, use
+# HomeKeyService for both Settings-panel and TV mappings. This is independent of the
+# stock-HOME redirect: an already-active custom HOME must not suppress key interception.
 remote = flows / "Tcl55C6KRemoteKeys.kt"
 replace_once(
     remote,
