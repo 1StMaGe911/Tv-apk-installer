@@ -2239,6 +2239,13 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
                 add("TCL G10: " + configureRemoteKeyService(context, adb, true, "TclRemoteKeyService") +
                     " Разрешение READ_LOGS выдано только этому адаптеру; клавиши не фильтруются.")
             }
+            // TCL G08 / C755 Google TV needs both launcher accessibility helpers:
+            // HomeKeyService dispatches the Settings panel; InputKeyService handles
+            // the physical HOME/TV input path. This pair was verified manually on G08.
+            if (!isTclG10 && profile?.id == "tcl-c755-google-tv" &&
+                (device.equals("G08", true) || product.startsWith("G08_", true))) {
+                add("TCL G08: " + configureRemoteKeyService(context, adb, true, "InputKeyService"))
+            }
         }.joinToString(" ")
     }.getOrElse { error ->
         "⚠ Автонастройка кнопок ${profile?.id?.let { "профиля $it" } ?: "TCL G10"} не выполнена: ${errorText(error)}"
