@@ -328,10 +328,34 @@ print("Remote-button opt-in now also removes only its own previously enabled acc
 remote_test = root / "vendor/cleanyourtv-app/core/flows/src/test/kotlin/tv/cleanyour/core/flows/Tcl55C6KRemoteKeysTest.kt"
 replace_once(
     remote_test,
+    'assertEquals(listOf(83), result.settingsKeyKeycodes)',
+    'assertEquals(listOf(83, 176), result.settingsKeyKeycodes)',
+)
+replace_once(
+    remote_test,
     'assertEquals(listOf("4001:com.mediatek.wwtv.tvcenter"), result.appKeys)',
     'assertEquals(listOf("172:com.mediatek.wwtv.tvcenter"), result.appKeys)',
 )
-print("TCL G13 regression test now expects KEYCODE_GUIDE (172); G08 remains 4001.")
+replace_once(
+    remote_test,
+    """    @Test fun doesNotAssumeTheCodesForOtherTclBoardsOrFirmware() {
+        val (g08Facts, g08Snapshot) = target("Smart TV Pro", "G08", "TCL/G08_4K_GB/G08:14/OTHER_BUILD")
+        assertEquals(LauncherConfigDoc(), Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), g08Facts, g08Snapshot, PackageName("com.tcl.tv")))
+        val (g09Facts, g09Snapshot) = target("Smart TV Pro", "G09", "TCL/G09_4K_GB/G09:14/UTT2.250416.001")
+        assertEquals(LauncherConfigDoc(), Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), g09Facts, g09Snapshot, PackageName("com.tcl.tv")))
+    }""",
+    """    @Test fun usesSafeGenericCodesForUnlistedTclBoardsAndFirmware() {
+        val (g08Facts, g08Snapshot) = target("Smart TV Pro", "G08", "TCL/G08_4K_GB/G08:14/OTHER_BUILD")
+        val g08 = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), g08Facts, g08Snapshot, PackageName("com.tcl.tv"))
+        assertEquals(listOf(83, 176), g08.settingsKeyKeycodes)
+        assertEquals(listOf("170:com.tcl.tv", "172:com.tcl.tv"), g08.appKeys)
+        val (g09Facts, g09Snapshot) = target("Smart TV Pro", "G09", "TCL/G09_4K_GB/G09:14/UTT2.250416.001")
+        val g09 = Tcl55C6KRemoteKeys.apply(LauncherConfigDoc(), g09Facts, g09Snapshot, PackageName("com.tcl.tv"))
+        assertEquals(listOf(83, 176), g09.settingsKeyKeycodes)
+        assertEquals(listOf("170:com.tcl.tv", "172:com.tcl.tv"), g09.appKeys)
+    }""",
+)
+print("TCL remote tests now cover generic fallback and preserve user key mappings.")
 
 
 
@@ -403,8 +427,8 @@ replace_once(
         if (facts.sdk < 26 || tv.cleanyour.core.planner.FireOs.isFireOs(facts, snapshot)) return doc
 
         val entries = doc.appKeys.orEmpty()
-        // Keep explicit user mappings. Add common Android TV / Google TV TV/Guide codes only
-        // when they are not already claimed. TCL G08's vendor-specific code is added only there.
+        // Preserve any explicit Settings or TV-button mapping instead of shadowing the owner's choice.
+        if (entries.any { appKeyCode(it) == SETTINGS_KEYCODE }) return doc
         val tvCodes = buildList {
             if (facts.device.equals("G08", ignoreCase = true) &&
                 facts.fingerprint.startsWith(G08_FINGERPRINT, ignoreCase = true)) add(4001)
@@ -412,6 +436,7 @@ replace_once(
                 facts.fingerprint.startsWith(G13_FINGERPRINT, ignoreCase = true)) add(172)
             else { add(170); add(172) }
         }
+        if (entries.any { appKeyCode(it) in tvCodes }) return doc
         val mappedCodes = entries.mapNotNull(::appKeyCode).toSet()
         val additions = tvCodes.distinct().filter { it !in mappedCodes }
             .map { "$it:$liveTvPackage" }
