@@ -387,3 +387,132 @@ replace_once(home_test,
     }""",
 )
 print("Home helper profile gate removed; runtime safety checks remain.")
+
+
+# Apply the confirmed remote-button mappings automatically as part of HOME takeover on
+# Android TV / Google TV. This is deliberately not the optional InputKeyService feature:
+# the HomeKeyService is enabled only after the HOME takeover steps have been planned.
+remote = flows / "Tcl55C6KRemoteKeys.kt"
+replace_once(
+    remote,
+    """        val profile = profileOf(facts) ?: return doc
+        if (!facts.hasGms ||
+            facts.sdk != 34 ||
+            !TclGoogleTv.applies(facts, snapshot) ||
+            liveTv?.value != profile.liveTv
+        ) return doc
+
+        val entries = doc.appKeys.orEmpty()
+        // Settings is checked before app_keys by HomeKeyService, so any existing keycode
+        // mapping in any namespace would be shadowed by this Settings mapping.
+        if (entries.any { appKeyCode(it) == SETTINGS_KEYCODE }) return doc
+        if (TV_KEYCODE in doc.settingsKeyKeycodes.orEmpty()) return doc
+
+        // A tap mapping is separate from hold:/front:. Preserve those intentional actions.
+        val existingTap = entries.firstNotNullOfOrNull { entry ->
+            val text = entry.trim()
+            if (text.startsWith("hold:") || text.startsWith("front:") || text.startsWith("scan:")) null
+            else appKeyCode(text)?.let { code -> if (code == TV_KEYCODE) text.substringAfter(':', "") else null }
+        }
+        if (existingTap != null && existingTap != profile.liveTv) return doc
+
+        val settings = (doc.settingsKeyKeycodes.orEmpty() + SETTINGS_KEYCODE).distinct()
+        val appKeys = if (existingTap == null) entries + "${profile.tvKeycode}:${profile.liveTv}" else entries
+        val unknown = LinkedHashMap(doc.unknown).apply { put(HomeHelperKeys.KEY_FILTER, JsonPrimitive(true)) }
+        return doc.copy(settingsKeyKeycodes = settings, appKeys = appKeys, unknown = unknown)
+""",
+    """        val liveTvPackage = liveTv?.value ?: return doc
+        if (facts.sdk < 26 || tv.cleanyour.core.planner.FireOs.isFireOs(facts, snapshot)) return doc
+
+        val entries = doc.appKeys.orEmpty()
+        // Keep explicit user mappings. Add common Android TV / Google TV TV/Guide codes only
+        // when they are not already claimed. TCL G08's vendor-specific code is added only there.
+        val tvCodes = buildList {
+            if (facts.device.equals("G08", ignoreCase = true) &&
+                facts.fingerprint.startsWith(G08_FINGERPRINT, ignoreCase = true)) add(4001)
+            else if (facts.device.equals("G13", ignoreCase = true) &&
+                facts.fingerprint.startsWith(G13_FINGERPRINT, ignoreCase = true)) add(172)
+            else { add(170); add(172) }
+        }
+        val mappedCodes = entries.mapNotNull(::appKeyCode).toSet()
+        val additions = tvCodes.distinct().filter { it !in mappedCodes }
+            .map { "$it:$liveTvPackage" }
+        val settings = (doc.settingsKeyKeycodes.orEmpty() + 83 + 176).distinct()
+        val unknown = LinkedHashMap(doc.unknown).apply { put(HomeHelperKeys.KEY_FILTER, JsonPrimitive(true)) }
+        return doc.copy(settingsKeyKeycodes = settings, appKeys = entries + additions, unknown = unknown)
+""",
+)
+replace_once(
+    remote,
+    """        val profile = profileOf(facts) ?: return null
+""",
+    """        val profile = profileOf(facts) ?: return null
+""",
+)
+
+# The automatic path is selected by the real platform and the discovered enabled Live TV app,
+# not by TCL board fingerprints. Keep the existing per-model keycode overrides in the config writer.
+replace_once(
+    planner,
+    """            val liveTv = when {
+                facts.device.equals("G08", ignoreCase = true) &&
+                    facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) ->
+                    PackageName("com.tcl.tv")
+                facts.device.equals("G13", ignoreCase = true) &&
+                    facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true) ->
+                    PackageName("com.mediatek.wwtv.tvcenter")
+                else -> return
+            }
+            val eligible = facts.sdk == 34 && facts.hasGms &&
+                (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
+                TclGoogleTv.applies(facts, snapshot) && installed(liveTv) && !isOff(liveTv)
+""",
+    """            val liveTv = tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages) ?: return
+            val eligible = facts.sdk >= TV_MIN_SDK &&
+                AndroidTvRemoteSupport.supports(facts, snapshot, inputKeySupportedFor(facts, snapshot)) &&
+                installed(liveTv) && !isOff(liveTv)
+""",
+)
+replace_once(
+    planner,
+    """            val tclG13RemoteKeysTarget = snapshot.facts.let { facts ->
+                facts.sdk == 34 && facts.hasGms &&
+                    (facts.device.equals("G08", ignoreCase = true) || facts.device.equals("G13", ignoreCase = true)) &&
+                    (facts.brand.equals("TCL", ignoreCase = true) || facts.manufacturer.equals("TCL", ignoreCase = true)) &&
+                    (facts.fingerprint.startsWith("TCL/G08_4K_GB/G08:14/UTT2.250416.001", ignoreCase = true) || facts.fingerprint.startsWith("TCL/G13_2K_GB/G13:14/", ignoreCase = true)) &&
+                    TclGoogleTv.applies(facts, snapshot) &&
+                    ((facts.device.equals("G08", ignoreCase = true) && installed(PackageName("com.tcl.tv")) && !isOff(PackageName("com.tcl.tv"))) ||
+                     (facts.device.equals("G13", ignoreCase = true) && installed(PackageName("com.mediatek.wwtv.tvcenter")) && !isOff(PackageName("com.mediatek.wwtv.tvcenter"))))
+            }
+            val tclG13RemoteKeys = choices.inputKeyService && tclG13RemoteKeysTarget
+""",
+    """            val tclG13RemoteKeysTarget = snapshot.facts.let { facts ->
+                facts.sdk >= TV_MIN_SDK &&
+                    AndroidTvRemoteSupport.supports(facts, snapshot, inputKeySupported) &&
+                    tv.cleanyour.core.spec.LiveTvKeys.pick(profile, snapshot.packages) != null
+            }
+            val tclG13RemoteKeys = choices.takeover && tclG13RemoteKeysTarget
+""",
+)
+replace_once(
+    planner,
+    """            if (choices.inputKeyService && !tclG13RemoteKeys) {
+                inputKey(req.launcher, launcherSteps, inputKeySupported)
+            }
+""",
+    """            if (choices.inputKeyService && !tclG13RemoteKeys) {
+                inputKey(req.launcher, launcherSteps, inputKeySupported)
+            }
+""",
+)
+replace_once(
+    setup,
+    "val tclRemoteKeys = draft.inputKeyService && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
+    "val tclRemoteKeys = (draft.inputKeyService || draft.takeover) && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
+)
+replace_once(
+    setup,
+    "if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook",
+    "if (inputKey || draft.takeover) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook",
+)
+print("Automatic TV/Guide + Settings mapping now runs after confirmed HOME takeover on supported Android TV / Google TV devices.");
