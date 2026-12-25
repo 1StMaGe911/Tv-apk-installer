@@ -94,7 +94,7 @@ anchor = """        // The Home button helper (RFC-HELPER-1, test build).
 """
 method = """        // Exact TCL G08/G13 remote mapping. This is separate from the Home-button redirect helper:
         // HomeKeyService reads settings_key_keycodes and app_keys from the pushed launcher config.
-        fun enableTclG13RemoteKeys(artifact: LauncherArtifact, launcherInstalledByPlan: Boolean, config: BlobRef?) {
+        fun enableTclG13RemoteKeys(artifact: LauncherArtifact, launcherInstalledByPlan: Boolean, config: BlobRef?, profile: Profile?) {
             val facts = snapshot.facts
             // G08 (C6K/C755) and G13 (S4K/S5K) use the same Settings keycode,
             // but different Live TV packages. Select by the board fingerprint.
@@ -181,7 +181,7 @@ replace_once(
             homeSwitchRows()
 """,
     """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(req.launcher, launcherSteps, inputKeySupported)
-            if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config)
+            if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config, profile)
             homeSwitchRows()
 """,
 )
@@ -508,11 +508,11 @@ replace_once(
 replace_once(
     setup,
     "val tclRemoteKeys = draft.inputKeyService && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
-    "val tclRemoteKeys = (draft.inputKeyService || draft.takeover) && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
+    "val tclRemoteKeys = (draft.inputKeyService || choices.takeover) && Tcl55C6KRemoteKeys.applies(deviceFacts ?: snap.facts, snap, liveTv)",
 )
 replace_once(
     setup,
     "if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook",
-    "if (inputKey || draft.takeover) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook",
+    "if (inputKey || choices.takeover) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook",
 )
 print("Automatic TV/Guide + Settings mapping now runs after confirmed HOME takeover on supported Android TV / Google TV devices.");
