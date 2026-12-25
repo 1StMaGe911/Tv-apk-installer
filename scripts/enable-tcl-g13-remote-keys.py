@@ -445,7 +445,12 @@ replace_once(
                 facts.fingerprint.startsWith(G08_FINGERPRINT, ignoreCase = true)) add(4001)
             else if (facts.device.equals("G13", ignoreCase = true) &&
                 facts.fingerprint.startsWith(G13_FINGERPRINT, ignoreCase = true)) add(172)
-            else { add(170); add(172) }
+            // TCL G10 / P7L remotes use vendor TV/Channel codes. The WindowManager bridge
+            // documents both variants (4001 and 4020); map both only on the G10 board.
+            else if (facts.device.equals("G10", ignoreCase = true)) {
+                add(4001)
+                add(4020)
+            } else { add(170); add(172) }
         }
         if (entries.any { appKeyCode(it) in tvCodes }) return doc
         val mappedCodes = entries.mapNotNull(::appKeyCode).toSet()
@@ -453,7 +458,12 @@ replace_once(
             .map { "$it:$liveTvPackage" }
         val settings = (doc.settingsKeyKeycodes.orEmpty() + 83 + 176).distinct()
         val unknown = LinkedHashMap(doc.unknown).apply { put(HomeHelperKeys.KEY_FILTER, JsonPrimitive(true)) }
-        return doc.copy(settingsKeyKeycodes = settings, appKeys = entries + additions, unknown = unknown)
+        return doc.copy(
+            settingsKeyKeycodes = settings,
+            settingsKeyPanel = true,
+            appKeys = entries + additions,
+            unknown = unknown,
+        )
 """,
 )
 # profileOf() is no longer needed by the generic automatic mapping path.
