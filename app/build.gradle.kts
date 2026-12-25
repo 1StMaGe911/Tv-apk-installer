@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 455
-        versionName = "0.9.266" // Unify remote-key helpers across TCL Android/Google TV
+        versionCode = 456
+        versionName = "0.9.267" // Allow Android to bind the TCL InputKeyService
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
