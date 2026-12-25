@@ -4225,17 +4225,6 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     val tclProduct = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
     val isTclG10 = (tclManufacturer.equals("TCL", true) || tclBrand.equals("TCL", true)) &&
         (tclDevice.equals("G10", true) || tclProduct.startsWith("G10_4K", true))
-    if (isTclG10 && currentPackage == "com.google.android.apps.tv.launcherx") {
-        val accessibility = runCatching {
-            readOnlyShellText(adb, "dumpsys accessibility")
-        }.getOrDefault("")
-        val helpersBound = accessibility.contains("HomeKeyService") &&
-            accessibility.contains("InputKeyService")
-        require(helpersBound) {
-            "Обнаружен TCL G10. Штатный Launcher пока не отключён: сначала включи единый обработчик кнопок " +
-                "HomeKeyService и InputKeyService и проверь их привязку. Штатный экран оставлен без изменений."
-        }
-    }
     // These narrowly-scoped paths keep the stock HOME package enabled.
     // Haier MatrixTV EE must retain LauncherX because SetupWraith otherwise
     // claims HOME through RecoveryActivity after LauncherX is disabled.
@@ -4256,6 +4245,16 @@ private fun handOverToCleanYourTvLauncher(context: Context, adb: Dadb): String {
     // Activate the launcher's key handler before recording or changing the HOME assignment.
     // This preserves the stock HOME path if the TV cannot enable the accessibility service.
     val homeKeySetup = enableCleanYourTvHomeKeyService(adb)
+    // G10 previously used a separate logcat bridge. Prepare the shared TCL helpers
+    // before HOME handover so the stock launcher is never disabled before both bind.
+    if (isTclG10) {
+        applyFinalProfileRemoteKeyMappings(context, adb)
+        val accessibility = readOnlyShellText(adb, "dumpsys accessibility")
+        require(accessibility.contains("HomeKeyService") && accessibility.contains("InputKeyService")) {
+            "Обнаружен TCL G10. Штатный Launcher пока не отключён: Android не подтвердил привязку " +
+                "HomeKeyService и InputKeyService. Штатный экран оставлен без изменений."
+        }
+    }
 
     // Save recovery data and the exact TV identity before the first state-changing command.
     // A saved Home component must never be replayed against a different television.
