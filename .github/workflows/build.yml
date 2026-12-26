@@ -31,6 +31,8 @@ jobs:
 
       - name: Настроить исходники Clean Your TV
         run: python3 scripts/prepare-cleanyourtv-integration.py
+      - name: Добавить точный автоматический профиль Haier MatrixTV AR yongchun
+        run: python3 scripts/add-haier-yongchun-profile.py
       - name: Найти последнюю успешную подписанную сборку лаунчера
         id: launcher
         env:
