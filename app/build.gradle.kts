@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 459
-        versionName = "0.9.270" // Exact Haier MatrixTV AR yongchun automatic profile
+        versionCode = 460
+        versionName = "0.9.271" // Haier MatrixTV EE remote-key diagnostics
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
