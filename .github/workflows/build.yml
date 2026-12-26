@@ -3,6 +3,10 @@ name: Собрать APK
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build TCL launcher with Clean Your TV signing key"]
+    types: [completed]
+    branches: ["main"]
   push:
     branches: ["main", "integration/apk-install-only"]
 
@@ -15,6 +19,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
