@@ -146,8 +146,8 @@ replace_once(
     "import tv.cleanyour.core.spec.HomeHelperKeys",
     "import tv.cleanyour.core.spec.HomeHelperKeys\nimport tv.cleanyour.core.spec.HaierMatrixTvEeRemoteKeys",
 )
-old = "Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv)"
-new = "HaierMatrixTvEeRemoteKeys.apply(Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv), (res as? ProfileResolution.Exact)?.profile?.id)"
+old = """Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv)"""
+new = """HaierMatrixTvEeRemoteKeys.apply(Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv), (res as? ProfileResolution.Exact)?.profile?.id)"""
 replace_once(setup_machine, old, new)
 
 # Setup's planner now appends HomeKeyService for the exact EE profile independently of the
@@ -189,10 +189,12 @@ addition = """        // Exact Haier MatrixTV EE remote mappings use HomeKeyServ
 """
 replace_once(planner, anchor, addition + anchor)
 
-# Run after the ordinary opt-in InputKeyService planning so the append uses the updated list.
-old = """            if (choices.inputKeyService) inputKey(req.launcher, launcherSteps, inputKeySupported)
+# Run after the TCL-specific path and opt-in InputKeyService so the append uses the updated list.
+old = """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(req.launcher, launcherSteps, inputKeySupported)
+            if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config, profile)
             homeSwitchRows()"""
-new = """            if (choices.inputKeyService) inputKey(req.launcher, launcherSteps, inputKeySupported)
+new = """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(req.launcher, launcherSteps, inputKeySupported)
+            if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config, profile)
             if (profile?.id == "aqua-matrixtv-ee-50" && choices.takeover && !choices.homeHelper) {
                 haierEeRemoteKeys()
                 if (reasons.size > refusedBefore) return
