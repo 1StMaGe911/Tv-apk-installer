@@ -7,18 +7,22 @@ UPSTREAM = ROOT / "vendor" / "cleanyourtv-app"
 PROFILE_ID = "aqua-matrixtv-ee-50"
 
 
-def replace_once(path: Path, old: str, new: str) -> None:
+def replace_all_expected(path: Path, old: str, new: str, expected: int) -> None:
     source = path.read_text(encoding="utf-8")
     if new in source:
         return
     count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"Expected exactly one anchor in {path}; found {count}")
-    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+    if count != expected:
+        raise SystemExit(f"Expected exactly {expected} planner anchors in {path}; found {count}")
+    path.write_text(source.replace(old, new), encoding="utf-8")
+
+
+def replace_once(path: Path, old: str, new: str) -> None:
+    replace_all_expected(path, old, new, 1)
 
 
 planner = UPSTREAM / "core/planner/src/main/kotlin/tv/cleanyour/core/planner/DefaultPlanner.kt"
-replace_once(
+replace_all_expected(
     planner,
     """                if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
                 if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)""",
@@ -30,7 +34,8 @@ replace_once(
                 }} else {{
                     if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
                     if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
-                }}"""
+                }}""",
+    2
 )
 
 tests = UPSTREAM / "core/planner/src/test/kotlin/tv/cleanyour/core/planner/PlannerTest.kt"
