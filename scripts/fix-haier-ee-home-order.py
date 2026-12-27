@@ -81,7 +81,10 @@ replace_once(
         val snap = snapshot(
             home = stock,
             claimants = extraClaimants,
-            extra = mapOf(wizard to PackageState(EnabledState.ENABLED, true, 1, null, false, false, null, false)),
+            extra = mapOf(
+                wizard to PackageState(EnabledState.ENABLED, true, 1, null, false, false, null, false),
+                PackageName("ru.haier.evo") to PackageState(EnabledState.ENABLED, true, 1, null, false, false, "Haier EVO", false),
+            ),
         )
         val p = plan(setup(profile = eeProfile), snapshot = snap)
         val section = p.sections.single()
