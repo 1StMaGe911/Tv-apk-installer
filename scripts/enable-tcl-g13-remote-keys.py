@@ -247,7 +247,8 @@ replace_once(
     """Look.encode(deps.encoder, deps.blobs, Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv), w)""",
     """Look.encode(deps.encoder, deps.blobs, run {
                 val baseLook = LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv)
-                if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook
+                val tclLook = if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook
+                HaierMatrixTvEeRemoteKeys.apply(tclLook, (res as? ProfileResolution.Exact)?.profile?.id)
             }, w)""",
 )
 replace_once(
