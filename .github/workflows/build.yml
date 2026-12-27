@@ -40,8 +40,6 @@ jobs:
         run: python3 scripts/add-haier-yongchun-profile.py
       - name: Добавить отключение Haier Evo для точного профиля MatrixTV EE
         run: python3 scripts/extend-haier-ee-evo-profile.py
-      - name: Исправить порядок переключения HOME для точного профиля Haier MatrixTV EE
-        run: python3 scripts/fix-haier-ee-home-order.py
       - name: Найти последнюю успешную подписанную сборку лаунчера
         id: launcher
         env:
@@ -115,6 +113,8 @@ jobs:
 
       - name: Устанавливать лаунчер, не переключая HOME при защите Wi-Fi мастера настройки
         run: python3 scripts/fix-install-launcher-with-wizard-wifi.py
+      - name: Исправить порядок переключения HOME для точного профиля Haier MatrixTV EE
+        run: python3 scripts/fix-haier-ee-home-order.py
 
       - name: Добавить универсальную совместимость Salute TV
         run: python3 scripts/extend-salute-tv-family.py
