@@ -183,6 +183,8 @@ jobs:
         run: python3 scripts/enable-tcl-g13-remote-keys.py
       - name: Включить Home Helper для всех профилей с проверкой безопасности
         run: python3 scripts/enable-universal-home-helper.py
+      - name: Добавить автоматические кнопки шестерёнки и Program для точного Haier MatrixTV EE
+        run: python3 scripts/enable-haier-ee-remote-keys.py
 
       - name: Определить версию Clean Your TV
         id: version
