@@ -1,9 +1,6 @@
 # package	name	description	category
-air.ITVMobilePlayer	ITVX	UK ITV streaming app	streaming
 air.com.vudu.air.DownloaderTablet	Vudu (Fandango at Home)	Movie rental and purchase app	streaming
-android.autoinstalls.config.JVC	JVC partner installs	Installs partner apps without asking	ads
-android.autoinstalls.config.OnePlus	OnePlus partner installs	Installs partner apps without asking	ads
-android.autoinstalls.config.SW	Skyworth partner installs	Installs partner apps without asking	ads
+air.ITVMobilePlayer	ITVX	UK ITV streaming app	streaming
 android.autoinstalls.config.askey.tvbox	Askey partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.google.gtvpai	Google TV partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.haier.hanyang	Haier partner installs	Installs partner apps without asking	ads
@@ -14,7 +11,9 @@ android.autoinstalls.config.hisense.laohushan	Hisense partner installs	Installs 
 android.autoinstalls.config.hisense.xiaoyushan	Hisense partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.hkc	HKC partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.homwee	Homwee partner installs	Installs partner apps without asking	ads
+android.autoinstalls.config.JVC	JVC partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.nvidia	NVIDIA partner installs	Installs partner apps without asking	ads
+android.autoinstalls.config.OnePlus	OnePlus partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.rplus.device	Partner app installs	Installs partner apps without asking	ads
 android.autoinstalls.config.scbc.device	SCBC partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.sdmc	SDMC partner installs	Installs partner apps without asking	ads
@@ -23,6 +22,7 @@ android.autoinstalls.config.sharp	SHARP partner installs	Installs partner apps w
 android.autoinstalls.config.skyworth	Skyworth partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.soc.amlogic	Amlogic partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.sony.bravia	Sony partner installs	Installs partner apps without asking	ads
+android.autoinstalls.config.SW	Skyworth partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.tcl.device	TCL partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.tpv.device	TPV partner installs	Installs partner apps without asking	ads
 android.autoinstalls.config.vestel.coma	Vestel partner installs	Installs partner apps without asking	ads
@@ -43,8 +43,6 @@ cm.aptoidetv.pt.cvt_platform7	Aptoide TV	Third-party app store	preloads
 cn.cvte.tv.factory.autotest	CVTE factory test	Factory test tool	demo
 cn.tcl.odm.android.vstoresubclient	Zeasn store client	App store client for TCL-made sets	preloads
 co.sensara.tv.mitv	Sensara TV guide	Partner TV guide with sponsored show picks	ads
-com.FDGEntertainment.redball4.gp	Red Ball 4	Preloaded game	preloads
-com.Smartdevice.emanual	Skyworth e-manual	On-screen user manual	preloads
 com.aajtak.firetv	Aaj Tak	News app preloaded on this TV	streaming
 com.abc.abcnews	ABC News	US news app	streaming
 com.abclocal.kabc.news	ABC7 Los Angeles	Local news app	streaming
@@ -75,6 +73,7 @@ com.amazon.client.metrics.api	Amazon metrics interface	Interface for the Amazon 
 com.amazon.cloud9	Silk Browser	Amazon's web browser	preloads
 com.amazon.communication.discovery	Amazon device discovery	Finds other Amazon devices nearby	brand
 com.amazon.csm.htmlruntime	Amazon web runtime	Runs Amazon web content on the TV	brand
+com.amazon.device_remote_config_sync_service	Amazon remote settings	Downloads settings from Amazon	brand
 com.amazon.device.crashmanager	Amazon crash manager	Collects crash reports for Amazon	tracking
 com.amazon.device.logmanager	Amazon log manager	Collects device logs for Amazon	tracking
 com.amazon.device.metrics	Amazon device metrics	Sends device usage metrics to Amazon	tracking
@@ -84,7 +83,6 @@ com.amazon.device.software.ota.override	Fire OS updater override	Settings for fi
 com.amazon.device.sync	Amazon device sync	Syncs settings with your Amazon account	brand
 com.amazon.device.sync.sdk.internal	Amazon sync library	Helper library for Amazon sync	brand
 com.amazon.device.telemetry.emitter	Amazon telemetry emitter	Sends device telemetry to Amazon	tracking
-com.amazon.device_remote_config_sync_service	Amazon remote settings	Downloads settings from Amazon	brand
 com.amazon.dialservice	DIAL cast receiver	Lets phone apps start videos on the TV	casting
 com.amazon.diode	Amazon Diode	An Amazon background service	brand
 com.amazon.dp.logger	Amazon data logger	Logs device activity for Amazon	tracking
@@ -315,6 +313,7 @@ com.example.copydatatotv	Factory copy tool	Factory test app, always running	othe
 com.example.tvcapture	Factory capture tool	Factory test app	other
 com.facebook.katana	Facebook	Facebook app preload	preloads
 com.fancode.tv	FanCode	Sports streaming app	streaming
+com.FDGEntertainment.redball4.gp	Red Ball 4	Preloaded game	preloads
 com.fireos.arcus.proxy	Fire OS Arcus proxy	An Amazon background service	brand
 com.fireos.usagestats.proxy	Fire OS usage stats	Passes app usage data to Amazon	tracking
 com.formulaone.production	F1 TV	Formula 1 streaming app	streaming
@@ -385,8 +384,8 @@ com.haier.sharetv.webview	Haier share web view	Web view for Haier's share servic
 com.haier.tvhousekeeper	Haier TV housekeeper	Cleaner app	brand
 com.haier.yudee.tv	Haier share	Shares phone media to the TV	casting
 com.haierubic.usmartdevice	Haier smart device	Haier smart device service	brand
-com.hbo.hbonow	HBO Max	Streaming app	streaming
 com.hbo_android_tv	HBO (old app)	Older HBO app, replaced by Max	streaming
+com.hbo.hbonow	HBO Max	Streaming app	streaming
 com.heytap.ars.sink	OnePlus TV Mirror	Shows a phone screen on the TV	casting
 com.heytap.mcs	HeyTap push service	Push messages and analytics	tracking
 com.heytap.olink	OnePlus Connect	Links the TV to the OnePlus phone app	brand
@@ -488,8 +487,6 @@ com.limelight	Moonlight	Game streaming from a PC	streaming
 com.mautilus.tvgames.portal.androidtv	TV games portal	Preloaded game portal	preloads
 com.maxhub.screenshare.server.tv	MHshare	Screen sharing receiver	casting
 com.mediatek.AirplayAPK	AirPlay (MediaTek)	Receives AirPlay from Apple devices	casting
-com.mediatek.MtkDemo	MediaTek demo	MediaTek's store demo app	demo
-com.mediatek.TimeMeasurementAgent	MediaTek timing agent	MediaTek measurement service	tracking
 com.mediatek.airplaydaemon	AirPlay service	Background service for AirPlay	casting
 com.mediatek.android.leanbacklauncher.partnercustomizer	Home screen partner config	Partner rows; some MediaTek TVs need it for the TV service at boot	system
 com.mediatek.androidbox	Screen sharing	Miracast receiver (Wi-Fi Display)	casting
@@ -498,11 +495,13 @@ com.mediatek.backgrounddetection	MediaTek background check	MediaTek background s
 com.mediatek.dialservice	DIAL service	Lets phone apps find the TV to cast	casting
 com.mediatek.dtv.tvinput.atsctuner	ATSC tuner input	Antenna TV tuner (North America)	other
 com.mediatek.hotkey.dispatcher	MediaTek hotkeys	Remote hotkeys including Source	system
+com.mediatek.MtkDemo	MediaTek demo	MediaTek's store demo app	demo
 com.mediatek.network	MediaTek network monitor	Network monitor, needed by the system	system
 com.mediatek.opapp	Operator apps	Satellite operator apps for Europe	other
 com.mediatek.partner.airplay_sys	AirPlay system part	System part of AirPlay	casting
 com.mediatek.support.webview	MediaTek WebView	A second web view the TV does not use	other
 com.mediatek.testpq	Picture test tool	MediaTek picture quality tool	other
+com.mediatek.TimeMeasurementAgent	MediaTek timing agent	MediaTek measurement service	tracking
 com.mediatek.tv.agent	MediaTek TV agent	Power, HbbTV and keys	system
 com.mediatek.tv.factory	MediaTek factory tools	Factory diagnostics	demo
 com.mediatek.tv.freeviewplay	Freeview Play	UK catch-up and on-demand TV from the guide	streaming
@@ -564,12 +563,9 @@ com.newtv.cboxtv	CCTV NewTV	Chinese TV streaming app	streaming
 com.nexgtv.tv	NexG TV	Live TV streaming app	streaming
 com.nextinteractive.rmcbfmplay.tv.free	RMC BFM Play	French news and sport streaming app	streaming
 com.nousguide.android.rbtv	Red Bull TV	Streaming app	streaming
-com.nvidia.ControllerMapper	NVIDIA controller mapper	Game controller mapping	system
-com.nvidia.KeyComboOta	NVIDIA key combo updater	Key combo update service	system
-com.nvidia.NvCPLSvc	NVIDIA control panel	Display control service	system
-com.nvidia.NvCPLUpdater	NVIDIA control panel updater	Updates NVIDIA system components	updates
 com.nvidia.avsync	NVIDIA AV sync	Audio and video sync	system
 com.nvidia.blakepairing	NVIDIA remote pairing	Remote pairing	system
+com.nvidia.ControllerMapper	NVIDIA controller mapper	Game controller mapping	system
 com.nvidia.developerwidget	NVIDIA developer widget	Developer tools service	other
 com.nvidia.diagtools	NVIDIA diagnostics	Log collector for NVIDIA support	tracking
 com.nvidia.factory	NVIDIA factory mode	Factory test mode	demo
@@ -578,7 +574,10 @@ com.nvidia.factorysyschecker	NVIDIA factory check	Factory system test	demo
 com.nvidia.feedback	NVIDIA feedback	Crash reports and the feedback form	tracking
 com.nvidia.inputviewer	NVIDIA input viewer	Input test viewer	demo
 com.nvidia.irtuner	NVIDIA IR tuner	Infrared remote support	system
+com.nvidia.KeyComboOta	NVIDIA key combo updater	Key combo update service	system
 com.nvidia.nvaudiosvc	NVIDIA audio service	Audio processing	system
+com.nvidia.NvCPLSvc	NVIDIA control panel	Display control service	system
+com.nvidia.NvCPLUpdater	NVIDIA control panel updater	Updates NVIDIA system components	updates
 com.nvidia.nvgamecast	GameStream receiver	Old NVIDIA GameStream service	brand
 com.nvidia.osc	NVIDIA overlay	In-game overlay	brand
 com.nvidia.ota	NVIDIA updates	Firmware updates for the SHIELD	updates
@@ -660,6 +659,7 @@ com.smartdevice.dailymanage	Skyworth daily manager	Background service started at
 com.smartdevice.dailyshortcut	Skyworth quick menu	Quick menu, Art Time and IP control	system
 com.smartdevice.dtv.icast	Skyworth iCast	AirPlay and Miracast receiver	casting
 com.smartdevice.duplebluetooth	Skyworth Bluetooth audio	Bluetooth audio support	system
+com.Smartdevice.emanual	Skyworth e-manual	On-screen user manual	preloads
 com.smartdevice.epopplayer	Skyworth e-POP player	Shop-floor promo player	demo
 com.smartdevice.factory	Skyworth factory service	Panel calibration service	system
 com.smartdevice.firewall	Skyworth firewall service	Skyworth background service; purpose not documented	brand
@@ -672,7 +672,6 @@ com.smartdevice.setupwraith	Skyworth setup wizard	Skyworth first-run and privacy
 com.smartdevice.tv.aircast	iCast AirPlay	AirPlay and screen mirroring receiver	casting
 com.snm.upgrade	SNM updater	A second firmware updater (updateos)	updates
 com.sohu.inputmethod.sogou.tv	Sogou keyboard	The only on-screen keyboard	system
-com.sony.dtv.QuickSetupCustomizer	Sony setup customizer	Partner settings for first setup	other
 com.sony.dtv.accessibility.tutorial	Accessibility guide	Sony's guide to the accessibility settings	accessibility
 com.sony.dtv.adminpassword	Sony pro mode password	Admin password for hotel and pro mode	brand
 com.sony.dtv.airplayapp	AirPlay	Receives AirPlay from Apple devices	casting
@@ -723,6 +722,7 @@ com.sony.dtv.osat.music	Sony music player	Plays music from USB	preloads
 com.sony.dtv.osat.music.toast	Sony music info	Now-playing pop-up for Sony music	brand
 com.sony.dtv.osat.video	Sony video player	Plays videos from USB	preloads
 com.sony.dtv.promos	My BRAVIA promos	Sony promotions	ads
+com.sony.dtv.QuickSetupCustomizer	Sony setup customizer	Partner settings for first setup	other
 com.sony.dtv.recommendationservice	Sony recommendations	Recommendation service for home rows	ads
 com.sony.dtv.seeds.auth	Sony smart home sign-in	Sign-in for Sony's smart home link	brand
 com.sony.dtv.seeds.iot	Sony smart home link	Phone app and smart speaker link	brand
@@ -770,10 +770,6 @@ com.suntv.sunnxt.mitv	Sun NXT (Mi)	Streaming app	streaming
 com.swm.live	7plus	Channel 7 catch-up TV (Australia)	streaming
 com.taiwanmobile.myVideotv	myVideo	Streaming app	streaming
 com.talents.huanclientauth	Huan client sign-in	Sign-in service for Huan content apps	other
-com.tcl.FactoryMode	TCL factory mode	Factory test mode	demo
-com.tcl.MultiScreenInteraction_TV	TCL T-Cast	Links the TV with TCL's phone app	casting
-com.tcl.TFDS.service	TCL TFDS service	TCL system service, needed	system
-com.tcl.UpdatePeripheral	TCL soundbar updater	Updates TCL soundbar firmware	updates
 com.tcl.airplay2	TCL AirPlay	Receives AirPlay from Apple devices	casting
 com.tcl.android.webview	TCL WebView	TCL copy of the web view	other
 com.tcl.appmarket2	TCL app store	TCL's own app store	brand
@@ -799,6 +795,7 @@ com.tcl.esticker	TCL sticker	Retail demo stickers	demo
 com.tcl.eva	TCL voice layer	TCL voice assistant layer	voice
 com.tcl.exhibit	TCL exhibit mode	Shop display mode	demo
 com.tcl.factory.view	TCL factory wizard	Factory wizard, needed by the system	system
+com.tcl.FactoryMode	TCL factory mode	Factory test mode	demo
 com.tcl.ffeducation	TCL education	Kids and education content	preloads
 com.tcl.ffkaraoke	TCL karaoke	Karaoke app	preloads
 com.tcl.gallery	TCL gallery	USB photo gallery; on some sets also the TCL screensaver	preloads
@@ -819,6 +816,7 @@ com.tcl.magiconnectfree	TCL MagiConnect	Mirrors a phone with TCL's app	casting
 com.tcl.messagebox	TCL message box	TCL pushed messages and promos	ads
 com.tcl.micmanager	TCL mic manager	Manages the remote's microphone	voice
 com.tcl.miracast	TCL Miracast	Screen mirroring from phones and PCs	casting
+com.tcl.MultiScreenInteraction_TV	TCL T-Cast	Links the TV with TCL's phone app	casting
 com.tcl.notereminder	TCL notes	Note and reminder app	preloads
 com.tcl.ocean.instructions	TCL e-manual	On-screen user manual	preloads
 com.tcl.overseasappshow	TCL app showcase	Recommended apps; on some sets turns promo apps back on at boot	ads
@@ -841,6 +839,7 @@ com.tcl.systemui.plugin	TCL system UI plugin	System UI add-on, needed	system
 com.tcl.t_solo	TCL T-Solo	Bluetooth headphones for one listener	brand
 com.tcl.tcl_bt_rcu_service	TCL Bluetooth remote	Bluetooth remote pairing	system
 com.tcl.tclmusic	TCL music	Music app	preloads
+com.tcl.TFDS.service	TCL TFDS service	TCL system service, needed	system
 com.tcl.ttvs	TCL viewing data service	Samba TV and TCL analytics; on some TCL TVs the firmware updater	tracking
 com.tcl.tv	TCL Live TV	Live TV, HDMI and tuner app	system
 com.tcl.tv.plus	TCL TV+	TCL's ad-funded channels	ads
@@ -851,6 +850,7 @@ com.tcl.tvinput	TCL TV input	Live TV tuner and HDMI inputs	system
 com.tcl.tvsmartalbum	TCL smart album	Photo album app	preloads
 com.tcl.tvweishi	TCL TV guard	Cleaner widget service	brand
 com.tcl.ui_mediaCenter	TCL media center	Plays media from USB	preloads
+com.tcl.UpdatePeripheral	TCL soundbar updater	Updates TCL soundbar firmware	updates
 com.tcl.useragreement	TCL user agreement	End-user agreement screen; some TCL Google TVs need it	other
 com.tcl.usercenter	TCL account	TCL account sign-in	brand
 com.tcl.versionUpdateApp	TCL updater	TCL firmware updates	updates
@@ -1028,10 +1028,10 @@ org.droidtv.amazonalexa	Philips Alexa	Alexa bridge for the TV	voice
 org.droidtv.android.fitness	Fitness Buddy	Fitness app	preloads
 org.droidtv.candeebug	Philips DAC analytics	Uploads viewing and device data	tracking
 org.droidtv.consentcmpapp	Philips ad consent	Ad consent screen	ads
-org.droidtv.control4UcService	Control4 service	Control4 smart home service	brand
 org.droidtv.control4adapterservice	Control4 adapter	Control4 smart home adapter	brand
 org.droidtv.control4app	Control4	Control4 smart home integration	brand
 org.droidtv.control4sddp	Control4 discovery	Lets Control4 find the TV	brand
+org.droidtv.control4UcService	Control4 service	Control4 smart home service	brand
 org.droidtv.customautologservice	TP Vision log collector	Collects logs for TP Vision	tracking
 org.droidtv.demome	Philips Demo me	Store demo mode	demo
 org.droidtv.dlna	Philips DLNA	Media server and renderer for the network	casting
@@ -1039,8 +1039,8 @@ org.droidtv.gel	Philips metrics	Collects metrics for the analytics uploader	trac
 org.droidtv.hbbtvopapp	HbbTV	Interactive features of broadcast TV	other
 org.droidtv.ipcontrol	Philips IP control	Control from apps on the home network	brand
 org.droidtv.m7opapp	M7 operator app	Satellite operator promo app	brand
-org.droidtv.nettv.market	Smart TV Collection	Philips app gallery	ads
 org.droidtv.nettv_launcherapp	NetTV launcher	Opens the NetTV app gallery	preloads
+org.droidtv.nettv.market	Smart TV Collection	Philips app gallery	ads
 org.droidtv.nettvapp1814	ARTE	European culture channel app	streaming
 org.droidtv.nettvapp1984	Dailymotion	Video sharing app	streaming
 org.droidtv.nettvapp20004410	Couchplay Games	Preloaded games	preloads
@@ -1070,6 +1070,7 @@ org.videolan.vlc	VLC	Video player	streaming
 paskov.biz.happyfruits	Happy Fruits	Preloaded game	preloads
 ro.pontes.forinaline	Four in a Line	Preloaded game	preloads
 rocks.funkykarts	Funky Karts	Preloaded game	preloads
+ru.haier.evo	Haier Evo services	Haier HOME and accessibility helper; disabled only for the exact MatrixTV EE profile	brand
 ru.ivi.client	ivi	Russian streaming app	streaming
 ru.sberdevices.bugreporter	Sber bug reporter	Sends bug reports to Sber	tracking
 ru.sberdevices.gamepad.service	Sber gamepad service	Gamepad support service	other
