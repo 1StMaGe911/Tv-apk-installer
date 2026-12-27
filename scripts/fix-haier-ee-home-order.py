@@ -78,3 +78,48 @@ replace_once(
     @Test fun idempotentReplan() {{"""
 )
 print("Applied exact Haier EE HOME order and added a planner regression test.")
+
+
+# Haier MatrixTV EE's Android 14 PackageManager does not reliably assign HOME
+# when set-home-activity receives only a package name: it can leave ResolverActivity
+# as the resolved HOME. The owner's successful terminal command used the full component.
+renderer = UPSTREAM / "core/ops/src/main/kotlin/tv/cleanyour/core/ops/ShellRenderer.kt"
+replace_once(
+    renderer,
+    """            // Android's PackageManager shell accepts a package name here and resolves its actual
+            // HOME activity itself. This is also the least assumption-heavy form for vendor ROMs
+            // whose launcher activity component may differ from the profile's reported class.
+            // The planner enables the target in its own guarded step before assigning this role.
+            val packageName = pkg(op.component.pkg)
+            Rendered(op, lines(ShellLine("cmd package set-home-activity --user 0 $packageName")), null,""",
+    """            // Pass the exact HOME component. Some Android 14 vendor builds leave ResolverActivity
+            // selected when only a package name is supplied. The planner enables the target first.
+            val component = comp(op.component)
+            Rendered(op, lines(ShellLine("cmd package set-home-activity --user 0 $component")), null,""",
+)
+val setHomeTests = UPSTREAM / "core/ops/src/test/kotlin/tv/cleanyour/core/ops/SetHomeRenderingTest.kt"
+replace_once(
+    setHomeTests,
+    """    @Test fun assignsHomeRoleByPackageAfterPlannerEnablesTarget() {
+        val op = Op.SetHome(Component(PackageName("ru.sberdevices.starlauncher"), ".ui.mainscreen.MainActivity"))
+        assertEquals(
+            "cmd package set-home-activity --user 0 ru.sberdevices.starlauncher",
+            renderer.render(op).lines.single().text,
+        )
+    }""",
+    """    @Test fun assignsHomeRoleByExactComponentAfterPlannerEnablesTarget() {
+        val op = Op.SetHome(Component(PackageName("ru.sberdevices.starlauncher"), ".ui.mainscreen.MainActivity"))
+        assertEquals(
+            "cmd package set-home-activity --user 0 ru.sberdevices.starlauncher/.ui.mainscreen.MainActivity",
+            renderer.render(op).lines.single().text,
+        )
+    }""",
+)
+replace_once(
+    setHomeTests,
+    """            "cmd package set-home-activity --user 0 com.vendor.home",
+            renderer.render(op).lines.single().text,""",
+    """            "cmd package set-home-activity --user 0 com.vendor.home/Home\$Nested",
+            renderer.render(op).lines.single().text,""",
+)
+print("SetHome now assigns the exact activity component and regression tests assert the full component.");
