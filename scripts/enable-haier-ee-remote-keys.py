@@ -83,6 +83,63 @@ class HaierMatrixTvEeRemoteKeysTest {
 }
 """, encoding="utf-8")
 
+planner_test = UPSTREAM / "core/planner/src/test/kotlin/tv/cleanyour/core/planner/HaierEeRemoteKeyServicePlanTest.kt"
+planner_test.parent.mkdir(parents=True, exist_ok=True)
+planner_test.write_text("""package tv.cleanyour.core.planner
+
+import tv.cleanyour.core.model.Component
+import tv.cleanyour.core.model.Op
+import tv.cleanyour.core.model.PackageName
+import tv.cleanyour.core.model.SettingKey
+import tv.cleanyour.core.ops.ShellRenderer
+import tv.cleanyour.core.planner.PlannerFixtures.choices
+import tv.cleanyour.core.planner.PlannerFixtures.facts
+import tv.cleanyour.core.planner.PlannerFixtures.profile
+import tv.cleanyour.core.planner.PlannerFixtures.snapshot
+import tv.cleanyour.core.spec.ProfileResolution
+import tv.cleanyour.testing.fixtures.FakeIdGen
+import kotlin.test.Test
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class HaierEeRemoteKeyServicePlanTest {
+    private val service = Component(PackageName("com.gathin.tvhome"), ".HomeKeyService")
+    private fun planner() = DefaultPlanner(PlannerFixtures.clock, FakeIdGen(), ShellRenderer(), OverlayTransport(), "test")
+    private fun ok(result: PlanResult): Plan = assertIs<PlanResult.Ok>(result, result.toString()).plan
+
+    @Test fun exactHaierEeAddsHomeKeyServiceWithoutRemovingExistingAccessibilityServices() {
+        val tv = snapshot().withSettings(mapOf(
+            SettingKey.ENABLED_ACCESSIBILITY to "com.gathin.tvhome/.InputKeyService",
+            SettingKey.ACCESSIBILITY_ENABLED to "1",
+        ))
+        val request = PlanRequest.Setup(
+            ProfileResolution.Exact(profile().copy(id = "aqua-matrixtv-ee-50")),
+            choices(takeover = true),
+            PlannerFixtures.artifact(),
+            tv.cleanyour.core.model.Level.SIMPLE,
+        )
+        val plan = ok(planner().plan(request, tv, facts, emptyList()))
+        assertTrue(plan.steps.any {
+            it.op == Op.AccessibilityAdd("com.gathin.tvhome/.InputKeyService", service)
+        }, plan.steps.map { it.op }.toString())
+        assertTrue(plan.steps.none {
+            it.op is Op.SettingsPut && it.op.key == SettingKey.ACCESSIBILITY_ENABLED
+        }, "accessibility is already on; the plan must not toggle it")
+    }
+
+    @Test fun otherProfilesDoNotReceiveHaierEeHomeKeyService() {
+        val request = PlanRequest.Setup(
+            ProfileResolution.Exact(profile()),
+            choices(takeover = true),
+            PlannerFixtures.artifact(),
+            tv.cleanyour.core.model.Level.SIMPLE,
+        )
+        val plan = ok(planner().plan(request, snapshot(), facts, emptyList()))
+        assertTrue(plan.steps.none { it.op is Op.AccessibilityAdd && it.op.component == service })
+    }
+}
+""", encoding="utf-8")
+
 setup_machine = UPSTREAM / "core/flows/src/main/kotlin/tv/cleanyour/core/flows/SetupMachine.kt"
 replace_once(
     setup_machine,
