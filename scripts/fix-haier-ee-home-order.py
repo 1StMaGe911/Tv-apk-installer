@@ -125,43 +125,36 @@ replace_once(
 )
 print("SetHome now assigns the exact activity component and regression tests assert the full component.")
 
-# Keep the Undo Everything golden aligned with the renderer. The package in this
-# fixture can vary between upstream revisions, so patch only the final package/component
-# token and preserve the fixture's original package name.
+# Keep the Undo Everything golden aligned with the renderer and current rollback plan.
+# Patch the HOME command independently from watchdog cleanup: upstream already includes
+# the watchdog line, so its presence must never suppress the HOME component update.
 golden = UPSTREAM / "core/planner/src/test/resources/golden-plans/undo-everything-remove-launcher.txt"
 golden_source = golden.read_text(encoding="utf-8")
 golden_lines = golden_source.splitlines(keepends=True)
 matching = [
     i for i, line in enumerate(golden_lines)
-    if line.startswith("  cmd package set-home-activity --user 0 ")
+    if "cmd package set-home-activity --user 0 " in line
 ]
-if len(matching) == 1:
-    i = matching[0]
-    line = golden_lines[i]
-    ending = "\\n" if line.endswith("\\n") else ""
-    command = line[:-1] if ending else line
-    package_or_component = command.rsplit(" ", 1)[-1]
-    if "/" not in package_or_component:
-        golden_lines[i] = command + "/.MainActivity" + ending
-        golden.write_text("".join(golden_lines), encoding="utf-8")
-elif len(matching) > 1:
-    raise SystemExit(f"Expected at most one SetHome command in {golden}; found {len(matching)}")
-else:
-    raise SystemExit(f"Expected one SetHome command in {golden}; found none")
+if len(matching) != 1:
+    raise SystemExit(f"Expected exactly one SetHome command in {golden}; found {len(matching)}")
+i = matching[0]
+line = golden_lines[i]
+ending = "\n" if line.endswith("\n") else ""
+command = line[:-1] if ending else line
+prefix, package_or_component = command.rsplit(" ", 1)
+if "/" not in package_or_component:
+    golden_lines[i] = prefix + " " + package_or_component + "/.MainActivity" + ending
+    golden.write_text("".join(golden_lines), encoding="utf-8")
 
-# The current upstream planner also removes its HOME watchdog marker on rollback.
-# Keep this golden in sync, deriving the marker suffix from the existing home-ok path.
+# Ensure rollback fixture contains the watchdog cleanup emitted by the planner.
 golden_source = golden.read_text(encoding="utf-8")
 if "watchdog-" not in golden_source:
     marker_lines = [
         line for line in golden_source.splitlines()
-        if line.startswith("      'rm' '-f' '/data/local/tmp/cleanyourtv/home-ok-")
+        if "home-ok-" in line and line.strip().startswith("'rm'")
     ]
     if len(marker_lines) != 1:
         raise SystemExit(f"Expected one HOME marker cleanup command in {golden}; found {len(marker_lines)}")
     marker = marker_lines[0].rsplit("home-ok-", 1)[1].split("'", 1)[0]
-    golden.write_text(
-        golden_source.rstrip("\\n")
-        + "\\n      'rm' '-f' '/data/local/tmp/cleanyourtv/watchdog-" + marker + ".log'\\n",
-        encoding="utf-8",
-    )
+    with golden.open("a", encoding="utf-8") as output:
+        output.write("  'rm' '-f' '/data/local/tmp/cleanyourtv/watchdog-" + marker + ".log'\\n")
