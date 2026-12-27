@@ -88,7 +88,7 @@ planner_test.parent.mkdir(parents=True, exist_ok=True)
 planner_test.write_text("""package tv.cleanyour.core.planner
 
 import tv.cleanyour.core.model.Component
-import tv.cleanyour.core.model.Op
+import tv.cleanyour.core.model.Level\nimport tv.cleanyour.core.model.Op
 import tv.cleanyour.core.model.PackageName
 import tv.cleanyour.core.model.SettingKey
 import tv.cleanyour.core.ops.ShellRenderer
@@ -116,7 +116,7 @@ class HaierEeRemoteKeyServicePlanTest {
             ProfileResolution.Exact(profile().copy(id = "aqua-matrixtv-ee-50")),
             choices(takeover = true),
             PlannerFixtures.artifact(),
-            tv.cleanyour.core.model.Level.SIMPLE,
+            Level.SIMPLE,
         )
         val plan = ok(planner().plan(request, tv, facts, emptyList()))
         assertTrue(plan.steps.any {
@@ -132,7 +132,7 @@ class HaierEeRemoteKeyServicePlanTest {
             ProfileResolution.Exact(profile()),
             choices(takeover = true),
             PlannerFixtures.artifact(),
-            tv.cleanyour.core.model.Level.SIMPLE,
+            Level.SIMPLE,
         )
         val plan = ok(planner().plan(request, snapshot(), facts, emptyList()))
         assertTrue(plan.steps.none { it.op is Op.AccessibilityAdd && it.op.component == service })
