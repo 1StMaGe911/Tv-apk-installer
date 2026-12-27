@@ -82,7 +82,7 @@ print("Applied exact Haier EE HOME order and added a planner regression test.")
 
 # Haier MatrixTV EE's Android 14 PackageManager does not reliably assign HOME
 # when set-home-activity receives only a package name: it can leave ResolverActivity
-# as the resolved HOME. The owner's successful terminal command used the full component.
+# selected. The owner's successful terminal command used the full component.
 renderer = UPSTREAM / "core/ops/src/main/kotlin/tv/cleanyour/core/ops/ShellRenderer.kt"
 replace_once(
     renderer,
@@ -97,9 +97,10 @@ replace_once(
             val component = comp(op.component)
             Rendered(op, lines(ShellLine("cmd package set-home-activity --user 0 $component")), null,""",
 )
-val setHomeTests = UPSTREAM / "core/ops/src/test/kotlin/tv/cleanyour/core/ops/SetHomeRenderingTest.kt"
+
+set_home_tests = UPSTREAM / "core/ops/src/test/kotlin/tv/cleanyour/core/ops/SetHomeRenderingTest.kt"
 replace_once(
-    setHomeTests,
+    set_home_tests,
     """    @Test fun assignsHomeRoleByPackageAfterPlannerEnablesTarget() {
         val op = Op.SetHome(Component(PackageName("ru.sberdevices.starlauncher"), ".ui.mainscreen.MainActivity"))
         assertEquals(
@@ -116,10 +117,10 @@ replace_once(
     }""",
 )
 replace_once(
-    setHomeTests,
+    set_home_tests,
     """            "cmd package set-home-activity --user 0 com.vendor.home",
             renderer.render(op).lines.single().text,""",
-    """            "cmd package set-home-activity --user 0 com.vendor.home/Home\$Nested",
+    """            "cmd package set-home-activity --user 0 com.vendor.home/Home\\$Nested",
             renderer.render(op).lines.single().text,""",
 )
-print("SetHome now assigns the exact activity component and regression tests assert the full component.");
+print("SetHome now assigns the exact activity component and regression tests assert the full component.")
