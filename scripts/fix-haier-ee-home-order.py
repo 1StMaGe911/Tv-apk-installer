@@ -22,7 +22,7 @@ def replace_once(path: Path, old: str, new: str) -> None:
 
 
 planner = UPSTREAM / "core/planner/src/main/kotlin/tv/cleanyour/core/planner/DefaultPlanner.kt"
-replace_all_expected(
+replace_once(
     planner,
     """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
             if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)""",
@@ -30,30 +30,11 @@ replace_all_expected(
                 // MatrixTV EE: disable SetupWraith before LauncherX, as owner-tested.
                 if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
                 if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                if (haierEvo != null) disable(haierEvo, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Haier EVO, which also answers the Home button")
             }} else {{
                 if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
                 if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
             }}""",
-    2
-)
-
-# Haier EVO is a third HOME claimant on MatrixTV EE. Keep this rule confined to the exact
-# owner-reported profile; it is switched off inside the guarded takeover and restored on rollback.
-replace_once(
-    planner,
-    """            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))""",
-    f"""            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))
-            val haierEvo = if (profile?.id == "{PROFILE_ID}") {{
-                PackageName("ru.haier.evo").takeIf {{ installed(it) && !isOff(it) && mayGoOff(it) }}
-            }} else null""",
-)
-replace_once(
-    planner,
-    """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-            }} else {{""",
-    """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-            if (haierEvo != null) disable(haierEvo, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Haier EVO, which also answers the Home button")
-            }} else {{""",
 )
 replace_once(
     planner,
