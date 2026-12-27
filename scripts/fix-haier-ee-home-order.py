@@ -32,9 +32,19 @@ replace_once(
 )
 replace_once(
     planner,
-    """            for (pkg in factoryHomes) disable(pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off ${name(pkg)}, which also answers the Home button")
-            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-            if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+    """            if (!tclNormalHome) {
+                if (profile?.id == "{PROFILE_ID}") {
+                    // MatrixTV EE: disable SetupWraith, stock LauncherX, then Haier EVO.
+                    for (pkg in factoryHomes) disable(pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off ${name(pkg)}, which also answers the Home button")
+                    if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                    if (haierEvo != null) disable(haierEvo, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Haier EVO, which also answers the Home button")
+                } else {
+                    for (pkg in factoryHomes) disable(pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off ${name(pkg)}, which also answers the Home button")
+                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                    if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+                }
+            }
             // WP4 (B5): the prior is the home screen the TV goes back to; never the chooser or a placeholder.""",
     f"""            if (profile?.id == "{PROFILE_ID}") {{
                 // MatrixTV EE: keep the owner's verified order, then assign HOME.
