@@ -124,3 +124,12 @@ replace_once(
             renderer.render(op).lines.single().text,""",
 )
 print("SetHome now assigns the exact activity component and regression tests assert the full component.")
+
+# The renderer's command is also part of the reviewed Undo Everything golden.
+golden = UPSTREAM / "core/planner/src/test/resources/golden-plans/undo-everything-remove-launcher.txt"
+replace_once(
+    golden,
+    "cmd package set-home-activity --user 0 com.google.android.tvlauncher\\n",
+    "cmd package set-home-activity --user 0 com.google.android.tvlauncher/.MainActivity\\n",
+)
+
