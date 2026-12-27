@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 466
-        versionName = "0.9.277" // Haier EE exact-profile gear key opens the Clean Your TV quick panel
+        versionCode = 467
+        versionName = "0.9.278" // Haier EE gear panel and Program key mappings
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
