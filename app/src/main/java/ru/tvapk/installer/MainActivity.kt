@@ -2174,7 +2174,12 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     // Gear: Android keyCode 83 opens/toggles Clean Your TV's quick panel.
     // Program: Android scanCode 362 launches the built-in MediaTek Live TV app.
     // Keep both mappings restricted to this exact tested profile.
-    if (profile?.id == "aqua-matrixtv-ee-50") {
+    // Resolve the owner-tested Haier EE mapping from the exact hardware fingerprint as
+    // well as the catalog ID. The final HOME handover re-matches TV details independently;
+    // a transient/ambiguous catalog match must not silently skip these two verified keys.
+    // The hardware predicate is deliberately exact (omonia + SDK 34 + HR9676EU fingerprint),
+    // so this cannot spill over to Haier MatrixTV AR or other Haier models.
+    if (profile?.id == "aqua-matrixtv-ee-50" || isHaierMatrixTvEe(adb)) {
         listOf(
             "83:settings",
             "scan:362:com.mediatek.tv.oneworld.tvcenter"
