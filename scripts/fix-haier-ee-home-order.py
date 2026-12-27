@@ -24,17 +24,16 @@ def replace_once(path: Path, old: str, new: str) -> None:
 planner = UPSTREAM / "core/planner/src/main/kotlin/tv/cleanyour/core/planner/DefaultPlanner.kt"
 replace_all_expected(
     planner,
-    """                if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-                if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)""",
-    f"""                if (profile?.id == "{PROFILE_ID}") {{
-                    // MatrixTV EE's tested sequence: remove RecoveryActivity while LauncherX
-                    // still owns HOME, then disable LauncherX before assigning our HOME.
-                    if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
-                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-                }} else {{
-                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-                    if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
-                }}""",
+    """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+            if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)""",
+    f"""            if (profile?.id == "{PROFILE_ID}") {{
+                // MatrixTV EE: disable SetupWraith before LauncherX, as owner-tested.
+                if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+                if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+            }} else {{
+                if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+            }}""",
     2
 )
 
@@ -50,11 +49,11 @@ replace_once(
 )
 replace_once(
     planner,
-    """                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-                }} else {{""",
-    """                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-                    if (haierEvo != null) disable(haierEvo, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Haier EVO, which also answers the Home button")
-                }} else {{""",
+    """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+            }} else {{""",
+    """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+            if (haierEvo != null) disable(haierEvo, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Haier EVO, which also answers the Home button")
+            }} else {{""",
 )
 replace_once(
     planner,
