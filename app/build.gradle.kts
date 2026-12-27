@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 468
-        versionName = "0.9.279" // Retry exact Haier EE remote mappings when catalog matching is ambiguous
+        versionCode = 469
+        versionName = "0.9.280" // Apply Haier EE gear and Program mappings in automatic Setup
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
