@@ -2170,12 +2170,19 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     profile: TvModelProfile?
 ): String? {
     val mappings = profile?.remoteKeyMappings.orEmpty().toMutableList()
-    // AQUA MatrixTV EE 50: the physical gear arrives as Android keyCode 83 / scanCode 240.
-    // HomeKeyService already handles keycode 83 from config.json; scope this Settings-panel
-    // mapping to the exact tested profile and preserve its existing Program app_keys entry.
-    if (profile?.id == "aqua-matrixtv-ee-50" &&
-        mappings.none { it.removePrefix("hold:").removePrefix("front:") == "83:settings" }) {
-        mappings += "83:settings"
+    // Haier MatrixTV EE 50 (omonia, Android 14): owner-tested remote mappings.
+    // Gear: Android keyCode 83 opens/toggles Clean Your TV's quick panel.
+    // Program: Android scanCode 362 launches the built-in MediaTek Live TV app.
+    // Keep both mappings restricted to this exact tested profile.
+    if (profile?.id == "aqua-matrixtv-ee-50") {
+        listOf(
+            "83:settings",
+            "scan:362:com.mediatek.tv.oneworld.tvcenter"
+        ).forEach { mapping ->
+            if (mappings.none { it.removePrefix("hold:").removePrefix("front:") == mapping }) {
+                mappings += mapping
+            }
+        }
     }
     val manufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
     val device = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
