@@ -38,6 +38,33 @@ replace_all_expected(
     2
 )
 
+# Haier EVO is a third HOME claimant on MatrixTV EE. Keep this rule confined to the exact
+# owner-reported profile; it is switched off inside the guarded takeover and restored on rollback.
+replace_once(
+    planner,
+    """            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))""",
+    """            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))
+            val haierEvo = if (profile?.id == "{PROFILE_ID}") {
+                PackageName("ru.haier.evo").takeIf { installed(it) && !isOff(it) && mayGoOff(it) }
+            } else null""",
+)
+replace_once(
+    planner,
+    """                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                }} else {{""",
+    """                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                    if (haierEvo != null) disable(haierEvo, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off Haier EVO, which also answers the Home button")
+                }} else {{""",
+)
+replace_once(
+    planner,
+    """                if (stockWillBeDisabled) Op.Enable(stock.pkg) else null, wizard?.let { Op.Enable(it) },
+            ) + factoryHomes.map { Op.Enable(it) }""",
+    """                if (stockWillBeDisabled) Op.Enable(stock.pkg) else null, wizard?.let { Op.Enable(it) },
+                haierEvo?.let { Op.Enable(it) },
+            ) + factoryHomes.map { Op.Enable(it) }""",
+)
+
 tests = UPSTREAM / "core/planner/src/test/kotlin/tv/cleanyour/core/planner/PlannerTest.kt"
 replace_once(
     tests,
@@ -66,7 +93,10 @@ replace_once(
         val setHomeIndex = sectionOps.indexOfFirst {{ it is Op.SetHome }}
         assertTrue(wizardIndex >= 0 && stockIndex >= 0 && setHomeIndex >= 0, sectionOps.toString())
         assertTrue(wizardIndex < stockIndex, "SetupWraith must be disabled while LauncherX still owns HOME: $sectionOps")
-        assertTrue(stockIndex < setHomeIndex, "HOME is assigned only after both claimants are disabled: $sectionOps")
+        val evoIndex = sectionOps.indexOf(Op.Disable(PackageName("ru.haier.evo")))
+        assertTrue(stockIndex < evoIndex && evoIndex < setHomeIndex, "Haier EVO must be disabled after LauncherX and before HOME assignment: $sectionOps")
+        assertTrue(stockIndex < setHomeIndex, "HOME is assigned only after all claimants are disabled: $sectionOps")
+        assertTrue(section.rollback.contains(Op.Enable(PackageName("ru.haier.evo"))), "Rollback must restore Haier EVO")
 
         // Other profiles retain the upstream operation order.
         val ordinary = plan(setup(profile = eeProfile.copy(id = "ordinary-profile")), snapshot = snap)
