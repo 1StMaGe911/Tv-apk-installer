@@ -126,7 +126,8 @@ replace_once(
 print("SetHome now assigns the exact activity component and regression tests assert the full component.")
 
 # Keep the Undo Everything golden aligned with the renderer. The package in this
-# fixture can vary between upstream revisions, so patch the command generically.
+# fixture can vary between upstream revisions, so patch only the final package/component
+# token and preserve the fixture's original package name.
 golden = UPSTREAM / "core/planner/src/test/resources/golden-plans/undo-everything-remove-launcher.txt"
 golden_source = golden.read_text(encoding="utf-8")
 golden_lines = golden_source.splitlines(keepends=True)
@@ -137,11 +138,13 @@ matching = [
 if len(matching) == 1:
     i = matching[0]
     line = golden_lines[i]
-    if "/" not in line.rstrip("\\n"):
-        golden_lines[i] = line.rstrip("\\n") + "/.MainActivity\\n"
+    ending = "\\n" if line.endswith("\\n") else ""
+    command = line[:-1] if ending else line
+    package_or_component = command.rsplit(" ", 1)[-1]
+    if "/" not in package_or_component:
+        golden_lines[i] = command + "/.MainActivity" + ending
         golden.write_text("".join(golden_lines), encoding="utf-8")
 elif len(matching) > 1:
     raise SystemExit(f"Expected at most one SetHome command in {golden}; found {len(matching)}")
 else:
-    print(f"No plain SetHome command in {golden}; golden already uses a different representation.")
-
+    raise SystemExit(f"Expected one SetHome command in {golden}; found none")
