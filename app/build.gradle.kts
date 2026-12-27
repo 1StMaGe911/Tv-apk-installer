@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 464
-        versionName = "0.9.275" // Haier MatrixTV EE exact HOME component assignment; verified release candidate
+        versionCode = 465
+        versionName = "0.9.276" // Haier MatrixTV EE disables LauncherX, SetupWraith and Haier EVO before HOME assignment
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
