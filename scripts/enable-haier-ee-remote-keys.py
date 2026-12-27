@@ -146,8 +146,15 @@ replace_once(
     "import tv.cleanyour.core.spec.HomeHelperKeys",
     "import tv.cleanyour.core.spec.HomeHelperKeys\nimport tv.cleanyour.core.spec.HaierMatrixTvEeRemoteKeys",
 )
-old = """Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv)"""
-new = """HaierMatrixTvEeRemoteKeys.apply(Tcl55C6KRemoteKeys.apply(LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv), deviceFacts ?: snap.facts, snap, liveTv), (res as? ProfileResolution.Exact)?.profile?.id)"""
+old = """Look.encode(deps.encoder, deps.blobs, run {
+                val baseLook = LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv)
+                if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook
+            }, w)"""
+new = """Look.encode(deps.encoder, deps.blobs, run {
+                val baseLook = LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv)
+                val tclLook = if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook
+                HaierMatrixTvEeRemoteKeys.apply(tclLook, (res as? ProfileResolution.Exact)?.profile?.id)
+            }, w)"""
 replace_once(setup_machine, old, new)
 
 # Setup's planner now appends HomeKeyService for the exact EE profile independently of the
