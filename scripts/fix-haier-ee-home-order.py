@@ -125,11 +125,23 @@ replace_once(
 )
 print("SetHome now assigns the exact activity component and regression tests assert the full component.")
 
-# The renderer's command is also part of the reviewed Undo Everything golden.
+# Keep the Undo Everything golden aligned with the renderer. The package in this
+# fixture can vary between upstream revisions, so patch the command generically.
 golden = UPSTREAM / "core/planner/src/test/resources/golden-plans/undo-everything-remove-launcher.txt"
-replace_once(
-    golden,
-    "cmd package set-home-activity --user 0 com.google.android.tvlauncher\\n",
-    "cmd package set-home-activity --user 0 com.google.android.tvlauncher/.MainActivity\\n",
-)
+golden_source = golden.read_text(encoding="utf-8")
+golden_lines = golden_source.splitlines(keepends=True)
+matching = [
+    i for i, line in enumerate(golden_lines)
+    if line.startswith("  cmd package set-home-activity --user 0 ")
+]
+if len(matching) == 1:
+    i = matching[0]
+    line = golden_lines[i]
+    if "/" not in line.rstrip("\\n"):
+        golden_lines[i] = line.rstrip("\\n") + "/.MainActivity\\n"
+        golden.write_text("".join(golden_lines), encoding="utf-8")
+elif len(matching) > 1:
+    raise SystemExit(f"Expected at most one SetHome command in {golden}; found {len(matching)}")
+else:
+    print(f"No plain SetHome command in {golden}; golden already uses a different representation.")
 
