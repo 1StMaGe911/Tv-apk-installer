@@ -9,7 +9,7 @@ plugins {
 android {
     defaultConfig {
         versionCode = 464
-        versionName = "0.9.275" // Haier MatrixTV EE exact HOME component assignment
+        versionName = "0.9.275" // Haier MatrixTV EE exact HOME component assignment; verified release candidate
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
