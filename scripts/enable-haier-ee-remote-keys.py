@@ -146,9 +146,7 @@ replace_once(
     "import tv.cleanyour.core.spec.HomeHelperKeys",
     "import tv.cleanyour.core.spec.HomeHelperKeys\nimport tv.cleanyour.core.spec.HaierMatrixTvEeRemoteKeys",
 )
-old = "if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook"
-new = "HaierMatrixTvEeRemoteKeys.apply(if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook, (res as? ProfileResolution.Exact)?.profile?.id)"
-replace_once(setup_machine, old, new)
+
 
 # Setup's planner now appends HomeKeyService for the exact EE profile independently of the
 # optional Home-button redirect helper. The config above has key_filter=true and no stock redirect,
