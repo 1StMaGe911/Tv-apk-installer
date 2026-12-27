@@ -148,3 +148,20 @@ elif len(matching) > 1:
     raise SystemExit(f"Expected at most one SetHome command in {golden}; found {len(matching)}")
 else:
     raise SystemExit(f"Expected one SetHome command in {golden}; found none")
+
+# The current upstream planner also removes its HOME watchdog marker on rollback.
+# Keep this golden in sync, deriving the marker suffix from the existing home-ok path.
+golden_source = golden.read_text(encoding="utf-8")
+if "watchdog-" not in golden_source:
+    marker_lines = [
+        line for line in golden_source.splitlines()
+        if line.startswith("      'rm' '-f' '/data/local/tmp/cleanyourtv/home-ok-")
+    ]
+    if len(marker_lines) != 1:
+        raise SystemExit(f"Expected one HOME marker cleanup command in {golden}; found {len(marker_lines)}")
+    marker = marker_lines[0].rsplit("home-ok-", 1)[1].split("'", 1)[0]
+    golden.write_text(
+        golden_source.rstrip("\\n")
+        + "\\n      'rm' '-f' '/data/local/tmp/cleanyourtv/watchdog-" + marker + ".log'\\n",
+        encoding="utf-8",
+    )
