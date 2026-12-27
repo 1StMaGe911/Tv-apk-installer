@@ -43,10 +43,10 @@ replace_all_expected(
 replace_once(
     planner,
     """            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))""",
-    """            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))
-            val haierEvo = if (profile?.id == "{PROFILE_ID}") {
-                PackageName("ru.haier.evo").takeIf { installed(it) && !isOff(it) && mayGoOff(it) }
-            } else null""",
+    f"""            val stockWillBeDisabled = !keepStockEnabled || (deferYandexDisable && !isOff(stock.pkg))
+            val haierEvo = if (profile?.id == "{PROFILE_ID}") {{
+                PackageName("ru.haier.evo").takeIf {{ installed(it) && !isOff(it) && mayGoOff(it) }}
+            }} else null""",
 )
 replace_once(
     planner,
