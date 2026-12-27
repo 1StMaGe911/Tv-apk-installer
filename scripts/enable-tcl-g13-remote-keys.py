@@ -253,7 +253,7 @@ replace_once(
                         (facts.brand.equals("Haier", ignoreCase = true) ||
                             facts.manufacturer.equals("Haier", ignoreCase = true)) &&
                             liveTv?.value == HaierMatrixTvEeRemoteKeys.LIVE_TV_PACKAGE &&
-                            liveTv in snap.packages
+                            liveTv != null && liveTv in snap.packages
                     }
                 HaierMatrixTvEeRemoteKeys.apply(
                     tclLook,
