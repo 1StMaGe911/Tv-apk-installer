@@ -248,7 +248,19 @@ replace_once(
     """Look.encode(deps.encoder, deps.blobs, run {
                 val baseLook = LiveTvKeys.apply(if (helper) HomeHelperKeys.with(doc, helperStock!!.pkg) else doc, liveTv)
                 val tclLook = if (inputKey) Tcl55C6KRemoteKeys.apply(baseLook, deviceFacts ?: snap.facts, snap, liveTv) else baseLook
-                HaierMatrixTvEeRemoteKeys.apply(tclLook, if (helper) null else (res as? ProfileResolution.Exact)?.profile?.id)
+                val haierMediaTekRemoteKeys = !helper &&
+                    (deviceFacts ?: snap.facts).let { facts ->
+                        (facts.brand.equals("Haier", ignoreCase = true) ||
+                            facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                            liveTv?.value == HaierMatrixTvEeRemoteKeys.LIVE_TV_PACKAGE &&
+                            liveTv in snap.packages
+                    }
+                HaierMatrixTvEeRemoteKeys.apply(
+                    tclLook,
+                    if (helper) null else if (haierMediaTekRemoteKeys)
+                        HaierMatrixTvEeRemoteKeys.PROFILE_ID
+                    else (res as? ProfileResolution.Exact)?.profile?.id
+                )
             }, w)""",
 )
 replace_once(
