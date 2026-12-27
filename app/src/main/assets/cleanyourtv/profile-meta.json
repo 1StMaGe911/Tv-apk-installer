@@ -945,6 +945,10 @@
         "com.google.android.marvin.talkback": {
           "category": "accessibility",
           "ask": true
+        },
+        "ru.haier.evo": {
+          "category": "brand",
+          "ask": false
         }
       }
     },
