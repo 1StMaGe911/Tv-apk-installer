@@ -18,8 +18,8 @@ def replace_once(path: Path, old: str, new: str) -> None:
     path.write_text(source.replace(old, new), encoding="utf-8")
 
 
-# The Setup look must carry the two owner-tested remote assignments. This is deliberately
-# keyed by the exact catalog profile; Haier AR and all TCL profiles retain their prior config.
+# The Setup look carries owner-tested assignments for the exact EE profile and Haier TVs
+# exposing the same MediaTek OneWorld Live TV system package. Haier AR and TCL stay excluded.
 keys_source = UPSTREAM / "core/spec/src/main/kotlin/tv/cleanyour/core/spec/HaierMatrixTvEeRemoteKeys.kt"
 keys_source.parent.mkdir(parents=True, exist_ok=True)
 keys_source.write_text("""package tv.cleanyour.core.spec
@@ -27,12 +27,13 @@ keys_source.write_text("""package tv.cleanyour.core.spec
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Owner-tested remote mappings for the exact Haier MatrixTV EE profile only.
+ * Owner-tested mappings for Haier MatrixTV EE and matching Haier/MediaTek OneWorld TVs.
  * Gear is Android KEYCODE_NOTIFICATION (83); Program is Linux scanCode 362.
  */
 object HaierMatrixTvEeRemoteKeys {
     const val PROFILE_ID = "aqua-matrixtv-ee-50"
-    const val PROGRAM_MAPPING = "scan:362:com.mediatek.tv.oneworld.tvcenter"
+    const val LIVE_TV_PACKAGE = "com.mediatek.tv.oneworld.tvcenter"
+    const val PROGRAM_MAPPING = "scan:362:$LIVE_TV_PACKAGE"
 
     fun apply(doc: LauncherConfigDoc, profileId: String?): LauncherConfigDoc {
         if (profileId != PROFILE_ID) return doc
@@ -193,11 +194,16 @@ old = """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(
             homeSwitchRows()"""
 new = """            if (choices.inputKeyService && !tclG13RemoteKeys) inputKey(req.launcher, launcherSteps, inputKeySupported)
             if (tclG13RemoteKeys) enableTclG13RemoteKeys(req.launcher, launcherSteps, config, profile)
-            if (profile?.id == "aqua-matrixtv-ee-50" && choices.takeover && !choices.homeHelper) {
+            val haierMediaTekRemoteKeys = profile?.id == "aqua-matrixtv-ee-50" ||
+                ((snapshot.facts.brand.equals("Haier", ignoreCase = true) ||
+                    snapshot.facts.manufacturer.equals("Haier", ignoreCase = true)) &&
+                    installed(PackageName("com.mediatek.tv.oneworld.tvcenter")) &&
+                    !isOff(PackageName("com.mediatek.tv.oneworld.tvcenter")))
+            if (haierMediaTekRemoteKeys && choices.takeover && !choices.homeHelper) {
                 haierEeRemoteKeys()
                 if (reasons.size > refusedBefore) return
             }
             homeSwitchRows()"""
 replace_once(planner, old, new)
 
-print("Haier MatrixTV EE automatic Setup now writes the tested gear/Program mappings and binds HomeKeyService; other profiles are unchanged.")
+print("Haier MatrixTV EE and matching Haier/MediaTek OneWorld devices now receive the tested gear/Program mappings and HomeKeyService; unrelated profiles are unchanged.")
