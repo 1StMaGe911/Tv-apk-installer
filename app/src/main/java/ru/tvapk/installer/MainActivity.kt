@@ -2170,6 +2170,13 @@ private fun applyProfileRemoteKeyMappingsIfAvailable(
     profile: TvModelProfile?
 ): String? {
     val mappings = profile?.remoteKeyMappings.orEmpty().toMutableList()
+    // AQUA MatrixTV EE 50: the physical gear arrives as Android keyCode 83 / scanCode 240.
+    // HomeKeyService already handles keycode 83 from config.json; scope this Settings-panel
+    // mapping to the exact tested profile and preserve its existing Program app_keys entry.
+    if (profile?.id == "aqua-matrixtv-ee-50" &&
+        mappings.none { it.removePrefix("hold:").removePrefix("front:") == "83:settings" }) {
+        mappings += "83:settings"
+    }
     val manufacturer = runCatching { readOnlyShellText(adb, "getprop ro.product.manufacturer").trim() }.getOrDefault("")
     val device = runCatching { readOnlyShellText(adb, "getprop ro.product.device").trim() }.getOrDefault("")
     val product = runCatching { readOnlyShellText(adb, "getprop ro.product.name").trim() }.getOrDefault("")
