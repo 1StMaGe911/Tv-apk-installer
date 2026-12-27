@@ -20,8 +20,15 @@ def replace_once(path: Path, old: str, new: str) -> None:
 planner = UPSTREAM / "core/planner/src/main/kotlin/tv/cleanyour/core/planner/DefaultPlanner.kt"
 replace_once(
     planner,
-    """            if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
-            if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)""",
+    """                if (profile?.id == "${PROFILE_ID}") {
+                    // MatrixTV EE's tested sequence: remove RecoveryActivity while LauncherX
+                    // still owns HOME, then disable LauncherX before assigning our HOME.
+                    if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                } else {
+                    if (!keepStockEnabled) disable(stock.pkg, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, "Switching off the TV's own home screen")
+                    if (wizard != null) disable(wizard, GROUP_HOME, FailurePolicy.STOP_AND_ROLLBACK, NARRATION_WIZARD)
+                }""",
     f"""            if (profile?.id == "{PROFILE_ID}") {{
                 // MatrixTV EE's tested sequence: remove RecoveryActivity while LauncherX
                 // still owns HOME, then disable LauncherX and assign our HOME.
