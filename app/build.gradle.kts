@@ -8,8 +8,8 @@ plugins {
 
 android {
     defaultConfig {
-        versionCode = 463
-        versionName = "0.9.274" // Haier MatrixTV EE Evo cleanup automation
+        versionCode = 464
+        versionName = "0.9.275" // Haier MatrixTV EE exact HOME component assignment
         // Back from a recovered TV operation returns to TV management.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
     }
